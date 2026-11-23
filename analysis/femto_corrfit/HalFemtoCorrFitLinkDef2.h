@@ -135,7 +135,8 @@
 #pragma link C++ class Hal::Kurwinox + ;
 
 
-// #pragma link C++ class Hal::FemtoSHSmearMatrix + ;
+#pragma link C++ class Hal::FemtoSHSmearMatrix + ;
+#pragma link C++ class Hal::FemtoSHKernel + ;
 
 #endif
 

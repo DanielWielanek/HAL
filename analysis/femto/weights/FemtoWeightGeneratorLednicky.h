@@ -283,7 +283,9 @@ namespace Hal {
      * @param nNs
      */
     void SetNS(int nNs) { fNS = nNs; };
-
+    virtual Bool_t IsQuantumOn() const;
+    virtual Bool_t IsStrongOn() const;
+    virtual Bool_t IsCoulOn() const;
     void FsiSetKpKmModelType(const int aModelType, const int aPhi_OffOn);
     virtual void Print(Option_t* option = "") const;
     virtual Package* Report() const;

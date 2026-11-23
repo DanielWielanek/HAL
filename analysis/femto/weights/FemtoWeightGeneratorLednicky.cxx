@@ -879,4 +879,19 @@ ClassImp(FemtoWeightGeneratorLednicky)
     fsiw(1, fWeif, fWei, fWein);
   }
 
+  Bool_t FemtoWeightGeneratorLednicky::IsQuantumOn() const {
+    if (fIqs == 1) return true;
+    return false;
+  }
+
+  Bool_t FemtoWeightGeneratorLednicky::IsStrongOn() const {
+    if (fIch == 1) return true;
+    return false;
+  }
+
+  Bool_t FemtoWeightGeneratorLednicky::IsCoulOn() const {
+    if (fIsi == 1) return true;
+    return false;
+  }
+
 }  // namespace Hal

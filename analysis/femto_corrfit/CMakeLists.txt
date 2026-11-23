@@ -116,7 +116,8 @@ if(CIA)
         top_secret/BattlestarHelper.cxx
         top_secret/ProjektSkurwol.cxx
         top_secret/Kurwinox.cxx
-       # top_secret/FemtoSHSmearMatrix.cxx
+        top_secret/FemtoSHSmearMatrix.cxx
+        top_secret/FemtoSHKernel.cxx
     )
 endif()
 

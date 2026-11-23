@@ -33,6 +33,9 @@ namespace Hal {
     virtual Bool_t Init(Int_t task_id, FemtoPair* pair);
     virtual Double_t GenerateWeight(FemtoPair* pair);
     virtual Package* Report() const;
+    virtual Bool_t IsQuantumOn() const { return fMainWeight->IsQuantumOn(); }
+    virtual Bool_t IsStrongOn() const { return fMainWeight->IsStrongOn(); }
+    virtual Bool_t IsCoulOn() const { return fMainWeight->IsCoulOn(); }
     FemtoWeightGeneratorResidual& operator=(const FemtoWeightGeneratorResidual& other);
     virtual ~FemtoWeightGeneratorResidual();
     ClassDef(FemtoWeightGeneratorResidual, 1)

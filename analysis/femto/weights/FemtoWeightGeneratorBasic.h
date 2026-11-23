@@ -40,6 +40,7 @@ namespace Hal {
     virtual FemtoWeightGeneratorBasic* MakeCopy() const { return new FemtoWeightGeneratorBasic(*this); };
     virtual FemtoWeightGenerator* Clone(const char* newame = "") const;
     virtual Package* Report() const;
+    virtual Bool_t IsQuantumOn() const { return true; }
     virtual ~FemtoWeightGeneratorBasic();
     ClassDef(FemtoWeightGeneratorBasic, 1)
   };

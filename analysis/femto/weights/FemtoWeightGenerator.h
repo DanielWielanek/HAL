@@ -184,6 +184,21 @@ namespace Hal {
      */
     virtual Bool_t IsPairSupported(Femto::EPairType /*type*/) const { return kFALSE; };
     virtual void Print(Option_t* option = "") const;
+    /**
+     *
+     * @return true if quantum statistic is enabled
+     */
+    virtual Bool_t IsQuantumOn() const { return false; }
+    /**
+     *
+     * @return  true if quantum strong FSI is enabled
+     */
+    virtual Bool_t IsStrongOn() const { return false; }
+    /**
+     *
+     * @return  true coulomb FSI is enabled
+     */
+    virtual Bool_t IsCoulOn() const { return false; }
     virtual Package* Report() const;
     virtual ~FemtoWeightGenerator();
 

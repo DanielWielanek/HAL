@@ -167,6 +167,9 @@ namespace Hal {
     fNormPurity = other.fNormPurity;
     fNormRadius = other.fNormRadius;
     fNormBohr   = other.fNormBohr;
+
+    Std::CopyHistContent(*other.GetNum(), *GetNum());
+    Std::CopyHistContent(*other.GetDen(), *GetDen());
     if (other.fNumReal) {
       for (int i = 0; i < fMaxJM; i++) {
         Std::CopyHistContent(*other.fNumReal[i], *fNumReal[i]);

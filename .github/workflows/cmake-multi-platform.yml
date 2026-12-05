@@ -56,7 +56,7 @@ jobs:
         #brew upgrade
         brew uninstall --force cmake || true
         brew install cmake
-        brew install gcc gfortran
+        brew install gcc gfortran sqlite
         ln -s $(brew --prefix gcc)/bin/$(ls $(brew --prefix gcc)/bin | grep -o 'gfortran-[0-9]*' | sort -V | tail -n1) /usr/local/bin/gfortran
         brew install cmake gcc libx11 gsl llvm  clang-format
         brew install root
@@ -108,7 +108,7 @@ jobs:
         CPP_STANDARD=$(echo $CXXFLAGS | grep -o -E '\-std=c\+\+[^ ]+' | sed 's/-std=c++//')
         mkdir build
         cd build
-        cmake .. -DCMAKE_INSTALL_PREFIX=../inst -DEXAMPLES=ON -DCMAKE_CXX_STANDARD="$CPP_STANDARD" -DSIMD=OFF
+        cmake .. -DCMAKE_INSTALL_PREFIX=../inst -DEXAMPLES=ON -DCMAKE_CXX_STANDARD="$CPP_STANDARD" -DSIMD=OFF   -DCMAKE_SKIP_INSTALL_PREP_TARGETS=ON 
         make 
         make install
 

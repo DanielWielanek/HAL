@@ -1837,4 +1837,63 @@ NamespaceImp(Hal::Std)
       return kTRUE;
     }
   }  // namespace Std
+
+  void Std::CopyHistContent(const TH1& from, TH1& to, TString opt) {
+    Bool_t copy_err = Hal::Std::FindParam(opt, "err");
+    Bool_t sumw     = Hal::Std::FindParam(opt, "sumw");
+    const Int_t dim = from.GetDimension();
+
+    if (dim != to.GetDimension()) {
+      Hal::Cout::PrintInfo("Hal::Std::CopyHistContent: histogram dimensions do not match", EInfo::kError);
+      return;
+    }
+
+    if (from.GetNbinsX() != to.GetNbinsX()) {
+      Hal::Cout::PrintInfo("Hal::Std::CopyHistContent: histogram bins do not match", EInfo::kLowWarning);
+    }
+
+    if (dim >= 2 && from.GetNbinsY() != to.GetNbinsY()) {
+      Hal::Cout::PrintInfo("Hal::Std::CopyHistContent: histogram bins on Y do not match", EInfo::kLowWarning);
+    }
+
+    if (dim >= 3 && from.GetNbinsZ() != to.GetNbinsZ()) {
+      Hal::Cout::PrintInfo("Hal::Std::CopyHistContent: histogram bins on Z do not match", EInfo::kLowWarning);
+    }
+
+    if (copy_err && to.GetSumw2N() == 0) { to.Sumw2(); }
+
+    const Int_t nx = from.GetNbinsX();
+    const Int_t ny = from.GetNbinsY();
+    const Int_t nz = from.GetNbinsZ();
+
+    switch (dim) {
+      case 1: {
+        for (Int_t ix = 0; ix <= nx + 1; ++ix) {
+          to.SetBinContent(ix, from.GetBinContent(ix));
+          if (copy_err) { to.SetBinError(ix, from.GetBinError(ix)); }
+        }
+      } break;
+      case 2: {
+        for (Int_t ix = 0; ix <= nx + 1; ++ix) {
+          for (Int_t iy = 0; iy <= ny + 1; ++iy) {
+            to.SetBinContent(ix, iy, from.GetBinContent(ix, iy));
+            if (copy_err) { to.SetBinError(ix, iy, from.GetBinError(ix, iy)); }
+          }
+        }
+      } break;
+      case 3: {
+        for (Int_t ix = 0; ix <= nx + 1; ++ix) {
+          for (Int_t iy = 0; iy <= ny + 1; ++iy) {
+            for (Int_t iz = 0; iz <= nz + 1; ++iz) {
+              to.SetBinContent(ix, iy, iz, from.GetBinContent(ix, iy, iz));
+              if (copy_err) { to.SetBinError(ix, iy, iz, from.GetBinError(ix, iy, iz)); }
+            }
+          }
+        }
+      } break;
+    }
+
+    if (sumw) { to.SetEntries(from.GetEntries()); }
+  }
+
 }  // namespace Hal

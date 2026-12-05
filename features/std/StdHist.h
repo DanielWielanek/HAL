@@ -54,6 +54,13 @@ namespace Hal {
      */
     void CopyHistProp(const TH1& from, TH1& to, TString opt = "");
     /**
+     * copy content of histograms
+     * @param from
+     * @param to
+     * @param opt if err copy erro const if sumw also call sumw
+     */
+    void CopyHistContent(const TH1& from, TH1& to, TString opt = "err");
+    /**
      * make diagonal projection
      * @param h
      * @param dir direction projection - e.g. "xy" mean project at const z (start)

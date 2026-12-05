@@ -68,15 +68,15 @@ namespace Hal {
 
   FemtoSHCF::FemtoSHCF(TString name, Int_t maxL, Int_t bins, Double_t min, Double_t max, Femto::EKinematics kinematics) :
     DividedHisto1D(name, bins, min, max),
-    fMaxJM((TMath::Min(maxL, 5) + 1) * (TMath::Min(maxL, 5) + 1)),
+    fMaxJM((TMath::Min(maxL, 10) + 1) * (TMath::Min(maxL, 10) + 1)),
     fFrame(kinematics),
     fNormPurity(0),
     fNormRadius(0),
     fNormBohr(0),
-    fLmVals(Sh::Indexes(TMath::Min(maxL, 5))),
+    fLmVals(Sh::Indexes(TMath::Min(maxL, 10))),
     fLmMath() {
     SetNorm(0, 0.5, 0);
-    if (maxL > 5) { Hal::Cout::PrintInfo("MaxL > 5 not supported", EInfo::kError); }
+    if (maxL > 10) { Hal::Cout::PrintInfo("MaxL > 10 not supported", EInfo::kError); }
     fNumReal = new TH1D*[fMaxJM];
     fNumImag = new TH1D*[fMaxJM];
     fDenReal = new TH1D*[fMaxJM];
@@ -152,6 +152,53 @@ namespace Hal {
     fCovDen = other.fCovDen;
     fCovCf  = other.fCovCf;
     if (other.fCfcov) { fCfcov = (TH3D*) other.fCfcov->Clone(); }
+    UnpackCovariances();
+    RecalculateCF();
+  }
+
+
+  FemtoSHCF::FemtoSHCF(const FemtoSHCF& other, Int_t lMax) :
+    FemtoSHCF(other.GetName(),
+              std::min(lMax, other.GetLMax()),
+              other.GetNum()->GetNbinsX(),
+              other.GetNum()->GetXaxis()->GetBinLowEdge(1),
+              other.GetNum()->GetXaxis()->GetBinUpEdge(other.GetNum()->GetXaxis()->GetNbins()),
+              other.GetFrame()) {
+    fNormPurity = other.fNormPurity;
+    fNormRadius = other.fNormRadius;
+    fNormBohr   = other.fNormBohr;
+    if (other.fNumReal) {
+      for (int i = 0; i < fMaxJM; i++) {
+        Std::CopyHistContent(*other.fNumReal[i], *fNumReal[i]);
+        Std::CopyHistContent(*other.fNumImag[i], *fNumImag[i]);
+        Std::CopyHistContent(*other.fDenReal[i], *fDenReal[i]);
+        Std::CopyHistContent(*other.fDenImag[i], *fDenImag[i]);
+      }
+    }
+
+    if (other.fCFReal) {
+      if (!fCFReal) {
+        fCFReal = new TH1D*[fMaxJM];
+        fCFImag = new TH1D*[fMaxJM];
+      }
+      for (int i = 0; i < fMaxJM; i++) {
+        Std::CopyHistContent(*other.fCFReal[i], *fCFReal[i]);
+        Std::CopyHistContent(*other.fCFReal[i], *fCFReal[i]);
+      }
+    }
+    int bins = other.GetNum()->GetNbinsX();
+    fCovNum.MakeBigger(bins, fMaxJM * 2, fMaxJM * 2);
+    fCovDen.MakeBigger(bins, fMaxJM * 2, fMaxJM * 2);
+    fCovCf.MakeBigger(bins, fMaxJM * 2, fMaxJM * 2);
+    for (int i = 0; i < bins; i++) {
+      for (int j = 0; j < fMaxJM * 2; j++) {
+        for (int k = 0; k < fMaxJM * 2; k++) {
+          fCovNum[i][j][k] = other.fCovNum[i][j][k];
+          fCovDen[i][j][k] = other.fCovDen[i][j][k];
+          fCovCf[i][j][k]  = other.fCovCf[i][j][k];
+        }
+      }
+    }
     UnpackCovariances();
     RecalculateCF();
   }

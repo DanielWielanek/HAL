@@ -111,6 +111,12 @@ namespace Hal {
      * @param other
      */
     FemtoSHCF(const FemtoSHCF& other);
+    /**
+     * another copy constructor but with cut on lmax
+     * @param other
+     * @param lMaxCut
+     */
+    FemtoSHCF(const FemtoSHCF& other, Int_t lMax);
     void SetCFColz(Color_t re, Color_t im) {
       fColRe   = re;
       fColIm   = im;

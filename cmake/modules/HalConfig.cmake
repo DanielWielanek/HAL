@@ -13,7 +13,7 @@ endif()
 
 ################# SETUP ROOT STUFF ############################
 Message("-- Looking for ROOT ...")
-find_package(ROOT 6.20.00 REQUIRED)
+find_package(ROOT 6.34.00 REQUIRED)
 
 If(NOT DEFINED SKIP_ROOT_FEATURES_CHECKING)
   find_library(ROOT_XML_LIBRARY XMLIO PATHS ${ROOT_LIBRARY_DIR})

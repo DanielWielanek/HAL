@@ -21,7 +21,7 @@ namespace Hal {
 
   CorrFitPairFile::CorrFitPairFile(TString fileName, TString mode) {
     fFileName = fileName;
-    if (Hal::Std::FindParam(mode, "create") || Hal::Std::FindParam(mode, "recreate")) {
+    if (Hal::Std::String::FindParam(mode, "create") || Hal::Std::String::FindParam(mode, "recreate")) {
       fMode = 1;
     } else {
       fMode = -1;
@@ -45,7 +45,7 @@ namespace Hal {
     if (fFileName.EndsWith("root")) {
       files.push_back(fFileName);
     } else {
-      auto vec = Hal::Std::GetLinesFromFile(fFileName);
+      auto vec = Hal::Std::String::GetLinesFromFile(fFileName);
       files    = vec;
     }
     fFile = new TFile(files[0]);

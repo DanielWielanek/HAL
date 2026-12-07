@@ -22,19 +22,19 @@
 namespace Hal {
 
   PaveStyle::PaveStyle(TString style) : Style(style) {
-    if (Hal::Std::FindParam(style, Std::PredefinedStyle::Black(), kTRUE)) {
+    if (Hal::Std::String::FindParam(style, Std::PredefinedStyle::Black(), kTRUE)) {
       fFill.SetColor(kBlack);
       fText.SetColor(kWhite);
       fLine.SetColor(kWhite);
       SetShadowColor(kWhite);
     }
-    if (Hal::Std::FindParam(style, Std::PredefinedStyle::Default(), kTRUE)) {
+    if (Hal::Std::String::FindParam(style, Std::PredefinedStyle::Default(), kTRUE)) {
       fFill.SetColor(kWhite);
       fText.SetColor(kBlack);
       fLine.SetColor(kBlack);
       SetShadowColor(kBlack);
     }
-    if (Hal::Std::FindParam(style, Std::PredefinedStyle::Apollo(), kTRUE)) { fText.SetFont(82); }
+    if (Hal::Std::String::FindParam(style, Std::PredefinedStyle::Apollo(), kTRUE)) { fText.SetFont(82); }
   }
 
   void PaveStyle::SetBorderSize(Int_t size) { SetI(EBitFlag::kBorderSize, size); }
@@ -93,7 +93,7 @@ namespace Hal {
   }
 
   void PaveStyle::SetGlobal(TString opt) const {
-    if (Hal::Std::FindParam(opt, "stat")) {
+    if (Hal::Std::String::FindParam(opt, "stat")) {
       if (Find(EBitFlag::kBorderSize)) gStyle->SetStatBorderSize(GetF(EBitFlag::kBorderSize));
       if (fText.Find(Hal::TextStyle::EBitFlag::kColor)) gStyle->SetStatTextColor(fText.GetColor());
       if (fText.Find(Hal::TextStyle::EBitFlag::kFont)) gStyle->SetStatFont(fText.GetFont());

@@ -51,7 +51,7 @@ namespace Hal {
       add(-Hal::Const::LambdaPID(), "#bar{#Lambda}");
     }
     int count    = 0;
-    Bool_t useim = Hal::Std::FindParam(opt, "im");
+    Bool_t useim = Hal::Std::String::FindParam(opt, "im");
     for (auto pair : labels) {
       Hal::TrackPdgCut pid;
       pid.SetMinAndMax(pair.first);

@@ -201,59 +201,59 @@ namespace Hal {
   }
 
   Bool_t Style::GetSimpleColor(Int_t& colz, TString col) const {
-    if (Hal::Std::FindParam(col, "kBlack")) {
+    if (Hal::Std::String::FindParam(col, "kBlack")) {
       colz = kBlack;
       return kTRUE;
     }
-    if (Hal::Std::FindParam(col, "kRed")) {
+    if (Hal::Std::String::FindParam(col, "kRed")) {
       colz = kRed;
       return kTRUE;
     }
-    if (Hal::Std::FindParam(col, "kGreen")) {
+    if (Hal::Std::String::FindParam(col, "kGreen")) {
       colz = kGreen;
       return kTRUE;
     }
-    if (Hal::Std::FindParam(col, "kYellow")) {
+    if (Hal::Std::String::FindParam(col, "kYellow")) {
       colz = kYellow;
       return kTRUE;
     }
-    if (Hal::Std::FindParam(col, "kWhite")) {
+    if (Hal::Std::String::FindParam(col, "kWhite")) {
       colz = kWhite;
       return kTRUE;
     }
-    if (Hal::Std::FindParam(col, "kOrange")) {
+    if (Hal::Std::String::FindParam(col, "kOrange")) {
       colz = kOrange;
       return kTRUE;
     }
-    if (Hal::Std::FindParam(col, "kPink")) {
+    if (Hal::Std::String::FindParam(col, "kPink")) {
       colz = kPink;
       return kTRUE;
     }
-    if (Hal::Std::FindParam(col, "kMagenta")) {
+    if (Hal::Std::String::FindParam(col, "kMagenta")) {
       colz = kMagenta;
       return kTRUE;
     }
-    if (Hal::Std::FindParam(col, "kViolet")) {
+    if (Hal::Std::String::FindParam(col, "kViolet")) {
       colz = kViolet;
       return kTRUE;
     }
-    if (Hal::Std::FindParam(col, "kBlue")) {
+    if (Hal::Std::String::FindParam(col, "kBlue")) {
       colz = kBlue;
       return kTRUE;
     }
-    if (Hal::Std::FindParam(col, "kAzure")) {
+    if (Hal::Std::String::FindParam(col, "kAzure")) {
       colz = kAzure;
       return kTRUE;
     }
-    if (Hal::Std::FindParam(col, "kCyan")) {
+    if (Hal::Std::String::FindParam(col, "kCyan")) {
       colz = kCyan;
       return kTRUE;
     }
-    if (Hal::Std::FindParam(col, "kTeal")) {
+    if (Hal::Std::String::FindParam(col, "kTeal")) {
       colz = kTeal;
       return kTRUE;
     }
-    if (Hal::Std::FindParam(col, "kGray")) {
+    if (Hal::Std::String::FindParam(col, "kGray")) {
       colz = kGray;
       return kTRUE;
     }

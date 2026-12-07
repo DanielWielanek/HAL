@@ -36,7 +36,7 @@ namespace {  // interal functions
     TString jsrootdir = gSystem->Getenv("JSROOT");
     TString rootdir   = gSystem->Getenv("ROOTSYS");
     TString coreName  = "JSRootCore.js";
-    if (Hal::Std::GetJsRootVer() == 6) { coreName = "JSRoot.core.js"; }
+    if (Hal::Std::Core::GetJsRootVer() == 6) { coreName = "JSRoot.core.js"; }
 
     TString rootdirFair = rootdir + "/share/root/js/scripts/" + coreName;
     rootdir             = rootdir + "/js/scripts/" + coreName;
@@ -49,7 +49,7 @@ namespace {  // interal functions
     if (jsrootdir.Length() > 0) { return jsrootdir; }
 
     for (auto place : location) {
-      if (Hal::Std::FileExists(place)) {
+      if (Hal::Std::Core::FileExists(place)) {
         place.ReplaceAll("scripts/" + coreName, "");
         return place;
       }
@@ -74,7 +74,7 @@ namespace {  // interal functions
     if (jsrootdir.Length() > 0) { return jsrootdir; }
 
     for (auto place : location) {
-      if (Hal::Std::FileExists(place)) {
+      if (Hal::Std::Core::FileExists(place)) {
         place.ReplaceAll("modules/" + coreName, "");
         return place;
       }
@@ -84,8 +84,7 @@ namespace {  // interal functions
   }
 }  // namespace
 
-namespace Hal::Std {
-
+namespace Hal::Std::Core {
   void CopyFiles(TString from, TString to, Bool_t hidden) {
     TSystemFile file(from, from);
     TString full_name = file.GetName();
@@ -144,7 +143,7 @@ namespace Hal::Std {
     TString home = gSystem->Getenv("HOME");
     Hal::XMLFile parser(Form("%s/.hal_config.xml", home.Data()));
     Hal::XMLNode& root       = parser.GetRootNode();
-    std::vector<TString> arr = Hal::Std::ExplodeString(par_name, '/');
+    std::vector<TString> arr = Hal::Std::String::ExplodeString(par_name, '/');
     Hal::XMLNode& node       = root.GetChild(arr[0]);
     for (int i = 1; i < (int) arr.size(); i++) {
       node = node.GetChild(arr[i]);
@@ -201,87 +200,6 @@ namespace Hal::Std {
     delete dir;
     delete list;
     return listOfFiles;
-  }
-
-  std::vector<std::vector<TVirtualPad*>> GetGridPad(Int_t x_pads, Int_t y_pads, Float_t x_margin, Float_t y_margin) {
-    TPad* padsav = (TPad*) gPad;
-    if (gPad == NULL) {
-      TCanvas* c = new TCanvas();
-      c->cd();
-      padsav = (TPad*) gPad;
-    }
-    std::vector<std::vector<TVirtualPad*>> array2d;
-    ResizeVector2D(array2d, x_pads, y_pads);
-    Double_t colls    = x_pads;
-    Double_t rows     = y_pads;
-    Double_t x_active = 1.0 - TMath::Abs(x_margin);
-    Double_t y_active = 1.0 - TMath::Abs(y_margin);
-    Double_t x_shift  = 1.0 / (colls - 1 + 1. / x_active);
-    Double_t y_shift  = 1.0 / (rows - 1 + 1. / y_active);
-    Double_t x_pad    = x_shift / x_active;
-    Double_t y_pad    = y_shift / y_active;
-    int glob          = 0;
-
-    double x1, x2, y1, y2;
-    auto trimPads = [&](double i, double j, double m1, double m2, double m3, double m4) {
-      x1 = i * x_shift;
-      x2 = x1 + x_pad;
-      y2 = 1. - j * y_shift;
-      y1 = y2 - y_pad;
-      if (x1 < 0) x1 = 0;
-      if (x1 > 1) x1 = 1;
-      if (x2 < 0) x2 = 0;
-      if (x2 > 1) x2 = 1;
-      if (y1 < 0) y1 = 0;
-      if (y1 > 1) y1 = 1;
-      if (y2 < 0) y2 = 0;
-      if (y2 > 1) y2 = 1;
-      auto* pad = new TPad(Form("pad_%i_%i", int(i), int(j)), Form("pad_%i_%i", int(i), int(j)), x1, y1, x2, y2);
-      pad->SetTopMargin(m1);
-      pad->SetRightMargin(m2);
-      pad->SetBottomMargin(m3);
-      pad->SetLeftMargin(m4);
-      pad->Draw();
-      array2d[int(i)][int(j)] = pad;
-      glob++;
-      padsav->cd();
-    };
-
-    if (x_margin >= 0 && y_margin >= 0) {  // OK
-      for (int i = x_pads - 1; i >= 0; i--) {
-        for (int j = 0; j < y_pads; j++) {
-          trimPads(i, j, 0, 0.0, y_margin, x_margin);
-        }
-      }
-    }
-    if (x_margin >= 0 && y_margin < 0) {  // ok
-      y_margin = TMath::Abs(y_margin);
-      for (int i = x_pads - 1; i >= 0; i--) {
-        for (int j = y_pads - 1; j >= 0; j--) {
-          trimPads(i, j, y_margin, 0, 0, x_margin);
-        }
-      }
-    }
-
-    if (x_margin < 0 && y_margin < 0) {  // ok
-      y_margin = TMath::Abs(y_margin);
-      x_margin = TMath::Abs(x_margin);
-      for (int i = 0; i < x_pads; i++) {
-        for (int j = y_pads - 1; j >= 0; j--) {
-          trimPads(i, j, y_margin, x_margin, 0, 0);
-        }
-      }
-    }
-
-    if (x_margin < 0 && y_margin >= 0) {  // OK
-      x_margin = TMath::Abs(x_margin);
-      for (int i = 0; i < x_pads; i++) {
-        for (int j = 0; j < y_pads; j++) {
-          trimPads(i, j, 0, x_margin, y_margin, 0);
-        }
-      }
-    }
-    return array2d;
   }
 
   TString GetHalrootPlus() {
@@ -380,4 +298,4 @@ namespace Hal::Std {
     std::string fullPathStr          = fullPathFs.string();
     return fullPathStr;
   }
-}  // namespace Hal::Std
+}  // namespace Hal::Std::Core

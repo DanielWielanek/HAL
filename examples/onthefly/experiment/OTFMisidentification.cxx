@@ -26,7 +26,7 @@ namespace HalOTF {
   void MisidentificationKin::AddPidHypo(const TH2D& h, Int_t pid) {
     if (fHypos.size() > 0) {
       auto first = fHypos[0];
-      if (!Hal::Std::AreSimilar(first, &h, true)) {
+      if (!Hal::Std::Hist::AreSimilar(first, &h, true)) {
         Hal::Cout::PrintInfo(Form("%s/AddPidHypo incompatible histograms", ClassName()), Hal::EInfo::kLowWarning);
         return;
       }

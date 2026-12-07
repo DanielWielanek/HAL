@@ -246,7 +246,7 @@ namespace Hal {
   }
 
   TString ParameterUInt::HTMLExtract(Int_t /*counter*/, TString /*dir*/) const {
-    return Hal::Std::RoundToString(fValue, 0, "separators");
+    return Hal::Std::String::RoundToString(fValue, 0, "separators");
   }
 
   ParameterUInt::~ParameterUInt() {}
@@ -291,7 +291,7 @@ namespace Hal {
   }
 
   TString ParameterULong::HTMLExtract(Int_t /*counter*/, TString /*dir*/) const {
-    return Hal::Std::RoundToString(fValue, 0, "separators");
+    return Hal::Std::String::RoundToString(fValue, 0, "separators");
   }
 
   ParameterULong::~ParameterULong() {}
@@ -338,7 +338,7 @@ namespace Hal {
   }
 
   TString ParameterULong64::HTMLExtract(Int_t /*counter*/, TString /*dir*/) const {
-    { return Hal::Std::RoundToString(fValue, 0, "separators"); }
+    { return Hal::Std::String::RoundToString(fValue, 0, "separators"); }
   }
 
   ParameterULong64::~ParameterULong64() {}
@@ -384,7 +384,7 @@ namespace Hal {
   }
 
   TString ParameterInt::HTMLExtract(Int_t /*counter*/, TString /*dir*/) const {
-    return Hal::Std::RoundToString(GetValue(), 0, "separators");
+    return Hal::Std::String::RoundToString(GetValue(), 0, "separators");
   }
 
   ParameterInt::~ParameterInt() {}

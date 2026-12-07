@@ -89,7 +89,7 @@ namespace Hal {
         pattern = "HalMinimizer:Scan:Minuit2:Migrad";
       } break;
     }
-    res = Hal::Std::ExplodeString(pattern, ':');
+    res = Hal::Std::String::ExplodeString(pattern, ':');
     return res;
   }
 
@@ -199,7 +199,7 @@ namespace Hal {
   }
 
   void CorrFit::SetFitOrder(std::initializer_list<Int_t> order) {
-    auto vec = Hal::Std::GetVector(order);
+    auto vec = Hal::Std::Core::GetVector(order);
     if (int(vec.size()) != fParametersNo) {
       Hal::Cout::PrintInfo("Cannot change fit order, wrong size of list", EInfo::kWarning);
       return;

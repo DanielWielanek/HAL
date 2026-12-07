@@ -27,7 +27,7 @@ namespace Hal {
 
   std::array<int, 4> JobQueue::GetTime(TString raw) const {
     std::array<int, 4> time {};
-    auto vec = Hal::Std::ExplodeString(raw, ':', true);
+    auto vec = Hal::Std::String::ExplodeString(raw, ':', true);
     int c    = vec.size() - 4;
     for (unsigned int i = 0; i < vec.size(); i++) {
       time[i + c] = vec[i].Atoi();
@@ -265,7 +265,7 @@ namespace Hal {
       if (extension) extensionPattern = extension.GetValue();
       int depth = 0;
       if (recursive) { depth = recursive.GetValue().Atoi(); }
-      fFiles = Hal::Std::GetListOfFiles(name, extensionPattern, true, depth);
+      fFiles = Hal::Std::Core::GetListOfFiles(name, extensionPattern, true, depth);
     }
   }
 
@@ -297,9 +297,9 @@ namespace Hal {
 
   void JobQueue::MakeDatasetCommands() {
     if (fFiles.size() == 0) return;
-    TString dir               = Hal::Std::GetFullPath(GetTmpFile());
+    TString dir               = Hal::Std::Core::GetFullPath(GetTmpFile());
     TString datasetFile       = Form("%s/dataset.txt", dir.Data());
-    datasetFile               = Hal::Std::GetFullPath(datasetFile);
+    datasetFile               = Hal::Std::Core::GetFullPath(datasetFile);
     TString commandExportPath = GetExport(datasetFile, fgDataset);
     fCommands.insert(fCommands.begin(), commandExportPath);
     TString commandNJobs = GetExport(Form("%i", (fEndJob - fStartJob + 1)), fgJobTotalNoName);

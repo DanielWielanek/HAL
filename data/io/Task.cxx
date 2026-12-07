@@ -27,7 +27,7 @@ namespace Hal {
 
   void Task::GoToDir(TString name) {
     TDirectory* dir            = (TDirectory*) gFile;
-    std::vector<TString> array = Hal::Std::ExplodeString(name, '/');
+    std::vector<TString> array = Hal::Std::String::ExplodeString(name, '/');
     for (int i = 0; i < (int) array.size(); i++) {
       TDirectory* newdir = (TDirectory*) dir->FindObject(array[i]);
       if (!newdir) { dir->mkdir(array[i]); }

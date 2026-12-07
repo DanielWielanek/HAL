@@ -115,9 +115,9 @@ namespace Hal {
     TH1D* rawDenominator = (TH1D*) fCF->GetDen();
     Int_t bin[3];
     Double_t max[3], min[3];
-    Hal::Std::GetAxisPar(*rawDenominator, bin[0], min[0], max[0], "x");
-    Hal::Std::GetAxisPar(*fRatio, bin[1], min[1], max[1], "x");
-    Hal::Std::GetAxisPar(*fSmearingMap, bin[2], min[2], max[2], "x");
+    Hal::Std::Hist::GetAxisPar(*rawDenominator, bin[0], min[0], max[0], "x");
+    Hal::Std::Hist::GetAxisPar(*fRatio, bin[1], min[1], max[1], "x");
+    Hal::Std::Hist::GetAxisPar(*fSmearingMap, bin[2], min[2], max[2], "x");
 
     if (bin[0] != bin[1] || bin[0] != bin[2]) {
       Hal::Cout::PrintInfo(Form("Not equal number of bins in maps/smearing functions [%i %i %i]", bin[0], bin[1], bin[2]),
@@ -141,8 +141,8 @@ namespace Hal {
     fAcceptance[0][0]                           = 1;
     fAcceptance[rawDenominator->GetNbinsX()][0] = 1;
     if (fAcceptanceMap) {
-      Hal::Std::GetAxisPar(*rawDenominator, bin[0], min[0], max[0], "x");
-      Hal::Std::GetAxisPar(*fAcceptanceMap, bin[1], min[1], max[1], "x");
+      Hal::Std::Hist::GetAxisPar(*rawDenominator, bin[0], min[0], max[0], "x");
+      Hal::Std::Hist::GetAxisPar(*fAcceptanceMap, bin[1], min[1], max[1], "x");
       if (bin[0] != bin[1] || bin[0] != bin[2] || max[0] != max[1]) {
         Hal::Cout::PrintInfo("Not equal number of bins in cf/acceptance map", EInfo::kError);
       }

@@ -118,6 +118,7 @@ if(CIA)
         top_secret/Kurwinox.cxx
         top_secret/FemtoSHSmearMatrix.cxx
         top_secret/FemtoSHKernel.cxx
+        top_secret/FemtoSHSmearKelner.cxx
     )
 endif()
 

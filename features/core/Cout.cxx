@@ -49,7 +49,7 @@ namespace Hal {
   }
 
   void Cout::Database(std::initializer_list<TString> list) {
-    auto strings = Hal::Std::GetVector(list);
+    auto strings = Hal::Std::Core::GetVector(list);
     Database(strings);
   }
 
@@ -277,7 +277,7 @@ namespace Hal {
 
   void Cout::DebugInfo(Int_t i) {
     Cout::Stars(kViolet);
-    Cout::Text(Hal::Std::RoundToString(i), "L", kViolet);
+    Cout::Text(Hal::Std::String::RoundToString(i), "L", kViolet);
     Cout::Stars(kViolet);
   }
 
@@ -409,7 +409,7 @@ namespace Hal {
   }
 
   void Cout::FailSucced(TString value, TString flag, Color_t color) {
-    auto words        = Hal::Std::SmartTextSplit(value, fgLineLength - flag.Length() - 6, kTRUE, kFALSE);
+    auto words        = Hal::Std::String::SmartTextSplit(value, fgLineLength - flag.Length() - 6, kTRUE, kFALSE);
     TString emptyFlag = TString(' ', flag.Length());
     Color_t mainColor = fgPrimColor;
     if (flag.Contains("DEBUG")) mainColor = fgSecColor;
@@ -451,7 +451,7 @@ namespace Hal {
       return res;
     };
     if (flag < fgVerboseMode) return;
-    auto vec         = Hal::Std::ExplodeString(file, '/');
+    auto vec         = Hal::Std::String::ExplodeString(file, '/');
     TString filename = vec[vec.size() - 1];
     TString dDot     = "../";
     if (vec.size() > 2) { filename = dDot + vec[vec.size() - 2] + "/" + filename; }

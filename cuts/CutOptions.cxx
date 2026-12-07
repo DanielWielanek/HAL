@@ -34,18 +34,18 @@ namespace Hal {
       TRegexp regexp("\\[([^\\]]+)\\]");
       fExtra = option(regexp);
       if (fExtra.Length()) { opt.ReplaceAll(Form("[%s]", fExtra.Data()), ""); }
-      if (Hal::Std::FindParam(opt, "re", kFALSE)) SETBIT(fFlag, fgReFlagId);
-      if (Hal::Std::FindParam(opt, "im", kFALSE)) SETBIT(fFlag, fgImFlagId);
-      if (!Hal::Std::FindParam(opt, "sig", kFALSE) && !Hal::Std::FindParam(opt, "bckg", kFALSE)) {
+      if (Hal::Std::String::FindParam(opt, "re", kFALSE)) SETBIT(fFlag, fgReFlagId);
+      if (Hal::Std::String::FindParam(opt, "im", kFALSE)) SETBIT(fFlag, fgImFlagId);
+      if (!Hal::Std::String::FindParam(opt, "sig", kFALSE) && !Hal::Std::String::FindParam(opt, "bckg", kFALSE)) {
         SETBIT(fFlag, fgSigFlagId);
         SETBIT(fFlag, fgBckgFlagId);
       }
-      if (Hal::Std::FindParam(opt, "null", kFALSE)) SETBIT(fFlag, fgAccNullFlagId);
-      if (Hal::Std::FindParam(opt, "double", kFALSE)) SETBIT(fFlag, fgAccDoubleFlagId);
-      if (Hal::Std::FindParam(opt, "sig", kFALSE)) SETBIT(fFlag, fgSigFlagId);
-      if (Hal::Std::FindParam(opt, "bckg", kFALSE)) SETBIT(fFlag, fgBckgFlagId);
-      if (Hal::Std::FindParam(opt, "fast", kFALSE)) SETBIT(fFlag, fgFastFlagId);
-      if (Hal::Std::FindParam(opt, "both", kFALSE)) {
+      if (Hal::Std::String::FindParam(opt, "null", kFALSE)) SETBIT(fFlag, fgAccNullFlagId);
+      if (Hal::Std::String::FindParam(opt, "double", kFALSE)) SETBIT(fFlag, fgAccDoubleFlagId);
+      if (Hal::Std::String::FindParam(opt, "sig", kFALSE)) SETBIT(fFlag, fgSigFlagId);
+      if (Hal::Std::String::FindParam(opt, "bckg", kFALSE)) SETBIT(fFlag, fgBckgFlagId);
+      if (Hal::Std::String::FindParam(opt, "fast", kFALSE)) SETBIT(fFlag, fgFastFlagId);
+      if (Hal::Std::String::FindParam(opt, "both", kFALSE)) {
         SETBIT(fFlag, fgSigFlagId);
         SETBIT(fFlag, fgBckgFlagId);
       }
@@ -58,11 +58,11 @@ namespace Hal {
   }
 
   void CutOptions::ClearFlag(TString flag) {
-    if (Hal::Std::FindParam(flag, "re", kFALSE)) CLRBIT(fFlag, fgReFlagId);
-    if (Hal::Std::FindParam(flag, "im", kFALSE)) CLRBIT(fFlag, fgImFlagId);
-    if (Hal::Std::FindParam(flag, "sig", kFALSE)) CLRBIT(fFlag, fgSigFlagId);
-    if (Hal::Std::FindParam(flag, "bckg", kFALSE)) CLRBIT(fFlag, fgBckgFlagId);
-    if (Hal::Std::FindParam(flag, "fast", kFALSE)) CLRBIT(fFlag, fgFastFlagId);
+    if (Hal::Std::String::FindParam(flag, "re", kFALSE)) CLRBIT(fFlag, fgReFlagId);
+    if (Hal::Std::String::FindParam(flag, "im", kFALSE)) CLRBIT(fFlag, fgImFlagId);
+    if (Hal::Std::String::FindParam(flag, "sig", kFALSE)) CLRBIT(fFlag, fgSigFlagId);
+    if (Hal::Std::String::FindParam(flag, "bckg", kFALSE)) CLRBIT(fFlag, fgBckgFlagId);
+    if (Hal::Std::String::FindParam(flag, "fast", kFALSE)) CLRBIT(fFlag, fgFastFlagId);
   }
 
   Hal::Cut* CutOptions::MakeCutCopy(const Hal::Cut& x) const {

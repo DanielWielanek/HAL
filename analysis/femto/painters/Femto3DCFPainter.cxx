@@ -146,7 +146,7 @@ namespace Hal {
       if (fRangeX[0] != fRangeX[1]) { histo->GetXaxis()->SetRangeUser(fRangeX[0], fRangeX[1]); }
       std::vector<TH1*> histVec;
       histVec.push_back(histo);
-      Hal::Std::CopyAxisProp(fCF->GetNum()->GetXaxis(), histo->GetYaxis(), "!tit");
+      Hal::Std::Hist::CopyAxisProp(fCF->GetNum()->GetXaxis(), histo->GetYaxis(), "!tit");
       if (GetHistoStyle()) GetHistoStyle()->Apply(*histo);
       fHistograms.push_back(histVec);
     }
@@ -155,7 +155,7 @@ namespace Hal {
   TH1D*
   Femto3DCFPainter::GetProjection1D(TH1* h, Double_t min1, Double_t max1, Double_t min2, Double_t max2, Option_t* opt) const {
     TString option = opt;
-    TH1D* num1d    = Hal::Std::GetProjection1D((TH3*) h, min1, max1, min2, max2, option);
+    TH1D* num1d    = Hal::Std::Hist::GetProjection1D((TH3*) h, min1, max1, min2, max2, option);
     return num1d;
   }
 
@@ -197,13 +197,13 @@ namespace Hal {
         }
       }
       TString axisTitle = Femto::KinematicsToAxisLabel(fCF->GetFrame(), i, 3);
-      axisTitle         = Hal::Std::RemoveUnits(axisTitle);
+      axisTitle         = Hal::Std::String::RemoveUnits(axisTitle);
       axisTitle.ReplaceAll(" ", "");
       titleY = Form(titleY.Data(), axisTitle.Data());
       histo->GetYaxis()->SetTitle(titleY);
       std::vector<TH1*> histVec;
       histVec.push_back(histo);
-      Hal::Std::CopyAxisProp(fCF->GetNum()->GetXaxis(), histo->GetYaxis(), "!tit");
+      Hal::Std::Hist::CopyAxisProp(fCF->GetNum()->GetXaxis(), histo->GetYaxis(), "!tit");
       if (GetHistoStyle()) GetHistoStyle()->Apply(*histo);
       if (fRangeX[0] != fRangeX[1]) { histo->GetXaxis()->SetRangeUser(fRangeX[0], fRangeX[1]); }
       fHistograms.push_back(histVec);
@@ -222,7 +222,7 @@ namespace Hal {
       "out+side+long+",
     };
     for (int i = 0; i < 7; i++) {
-      auto hist = Hal::Std::GetDiagonalProjection1D((TH3*) h, options[i], 0, 0);
+      auto hist = Hal::Std::Hist::GetDiagonalProjection1D((TH3*) h, options[i], 0, 0);
       hist->SetTitle(titles[i]);
       hist->SetStats(0);
       TString xTitle = hist->GetXaxis()->GetTitle();
@@ -266,7 +266,7 @@ namespace Hal {
       if (options[i] == "") {
         histVec.push_back(nullptr);
       } else {
-        auto histo = Hal::Std::GetDiagonalProjection1D((TH3*) h, options[i], 0, 0);
+        auto histo = Hal::Std::Hist::GetDiagonalProjection1D((TH3*) h, options[i], 0, 0);
         histo->SetTitle(titles[i]);
         histo->SetStats(0);
         TString xTitle = histo->GetXaxis()->GetTitle();
@@ -289,7 +289,7 @@ namespace Hal {
 
     TString opts[] = {"xy", "xz", "yz"};
     for (int i = 0; i < 3; i++) {
-      auto out_side = Hal::Std::GetProjection2D((TH3*) h, 0, 0, opts[i]);
+      auto out_side = Hal::Std::Hist::GetProjection2D((TH3*) h, 0, 0, opts[i]);
       if (fRangeX[0] != fRangeX[1]) { out_side->GetXaxis()->SetRangeUser(fRangeX[0], fRangeX[1]); }
       if (fRangeY[0] != fRangeY[1]) { out_side->GetYaxis()->SetRangeUser(fRangeY[0], fRangeY[1]); }
       if (fRangeZ[0] != fRangeZ[1]) {
@@ -357,9 +357,9 @@ namespace Hal {
       histoNum->SetTitle("Numerator" + names[i]);
       auto histoDen = GetProjection1D(fCF->GetDen(), mxxLow[i], mxxHi[i], myyLow[i], myyHi[i], dirs[i]);
       histoDen->SetTitle("Numerator" + names[i]);
-      Hal::Std::SetColor(*histoNum, kGreen);
-      Hal::Std::SetColor(*histoDen, kRed);
-      Hal::Std::SetColor(*histo, kBlue);
+      Hal::Std::Hist::SetColor(*histoNum, kGreen);
+      Hal::Std::Hist::SetColor(*histoDen, kRed);
+      Hal::Std::Hist::SetColor(*histo, kBlue);
       std::vector<TH1*> histVec1;
       histVec1.push_back(histo);
       std::vector<TH1*> histVec2;

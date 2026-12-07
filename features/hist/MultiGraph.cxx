@@ -68,8 +68,8 @@ namespace Hal {
     TString option = opt;
     if (option.Contains("A") == kFALSE) option = "A" + option;
     fMultiGraph->Draw(option);
-    if (fXaxis) Hal::Std::CopyAxisProp(fXaxis, fMultiGraph->GetXaxis());
-    if (fYaxis) Hal::Std::CopyAxisProp(fYaxis, fMultiGraph->GetYaxis());
+    if (fXaxis) Hal::Std::Hist::CopyAxisProp(fXaxis, fMultiGraph->GetXaxis());
+    if (fYaxis) Hal::Std::Hist::CopyAxisProp(fYaxis, fMultiGraph->GetYaxis());
     if (fMin[0] != fMax[0]) {
       fMultiGraph->GetXaxis()->SetLimits(fMin[0], fMax[0]);  // why?
       fMultiGraph->GetXaxis()->SetRangeUser(fMin[0], fMax[0]);
@@ -306,11 +306,11 @@ namespace Hal {
 
   void MultiGraph::SetStatSysStyles(TString opt) {
     int n                 = GetNGraphs();
-    Bool_t copyLineColor  = Hal::Std::FindParam(opt, "line");
-    Bool_t copyFillColor  = Hal::Std::FindParam(opt, "fill");
-    Bool_t clearFillStyle = Hal::Std::FindParam(opt, "clear");
+    Bool_t copyLineColor  = Hal::Std::String::FindParam(opt, "line");
+    Bool_t copyFillColor  = Hal::Std::String::FindParam(opt, "fill");
+    Bool_t clearFillStyle = Hal::Std::String::FindParam(opt, "clear");
     Int_t fillStyle       = -1;
-    auto bracket          = Hal::Std::FindBrackets(opt);
+    auto bracket          = Hal::Std::String::FindBrackets(opt);
     if (bracket.size()) {
       auto bra  = bracket[0];
       fillStyle = bra.Atoi();

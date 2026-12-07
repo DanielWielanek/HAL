@@ -18,7 +18,7 @@
 namespace Hal {
 
   MultiDimFile::MultiDimFile(TString file, TString option, Bool_t writeParams) {
-    if (Hal::Std::FindParam(option, "create") || Hal::Std::FindParam(option, "recreate")) {
+    if (Hal::Std::String::FindParam(option, "create") || Hal::Std::String::FindParam(option, "recreate")) {
       fMode        = 1;
       fFile        = new TFile(file, "recreate");
       fTree        = new TTree("data", "data");

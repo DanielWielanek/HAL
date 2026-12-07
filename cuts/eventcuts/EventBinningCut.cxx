@@ -92,7 +92,7 @@ namespace Hal {
     fEventCut = (EventCut*) cut.MakeCopy();
     std::vector<std::vector<Double_t>> vec;
     for (auto i : init) {
-      vec.push_back(Hal::Std::GetVector(i));
+      vec.push_back(Hal::Std::Core::GetVector(i));
     }
     for (int i = (int) vec.size(); i < fEventCut->GetCutSize(); i++) {
       std::vector<Double_t> temp;

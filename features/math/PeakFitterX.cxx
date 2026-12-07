@@ -55,16 +55,16 @@ namespace Hal {
     if (fTotalFunction) delete fTotalFunction;
     if (!fSignalFunction) {
       std::cout << "No signal function, using numerical formula" << std::endl;
-      fSignalFunction = new TF1(Hal::Std::GetUniqueName("func_draw"), this, &PeakFitterX::EvalNumSignal, fEx[0], fEx[1], 0);
+      fSignalFunction = new TF1(Hal::Std::Core::GetUniqueName("func_draw"), this, &PeakFitterX::EvalNumSignal, fEx[0], fEx[1], 0);
     }
     Double_t lo = fData->GetPointX(0);
     Double_t hi = fData->GetPointX(fData->GetN() - 1);
-    if (Hal::Std::FindParam(opt, "peak") && fEx[0] != fEx[1]) {
+    if (Hal::Std::String::FindParam(opt, "peak") && fEx[0] != fEx[1]) {
       lo = fEx[0];
       hi = fEx[1];
     }
     fTotalFunction = new TF1(
-      Hal::Std::GetUniqueName("xx"),
+      Hal::Std::Core::GetUniqueName("xx"),
       [&](double* x, double* p) { return fSignalFunction->EvalPar(x, p) + fBackgroundFunction->Eval(x[0]); },
       lo,
       hi,
@@ -85,7 +85,7 @@ namespace Hal {
 
   void PeakFitterX::Draw(Option_t* option) {
     TString opt = option;
-    if (Hal::Std::FindParam(opt, "autocolor", kTRUE)) {
+    if (Hal::Std::String::FindParam(opt, "autocolor", kTRUE)) {
       fSignalFunction->SetLineColor(kBlack);
       fTotalFunction->SetLineColor(kRed);
       fBackgroundFunction->SetLineColor(kGreen);
@@ -93,17 +93,17 @@ namespace Hal {
       fData->SetMarkerStyle(kFullCircle);
     }
     Bool_t drawSignal = false, drawBackground = false, drawTotal = false, drawData = false;
-    drawData       = Hal::Std::FindParam(opt, "data", kTRUE);
-    drawBackground = Hal::Std::FindParam(opt, "bckg", kTRUE);
-    drawTotal      = Hal::Std::FindParam(opt, "tot", kTRUE);
-    drawSignal     = Hal::Std::FindParam(opt, "sig", kTRUE);
+    drawData       = Hal::Std::String::FindParam(opt, "data", kTRUE);
+    drawBackground = Hal::Std::String::FindParam(opt, "bckg", kTRUE);
+    drawTotal      = Hal::Std::String::FindParam(opt, "tot", kTRUE);
+    drawSignal     = Hal::Std::String::FindParam(opt, "sig", kTRUE);
     if (drawData) fData->Draw("AP");
 
-    if (Hal::Std::FindParam(opt, "zero", kTRUE)) { fData->SetMinimum(0); }
+    if (Hal::Std::String::FindParam(opt, "zero", kTRUE)) { fData->SetMinimum(0); }
     if (drawTotal) fTotalFunction->Draw("SAME");
     if (drawBackground) fBackgroundFunction->Draw("SAME");
     if (drawSignal) fSignalFunction->Draw("SAME");
-    if (Hal::Std::FindParam(opt, "legend", kTRUE)) {
+    if (Hal::Std::String::FindParam(opt, "legend", kTRUE)) {
       Double_t sigval  = fSignalFunction->Integral(fEx[0], fEx[1]);
       Double_t totval  = fTotalFunction->Integral(fEx[0], fEx[1]);
       Double_t bckgval = fBackgroundFunction->Integral(fEx[0], fEx[1]);

@@ -88,10 +88,10 @@ namespace Hal {
       if (Find(EBitFlag::kAngle)) gStyle->SetTextAngle(GetF(EBitFlag::kAngle));
       if (Find(EBitFlag::kSize)) gStyle->SetTextSize(GetF(EBitFlag::kSize));
       if (Find(EBitFlag::kFont)) gStyle->SetTextFont(GetF(EBitFlag::kFont));
-    } else if (Hal::Std::FindParam(opt, "leg")) {
+    } else if (Hal::Std::String::FindParam(opt, "leg")) {
       if (Find(EBitFlag::kFont)) gStyle->SetLegendFont(GetF(EBitFlag::kFont));
       if (Find(EBitFlag::kSize)) gStyle->SetLegendTextSize(GetF(EBitFlag::kSize));
-    } else if (Hal::Std::FindParam(opt, "stat")) {
+    } else if (Hal::Std::String::FindParam(opt, "stat")) {
       if (Find(EBitFlag::kFont)) gStyle->SetStatFont(GetF(EBitFlag::kFont));
       if (Find(EBitFlag::kSize)) gStyle->SetStatFontSize(GetF(EBitFlag::kSize));
       if (Find(EBitFlag::kColor)) gStyle->SetStatTextColor(GetI(EBitFlag::kColor));

@@ -40,7 +40,7 @@ namespace Hal {
   void SmearAlgoMatrix::SetSmearFunction(TF1* f, const TH1D& raw) {
     double min, max;
     int bins;
-    Hal::Std::GetAxisPar(raw, bins, min, max, "x");
+    Hal::Std::Hist::GetAxisPar(raw, bins, min, max, "x");
     double step = (max - min) / double(bins);
     double low  = min - step;
     //     double high  = fMax + step;

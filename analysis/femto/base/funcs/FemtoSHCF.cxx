@@ -168,14 +168,14 @@ namespace Hal {
     fNormRadius = other.fNormRadius;
     fNormBohr   = other.fNormBohr;
 
-    Std::CopyHistContent(*other.GetNum(), *GetNum());
-    Std::CopyHistContent(*other.GetDen(), *GetDen());
+    Std::Hist::CopyHistContent(*other.GetNum(), *GetNum());
+    Std::Hist::CopyHistContent(*other.GetDen(), *GetDen());
     if (other.fNumReal) {
       for (int i = 0; i < fMaxJM; i++) {
-        Std::CopyHistContent(*other.fNumReal[i], *fNumReal[i]);
-        Std::CopyHistContent(*other.fNumImag[i], *fNumImag[i]);
-        Std::CopyHistContent(*other.fDenReal[i], *fDenReal[i]);
-        Std::CopyHistContent(*other.fDenImag[i], *fDenImag[i]);
+        Std::Hist::CopyHistContent(*other.fNumReal[i], *fNumReal[i]);
+        Std::Hist::CopyHistContent(*other.fNumImag[i], *fNumImag[i]);
+        Std::Hist::CopyHistContent(*other.fDenReal[i], *fDenReal[i]);
+        Std::Hist::CopyHistContent(*other.fDenImag[i], *fDenImag[i]);
       }
     }
 
@@ -185,8 +185,8 @@ namespace Hal {
         fCFImag = new TH1D*[fMaxJM];
       }
       for (int i = 0; i < fMaxJM; i++) {
-        Std::CopyHistContent(*other.fCFReal[i], *fCFReal[i]);
-        Std::CopyHistContent(*other.fCFReal[i], *fCFReal[i]);
+        Std::Hist::CopyHistContent(*other.fCFReal[i], *fCFReal[i]);
+        Std::Hist::CopyHistContent(*other.fCFReal[i], *fCFReal[i]);
       }
     }
     int bins = other.GetNum()->GetNbinsX();
@@ -210,9 +210,9 @@ namespace Hal {
     enum class PairType { kNum, kDen, kCF };
     PairType type = PairType::kCF;
     bool im       = false;
-    if (Hal::Std::FindParam(flag, "num")) type = PairType::kNum;
-    if (Hal::Std::FindParam(flag, "den")) type = PairType::kDen;
-    if (Hal::Std::FindParam(flag, "im")) im = true;
+    if (Hal::Std::String::FindParam(flag, "num")) type = PairType::kNum;
+    if (Hal::Std::String::FindParam(flag, "den")) type = PairType::kDen;
+    if (Hal::Std::String::FindParam(flag, "im")) im = true;
 
     using Getter = TH1D* (FemtoSHCF::*) (int, int) const;
 
@@ -717,7 +717,7 @@ namespace Hal {
       name.ReplaceAll("Num", "CF");
       Int_t nbins;
       Double_t min, max;
-      Std::GetAxisPar(*fNumReal[i], nbins, min, max, "x");
+      Std::Hist::GetAxisPar(*fNumReal[i], nbins, min, max, "x");
       fCFReal[i] = new TH1D(name, name, nbins, min, max);
       name       = fNumImag[i]->GetName();
       name.ReplaceAll("Num", "CF");

@@ -101,8 +101,8 @@ namespace HalOTF {
 
   void Reader::Translate(TString opt) {
     Int_t flag = 0;
-    if (Hal::Std::FindParam(opt, "sim")) { flag = 1; }
-    if (Hal::Std::FindParam(opt, "reco")) { flag += 2; }
+    if (Hal::Std::String::FindParam(opt, "sim")) { flag = 1; }
+    if (Hal::Std::String::FindParam(opt, "reco")) { flag += 2; }
     switch (flag) {
       case 1: fTranslate = Hal::EFormatType::kSim; break;
       case 2: fTranslate = Hal::EFormatType::kReco; break;

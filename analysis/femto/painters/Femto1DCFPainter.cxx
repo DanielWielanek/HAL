@@ -31,8 +31,8 @@ namespace Hal {
       }
     }
     if (hist.size() == 2) {
-      Hal::Std::SetColor(*hist[0], kGreen);
-      Hal::Std::SetColor(*hist[1], kRed);
+      Hal::Std::Hist::SetColor(*hist[0], kGreen);
+      Hal::Std::Hist::SetColor(*hist[1], kRed);
     }
     if (fRangeX[0] != fRangeX[1]) {
       for (auto h : hist) {

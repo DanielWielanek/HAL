@@ -85,10 +85,10 @@ namespace Hal {
     // grouping enabled
     if (dummy->GetNum()->InheritsFrom("TH3")) {  // 3d histo group by q-long/ k-long
       fGrouping.SetGroupByKLong();
-      Std::GetAxisPar(*dummy->GetNum(), bins, min, max, "z");
+      Std::Hist::GetAxisPar(*dummy->GetNum(), bins, min, max, "z");
     } else {  // 1d histo group by k* qinv
       fGrouping.GroupByKStar();
-      Std::GetAxisPar(*dummy->GetNum(), bins, min, max, "x");
+      Std::Hist::GetAxisPar(*dummy->GetNum(), bins, min, max, "x");
     }
     fGrouping.SetFrame(fFemtoPair->GetFrame());
     fGrouping.SetAxis(bins, min, max);

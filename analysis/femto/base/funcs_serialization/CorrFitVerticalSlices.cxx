@@ -142,8 +142,8 @@ namespace Hal {
   }
 
   CorrFitVerticalSlices1D::CorrFitVerticalSlices1D(const Hal::Femto1DCF& /*h*/, Int_t nSamples) {
-    Hal::Std::ResizeVector1D(fNum, nSamples);
-    Hal::Std::ResizeVector1D(fDen, nSamples);
+    Hal::Std::Core::ResizeVector1D(fNum, nSamples);
+    Hal::Std::Core::ResizeVector1D(fDen, nSamples);
   }
 
   CorrFitVerticalSlices3D::CorrFitVerticalSlices3D(const Hal::Femto3DCF& h, Int_t nSamples) {
@@ -153,24 +153,24 @@ namespace Hal {
     fMin[1]      = h.GetNum()->GetYaxis()->GetBinLowEdge(1);
     fOverStep[0] = 1.0 / h.GetNum()->GetXaxis()->GetBinWidth(1);
     fOverStep[1] = 1.0 / h.GetNum()->GetYaxis()->GetBinWidth(1);
-    Hal::Std::ResizeVector3D(fNum, nSamples, fOutBins, fSideBins);
-    Hal::Std::ResizeVector3D(fDen, nSamples, fOutBins, fSideBins);
+    Hal::Std::Core::ResizeVector3D(fNum, nSamples, fOutBins, fSideBins);
+    Hal::Std::Core::ResizeVector3D(fDen, nSamples, fOutBins, fSideBins);
   }
 
   CorrFitVerticalSlicesSH::CorrFitVerticalSlicesSH(const Hal::FemtoSHCF& h, Int_t nSamples) :
     fMaxJM((h.GetLMax() + 1) * (h.GetLMax() + 1)) {
     fLmVals = Sh::Indexes(h.GetLMax());
-    Hal::Std::ResizeVector1D(fNum, nSamples);
-    Hal::Std::ResizeVector1D(fDen, nSamples);
-    Hal::Std::ResizeVector2D(fShNumReal, nSamples, fMaxJM);
-    Hal::Std::ResizeVector2D(fShDenReal, nSamples, fMaxJM);
-    Hal::Std::ResizeVector2D(fShNumImag, nSamples, fMaxJM);
-    Hal::Std::ResizeVector2D(fShDenImag, nSamples, fMaxJM);
-    Hal::Std::ResizeVector2D(fShNumRealE, nSamples, fMaxJM);
-    Hal::Std::ResizeVector2D(fShDenRealE, nSamples, fMaxJM);
-    Hal::Std::ResizeVector2D(fShNumImagE, nSamples, fMaxJM);
-    Hal::Std::ResizeVector2D(fShDenImagE, nSamples, fMaxJM);
-    Hal::Std::ResizeVector3D(fCovMatrix, nSamples, fMaxJM * 2, fMaxJM * 2);
+    Hal::Std::Core::ResizeVector1D(fNum, nSamples);
+    Hal::Std::Core::ResizeVector1D(fDen, nSamples);
+    Hal::Std::Core::ResizeVector2D(fShNumReal, nSamples, fMaxJM);
+    Hal::Std::Core::ResizeVector2D(fShDenReal, nSamples, fMaxJM);
+    Hal::Std::Core::ResizeVector2D(fShNumImag, nSamples, fMaxJM);
+    Hal::Std::Core::ResizeVector2D(fShDenImag, nSamples, fMaxJM);
+    Hal::Std::Core::ResizeVector2D(fShNumRealE, nSamples, fMaxJM);
+    Hal::Std::Core::ResizeVector2D(fShDenRealE, nSamples, fMaxJM);
+    Hal::Std::Core::ResizeVector2D(fShNumImagE, nSamples, fMaxJM);
+    Hal::Std::Core::ResizeVector2D(fShDenImagE, nSamples, fMaxJM);
+    Hal::Std::Core::ResizeVector3D(fCovMatrix, nSamples, fMaxJM * 2, fMaxJM * 2);
   }
 
   std::pair<int, int> CorrFitVerticalSlices3D::FindBin(FemtoPair* pair) {
@@ -187,7 +187,7 @@ namespace Hal {
 
   void CorrFitVerticalSlicesSH::Print(Option_t* option) const {
     TString opt = option;
-    auto vec    = Hal::Std::ExplodeString(opt, '+');
+    auto vec    = Hal::Std::String::ExplodeString(opt, '+');
     Int_t pos   = vec[0].Atoi();
     TString secondOpt;
     if (vec.size() == 2) secondOpt = vec[1];

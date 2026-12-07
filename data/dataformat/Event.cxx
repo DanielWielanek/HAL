@@ -125,7 +125,7 @@ namespace Hal {
   }
 
   void Event::Compress(const CompressionMap& map) {
-    Hal::Std::CompressArray(fTracks, map);
+    Hal::Std::Core::CompressArray(fTracks, map);
     fTotalTracksNo = fTracks->GetEntriesFast();
   }
 

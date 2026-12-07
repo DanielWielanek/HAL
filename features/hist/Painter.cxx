@@ -307,7 +307,7 @@ namespace Hal {
   }
 
   Bool_t Painter::GetPatterns(TString opt, TString flag, std::vector<double>& vals) const {
-    auto vec = Hal::Std::ExplodeString(opt, ',');
+    auto vec = Hal::Std::String::ExplodeString(opt, ',');
     if (vec.size() == 0) return kFALSE;
     TString match = Form("%s=", flag.Data());
     if (!vec[0].Contains(match)) return kFALSE;

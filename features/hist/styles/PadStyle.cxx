@@ -79,7 +79,7 @@ namespace Hal {
   Int_t PadStyle::GetFrameLineColor() const { return GetI(EBitFlag::kFrameLineColor); }
 
   PadStyle::PadStyle(TString style) : Style(style) {
-    if (Hal::Std::FindParam(style, "black")) {
+    if (Hal::Std::String::FindParam(style, "black")) {
       SetFillColor(kBlack);
       SetLineColor(kBlack);
       SetFrameLineColor(kWhite);

@@ -131,9 +131,9 @@ namespace Hal {
     if (!fResoP2d) return false;
 
     for (int i = 0; i <= fResoP2d->GetNbinsX() + 1; i++) {
-      auto pp     = Hal::Std::GetProjection1D(fResoP2d, i, i, "bins+y");
-      auto pphi   = Hal::Std::GetProjection1D(fResoPhi2d, i, i, "bins+y");
-      auto ptheta = Hal::Std::GetProjection1D(fResoTheta2d, i, i, "bins+y");
+      auto pp     = Hal::Std::Hist::GetProjection1D(fResoP2d, i, i, "bins+y");
+      auto pphi   = Hal::Std::Hist::GetProjection1D(fResoPhi2d, i, i, "bins+y");
+      auto ptheta = Hal::Std::Hist::GetProjection1D(fResoTheta2d, i, i, "bins+y");
       fResoP.push_back(pp);
       fResoPhi.push_back(pphi);
       fResoTheta.push_back(ptheta);

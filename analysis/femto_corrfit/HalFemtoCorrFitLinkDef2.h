@@ -137,6 +137,7 @@
 
 #pragma link C++ class Hal::FemtoSHSmearMatrix + ;
 #pragma link C++ class Hal::FemtoSHKernel + ;
+#pragma link C++ class Hal::FemtoSHSmearKelner + ;
 
 #endif
 

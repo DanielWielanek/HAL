@@ -24,8 +24,8 @@ namespace Hal {
       fStep(step),
       fDeltaAngle((M_PI / fNtheta) * (2.0 * M_PI / fNphi)),
       fIndexes(fMaxL) {
-      Hal::Std::ResizeVector2D(fSlmRe, fIndexes.GetMaxJM(), fBins);
-      Hal::Std::ResizeVector2D(fSlmIm, fIndexes.GetMaxJM(), fBins);
+      Hal::Std::Core::ResizeVector2D(fSlmRe, fIndexes.GetMaxJM(), fBins);
+      Hal::Std::Core::ResizeVector2D(fSlmIm, fIndexes.GetMaxJM(), fBins);
     }
 
     GridDecomposerScalar::GridDecomposerScalar(double step, int nbins, int maxL, int nTheta, int nPhi) :

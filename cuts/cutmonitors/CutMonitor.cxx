@@ -111,7 +111,7 @@ namespace Hal {
   }
 
   void CutMonitor::SetAxisList(std::initializer_list<Double_t> axis, Char_t opt) {
-    std::vector<Double_t> vec = Hal::Std::GetVector(axis);
+    std::vector<Double_t> vec = Hal::Std::Core::GetVector(axis);
     if (vec.size() != 3) return;
     switch (opt) {
       case 'x': {
@@ -143,7 +143,7 @@ namespace Hal {
   void CutMonitor::CreateHistograms() {}
 
   void CutMonitor::AddCut(TString cut, Int_t parameter_no) {
-    if (Hal::Std::FindParam(cut, "Cloned")) {
+    if (Hal::Std::String::FindParam(cut, "Cloned")) {
       Cout::PrintInfo("CutMonitor: You can't add Cloned Cuts to CutMonitor", EInfo::kLowWarning);
       return;
     }

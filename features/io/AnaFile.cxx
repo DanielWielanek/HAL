@@ -37,7 +37,7 @@ namespace Hal {
     }
     fMetaDataPack        = (Package*) fFile->Get("HalInfo/RunInfo");
     ParameterString* str = (ParameterString*) fMetaDataPack->GetObjectByName("Software ver");
-    Int_t SoftVer        = Hal::Std::VersionId(str->GetValue());
+    Int_t SoftVer        = Hal::Std::Core::VersionId(str->GetValue());
     if (SoftVer <= 201612) {
       Cout::PrintInfo("This file version might be not compatible wtih current version, use "
                       "macro/path/fix_files.C to fix it",
@@ -86,7 +86,7 @@ namespace Hal {
     if (fFile->IsZombie()) { exit(0); }
     fMetaDataPack        = (Package*) fFile->Get("HalInfo/RunInfo");
     ParameterString* str = (ParameterString*) fMetaDataPack->GetObjectByName("Software ver");
-    Int_t SoftVer        = Hal::Std::VersionId(str->GetValue());
+    Int_t SoftVer        = Hal::Std::Core::VersionId(str->GetValue());
     if (SoftVer <= 201612) {
       Cout::PrintInfo("This file version might be not compatible wtih current version, use "
                       "macro/path/fix_files.C to fix it",
@@ -137,7 +137,7 @@ namespace Hal {
     for (int i = 0; i < list->GetEntries(); i++) {
       Package* mon = (Package*) list->At(i);
       TString size = mon->GetComment();
-      no           = Hal::Std::RoundToString(i);
+      no           = Hal::Std::String::RoundToString(i);
       type         = size;
       unitx = unity = unitz = "-";
       ParameterString* xN   = ((ParameterString*) mon->GetObjectByName("AxisX", 0, kTRUE));
@@ -378,10 +378,10 @@ namespace Hal {
     ParameterULong64* passedSlow = (ParameterULong64*) pack->GetObjectByName("PassedSlow");
     ParameterULong64* failedFast = (ParameterULong64*) pack->GetObjectByName("FailedFast");
     ParameterULong64* failedSlow = (ParameterULong64*) pack->GetObjectByName("FailedSlow");
-    TString PassedFast           = Hal::Std::RoundToString(passedFast->GetValue());
-    TString PassedSlow           = Hal::Std::RoundToString(passedSlow->GetValue());
-    TString FailedFast           = Hal::Std::RoundToString(failedFast->GetValue());
-    TString FailedSlow           = Hal::Std::RoundToString(failedSlow->GetValue());
+    TString PassedFast           = Hal::Std::String::RoundToString(passedFast->GetValue());
+    TString PassedSlow           = Hal::Std::String::RoundToString(passedSlow->GetValue());
+    TString FailedFast           = Hal::Std::String::RoundToString(failedFast->GetValue());
+    TString FailedSlow           = Hal::Std::String::RoundToString(failedSlow->GetValue());
     Cout::Database({"Type", "Failed", "Passed"});
     Cout::Database({"Fast", PassedFast, FailedFast});
     Cout::Database({"Slow", PassedFast, FailedSlow});
@@ -402,8 +402,8 @@ namespace Hal {
     passed          = passed / (passed + failed) * 100.0;
     if (cut_size == 0) {
       TString unit_name = ((ParameterString*) cut->GetObjectByName("UnitName_0i"))->GetValue();
-      TString min       = Hal::Std::RoundToString(((ParameterDouble*) cut->GetObjectByName("MinCut_0"))->GetValue(), 3);
-      TString max       = Hal::Std::RoundToString(((ParameterDouble*) cut->GetObjectByName("MaxCut_0"))->GetValue(), 3);
+      TString min       = Hal::Std::String::RoundToString(((ParameterDouble*) cut->GetObjectByName("MinCut_0"))->GetValue(), 3);
+      TString max       = Hal::Std::String::RoundToString(((ParameterDouble*) cut->GetObjectByName("MaxCut_0"))->GetValue(), 3);
       Cout::Database({name, Form("%4.2f", passed), unit_name, min, max});
       return;
     }
@@ -414,8 +414,8 @@ namespace Hal {
       max  = Form("MaxCut_%i", i);
       unit = Form("UnitName_%i", i);
       unit = ((ParameterString*) cut->GetObjectByName(unit))->GetValue();
-      min  = Hal::Std::RoundToString(((ParameterDouble*) cut->GetObjectByName(min))->GetValue(), 3);
-      max  = Hal::Std::RoundToString(((ParameterDouble*) cut->GetObjectByName(max))->GetValue(), 3);
+      min  = Hal::Std::String::RoundToString(((ParameterDouble*) cut->GetObjectByName(min))->GetValue(), 3);
+      max  = Hal::Std::String::RoundToString(((ParameterDouble*) cut->GetObjectByName(max))->GetValue(), 3);
       if (i == 0) {
         Cout::Database({name, Form("%4.2f", passed), unit, min, max});
       } else {

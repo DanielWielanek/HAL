@@ -31,7 +31,7 @@ namespace Hal {
   TH1* HistoPainter::CloneHist(TH1* h) const {
     if (!h) return nullptr;
     TH1* copy = (TH1*) h->Clone();
-    h->SetName(Form("%i", Hal::Std::anonymCounter++));
+    h->SetName(Form("%i", Hal::Std::Hist::anonymCounter++));
     copy->SetDirectory(nullptr);
     copy->SetStats(0);
     copy->SetObjectStat(kFALSE);

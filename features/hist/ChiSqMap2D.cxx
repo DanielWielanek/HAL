@@ -11,6 +11,7 @@
 #include "Splines.h"
 
 #include "StdHist.h"
+#include "StdHistExt.h"
 #include "StdMath.h"
 #include <TAttLine.h>
 #include <TAxis.h>
@@ -55,7 +56,7 @@ namespace Hal {
   }
 
   void ChiSqMap2D::Draw(Option_t* opt) {
-    if (fHist == NULL) return;
+    if (!fHist) return;
     fHist->SetStats(kFALSE);
     fHist->Draw("colz");
     TString option = opt;
@@ -79,7 +80,7 @@ namespace Hal {
           }
         }
       }
-      Hal::Std::DrawDiagonalBins(*fHist, xb, yb, "x", kGray, 1);
+      Hal::Std::Hist::DrawDiagonalBins(*fHist, xb, yb, "x", kGray, 1);
     }
     if (option.Contains("fit")) {
       Double_t x1  = fHist->GetXaxis()->GetBinLowEdge(1);
@@ -100,20 +101,20 @@ namespace Hal {
 
   void ChiSqMap2D::DrawContour(Int_t nFree, Double_t cL, Color_t col, Int_t width) {
     Double_t xb = 1, yb = 1;
-    Double_t min        = Hal::Std::GetMinimum({fHist});
+    Double_t min        = Hal::Std::Hist::GetMinimum({fHist});
     Double_t deltaChi   = TMath::ChisquareQuantile(cL, nFree);
     Double_t deltaThres = min + deltaChi;
     for (int i = 1; i <= fHist->GetNbinsX(); i++) {
       xb = fHist->GetXaxis()->GetBinCenter(i);
       for (int j = 1; j <= fHist->GetNbinsY(); j++) {
         yb = fHist->GetYaxis()->GetBinCenter(j);
-        if (fHist->GetBinContent(i, j) < deltaThres) { Hal::Std::DrawDiagonalBins(*fHist, xb, yb, "x", col, width); }
+        if (fHist->GetBinContent(i, j) < deltaThres) { Hal::Std::Hist::DrawDiagonalBins(*fHist, xb, yb, "x", col, width); }
       }
     }
   }
 
   void ChiSqMap2D::SetParNames(TString xpar, TString ypar) {
-    if (fHist == NULL) return;
+    if (!fHist) return;
     fHist->GetXaxis()->SetTitle(xpar);
     fHist->GetYaxis()->SetTitle(ypar);
   }
@@ -151,37 +152,37 @@ namespace Hal {
   }
 
   Double_t ChiSqMap2D::GetFitX() const {
-    if (fLineX == NULL) return 0;
+    if (!fLineX) return 0;
     return fLineX->GetX1();
   }
 
   Double_t ChiSqMap2D::GetFitY() const {
-    if (fLineY == NULL) return 0;
+    if (!fLineY) return 0;
     return fLineY->GetY1();
   }
 
   Double_t ChiSqMap2D::GetFitXErrorUp() const {
-    if (fLineYhigh == NULL) return 0;
+    if (!fLineYhigh) return 0;
     return fLineYhigh->GetX1();
   }
 
   Double_t ChiSqMap2D::GetFitXErrorLow() const {
-    if (fLineXlow == NULL) return 0;
+    if (!fLineXlow) return 0;
     return fLineXlow->GetX1();
   }
 
   Double_t ChiSqMap2D::GetFitYErrorUp() const {
-    if (fLineYhigh == NULL) return 0;
+    if (!fLineYhigh) return 0;
     return fLineYhigh->GetY1();
   }
 
   Double_t ChiSqMap2D::GetFitYErrorLow() const {
-    if (fLineYlow == NULL) return 0;
+    if (!fLineYlow) return 0;
     return fLineYlow->GetY1();
   }
 
   void ChiSqMap2D::DrawLineX(TLine* l) {
-    if (l == NULL) return;
+    if (!l) return;
     if (CheckX(l->GetX1())) l->Draw("SAME");
   }
 

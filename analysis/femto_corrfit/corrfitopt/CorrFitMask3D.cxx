@@ -38,7 +38,7 @@ namespace Hal {
     for (int i = 0; i < 3; i++) {
       Int_t bins;
       Double_t minim, maxim;
-      Std::GetAxisPar(*func->GetNum(), bins, minim, maxim, opts[i]);
+      Std::Hist::GetAxisPar(*func->GetNum(), bins, minim, maxim, opts[i]);
       if (fBins[i] != bins) return kFALSE;
       if (fMin[i] != minim) return kFALSE;
       if (fMax[i] != maxim) return kFALSE;

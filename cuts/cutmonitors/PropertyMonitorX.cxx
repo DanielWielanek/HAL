@@ -29,7 +29,7 @@
 
 namespace Hal {
   void PropertyMonitorX::CreateHistograms() {
-    TString title = Form("%s", Hal::Std::RemoveUnits(fXaxisName).Data());
+    TString title = Form("%s", Hal::Std::String::RemoveUnits(fXaxisName).Data());
     TString name  = "Passed";
     fHistoPassed  = new FastHist1D(name, title, fAxisBins[0], fAxisMin[0], fAxisMax[0]);
     fHistoPassed->SetXaxisName(fXaxisName);
@@ -121,8 +121,8 @@ namespace Hal {
   }
 
   void EventFieldMonitorX::MakeComplexAxes(TString opt) {
-    if (Hal::Std::FindParam(opt, "re")) fTranslator.SwitchToRe();
-    if (Hal::Std::FindParam(opt, "im")) fTranslator.SwitchToIm();
+    if (Hal::Std::String::FindParam(opt, "re")) fTranslator.SwitchToRe();
+    if (Hal::Std::String::FindParam(opt, "im")) fTranslator.SwitchToIm();
   }
 
   //========================================================================
@@ -171,8 +171,8 @@ namespace Hal {
   }
 
   void TrackFieldMonitorX::MakeComplexAxes(TString opt) {
-    if (Hal::Std::FindParam(opt, "re")) fTranslator.SwitchToRe();
-    if (Hal::Std::FindParam(opt, "im")) fTranslator.SwitchToIm();
+    if (Hal::Std::String::FindParam(opt, "re")) fTranslator.SwitchToRe();
+    if (Hal::Std::String::FindParam(opt, "im")) fTranslator.SwitchToIm();
   }
 
 }  // namespace Hal

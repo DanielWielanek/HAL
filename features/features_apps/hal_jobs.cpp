@@ -74,7 +74,7 @@ int main(int argc, char* argv[]) {
     Hal::Cout::PrintInfo("No arguments! run: hal-jobs --help to get help", Hal::EInfo::kCriticalError);
     return 0;
   }
-  std::vector<std::pair<TString, TString>> args = Hal::Std::ConvertMainArgs(argc, argv);
+  std::vector<std::pair<TString, TString>> args = Hal::Std::String::ConvertMainArgs(argc, argv);
 
   Int_t nArgs = args.size();
   if (nArgs == 1) {

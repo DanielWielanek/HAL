@@ -23,7 +23,7 @@ namespace Hal {
   }
 
   void UniqueOptions::AddConflicts(std::initializer_list<TString> list) {
-    auto vec = Hal::Std::GetVector(list);
+    auto vec = Hal::Std::Core::GetVector(list);
     for (auto& p : vec)
       p.ToLower();
     fConflicts.push_back(vec);

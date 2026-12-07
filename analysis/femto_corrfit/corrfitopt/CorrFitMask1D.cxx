@@ -14,7 +14,7 @@ namespace Hal {
     if (!func) return kFALSE;
     Int_t bins;
     Double_t minim, maxim;
-    Std::GetAxisPar(*func->GetNum(), bins, minim, maxim, "x");
+    Std::Hist::GetAxisPar(*func->GetNum(), bins, minim, maxim, "x");
     if (fBins != bins) return kFALSE;
     if (fMin != minim) return kFALSE;
     if (fMax != maxim) return kFALSE;

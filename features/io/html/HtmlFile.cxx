@@ -50,11 +50,11 @@ namespace Hal {
       file << "<script src=\"http://jsroot.gsi.de/latest/scripts/JSRoot.core.js\" "
               "type=\"text/javascript\"></script>\n";
     } else {
-      if (Hal::Std::GetJsRootVer() == 5) {
+      if (Hal::Std::Core::GetJsRootVer() == 5) {
         file << "<script src=\"" << fRelativePath
              << "hal_js/scripts/JSRootCore.js\" "
                 "type=\"text/javascript\"></script>\n";
-      } else if (Hal::Std::GetJsRootVer() == 6) {
+      } else if (Hal::Std::Core::GetJsRootVer() == 6) {
         file << "<script src=\"" << fRelativePath
              << "hal_js/scripts/JSRoot.core.js\" "
                 "type=\"text/javascript\"></script>\n";

@@ -76,24 +76,24 @@ namespace Hal {
 
     if (res.first) {
       res.first = CloneHist(res.first);
-      Hal::Std::CopyHistProp(*fSHCF->GetNum(), *res.first, "!tit");
+      Hal::Std::Hist::CopyHistProp(*fSHCF->GetNum(), *res.first, "!tit");
       if (GetHistoStyle()) { GetHistoStyle()->Apply(*res.first); }
       if (res.first) SetHistRanges(res.first, l);
     }
     if (res.second) {
       res.second = CloneHist(res.second);
-      Hal::Std::CopyHistProp(*fSHCF->GetNum(), *res.second, "!tit");
+      Hal::Std::Hist::CopyHistProp(*fSHCF->GetNum(), *res.second, "!tit");
       if (GetHistoStyle()) { GetHistoStyle()->Apply(*res.second); }
       if (res.second) SetHistRanges(res.second, l);
     }
     // fix colors
     if (CheckOpt(kImBit) && !CheckOpt(kReBit)) {  // only imag
-      Hal::Std::SetColor(*res.first, fColorIm);
+      Hal::Std::Hist::SetColor(*res.first, fColorIm);
     } else if (!CheckOpt(kImBit) && CheckOpt(kReBit)) {  // only real
-      Hal::Std::SetColor(*res.first, fColorRe);
+      Hal::Std::Hist::SetColor(*res.first, fColorRe);
     } else {  // im + real
-      Hal::Std::SetColor(*res.second, fColorIm);
-      Hal::Std::SetColor(*res.first, fColorRe);
+      Hal::Std::Hist::SetColor(*res.second, fColorIm);
+      Hal::Std::Hist::SetColor(*res.first, fColorRe);
     }
 
     return res;
@@ -126,7 +126,7 @@ namespace Hal {
     fColorIm = fSHCF->fColIm;
     fColorRe = fSHCF->fColRe;
     int lx   = fSHCF->GetLMax();
-    Hal::Std::ResizeVector2D(fHistograms, (lx + 1) * (lx + 1), 2);
+    Hal::Std::Core::ResizeVector2D(fHistograms, (lx + 1) * (lx + 1), 2);
     for (auto x : fHistograms)
       for (auto& y : x)
         y = nullptr;

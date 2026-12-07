@@ -160,7 +160,7 @@ namespace Hal {
   Bool_t ConvolutionPairGenerator::Init() {
     if (fHist1.GetEntries() <= 0) return kFALSE;
     if (fHist2.GetEntries() <= 0) { fHist2 = fHist1; }
-    if (!Hal::Std::AreSimilar(&fHist1, &fHist2, kTRUE)) {
+    if (!Hal::Std::Hist::AreSimilar(&fHist1, &fHist2, kTRUE)) {
       Hal::Cout::PrintInfo("Incompatible yield histograms, different axes?", Hal::EInfo::kError);
       return kFALSE;
     }
@@ -173,8 +173,8 @@ namespace Hal {
     Double_t ptLow, ptHigh;
     Double_t yLow, yHigh;
     Int_t binsPt, binsY;
-    Hal::Std::GetAxisPar(fHist1, binsY, yLow, yHigh, "x");
-    Hal::Std::GetAxisPar(fHist1, binsPt, ptLow, ptHigh, "y");
+    Hal::Std::Hist::GetAxisPar(fHist1, binsY, yLow, yHigh, "x");
+    Hal::Std::Hist::GetAxisPar(fHist1, binsPt, ptLow, ptHigh, "y");
     if (ptLow != 0) {
       Hal::Cout::PrintInfo("YPt histo - Pt should start from zero!", Hal::EInfo::kError);
       return kFALSE;

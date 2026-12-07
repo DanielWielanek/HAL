@@ -15,7 +15,7 @@
 
 namespace Hal {
   FillStyle::FillStyle(TString style) {
-    if (Hal::Std::FindParam(style, Std::PredefinedStyle::Default(), kTRUE)) { SetStyle(0); }
+    if (Hal::Std::String::FindParam(style, Std::PredefinedStyle::Default(), kTRUE)) { SetStyle(0); }
   }
   void FillStyle::SetColor(Int_t val) { SetI(EBitFlag::kColor, val); }
 
@@ -44,13 +44,13 @@ namespace Hal {
   }
 
   void FillStyle::SetGlobal(TString opt) const {
-    if (Hal::Std::FindParam(opt, "hist")) {
+    if (Hal::Std::String::FindParam(opt, "hist")) {
       if (Find(EBitFlag::kColor)) gStyle->SetHistFillColor(GetI(EBitFlag::kColor));
       if (Find(EBitFlag::kStyle)) gStyle->SetHistFillStyle(GetI(EBitFlag::kStyle));
-    } else if (Hal::Std::FindParam(opt, "pad")) {
+    } else if (Hal::Std::String::FindParam(opt, "pad")) {
       if (Find(EBitFlag::kColor)) gStyle->SetFrameFillColor(GetI(EBitFlag::kColor));
       if (Find(EBitFlag::kStyle)) gStyle->SetFrameFillStyle(GetI(EBitFlag::kStyle));
-    } else if (Hal::Std::FindParam(opt, "leg")) {
+    } else if (Hal::Std::String::FindParam(opt, "leg")) {
       if (Find(EBitFlag::kColor)) gStyle->SetLegendFillColor(GetI(EBitFlag::kColor));
       if (Find(EBitFlag::kStyle)) gStyle->SetLegendFillStyle(GetI(EBitFlag::kStyle));
     } else {

@@ -338,14 +338,14 @@ int main(int argc, char* argv[]) {
     for (auto sublist : lists) {
       auto merged = Merge(sublist);
       if (!first) merged = merged + " " + pair.first;
-      if (Hal::Std::FileExists(pair.second)) { gSystem->Exec(Form("rm %s", pair.second.Data())); }
+      if (Hal::Std::Core::FileExists(pair.second)) { gSystem->Exec(Form("rm %s", pair.second.Data())); }
       gSystem->Exec(Form("hal-merger %s %s", pair.second.Data(), merged.Data()));
       auto temp   = pair.first;
       pair.first  = pair.second;
       pair.second = temp;
       first       = false;
     }
-    if (Hal::Std::FileExists(pair.second)) gSystem->Exec(Form("rm %s", pair.second.Data()));
+    if (Hal::Std::Core::FileExists(pair.second)) gSystem->Exec(Form("rm %s", pair.second.Data()));
     gSystem->Exec(Form("mv %s %s", pair.first.Data(), outputFile.Data()));
   } else {
     // TODO wielowatkowey merge

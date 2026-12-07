@@ -644,11 +644,11 @@ namespace Hal {
 
     Int_t nbins;
     Double_t min, max;
-    Hal::Std::GetAxisPar(*h, nbins, min, max, "x");
+    Hal::Std::Hist::GetAxisPar(*h, nbins, min, max, "x");
     fXAxisf = 0.5 * (min + max);
-    Hal::Std::GetAxisPar(*h, nbins, min, max, "y");
+    Hal::Std::Hist::GetAxisPar(*h, nbins, min, max, "y");
     fYAxisf = 0.5 * (min + max);
-    Hal::Std::GetAxisPar(*h, nbins, min, max, "z");
+    Hal::Std::Hist::GetAxisPar(*h, nbins, min, max, "z");
     fZAxisf             = 0.5 * (min + max);
     const Femto3DCF* CF = static_cast<Femto3DCF*>(fCF);
     Int_t middle_x      = CF->GetNum()->GetXaxis()->FindBin(0.0);

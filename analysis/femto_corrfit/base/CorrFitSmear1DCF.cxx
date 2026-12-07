@@ -26,7 +26,7 @@
 
 namespace Hal {
   CorrFitSmear1DCF::CorrFitSmear1DCF() {
-    fFunc = new TF1(Hal::Std::GetUniqueName("func_draw"), this, &CorrFitSmear1DCF::GaussNS, -10, 10, 2);
+    fFunc = new TF1(Hal::Std::Core::GetUniqueName("func_draw"), this, &CorrFitSmear1DCF::GaussNS, -10, 10, 2);
   }
 
   CorrFitSmear1DCF::~CorrFitSmear1DCF() {
@@ -52,7 +52,7 @@ namespace Hal {
     int binsX;
     double minX, maxX;
 
-    Hal::Std::GetAxisPar(*fCF->GetNum(), binsX, minX, maxX, "x");
+    Hal::Std::Hist::GetAxisPar(*fCF->GetNum(), binsX, minX, maxX, "x");
     TH2D newMatrix("newMatrix", "newMatrix", binsX, minX, maxX, binsX, minX, maxX);
     Hal::Spline2D spline(&matrix, "const");
     for (int i = 1; i <= binsX; i++) {
@@ -142,13 +142,13 @@ namespace Hal {
       delete fSpline;
       fSpline = nullptr;
     }
-    auto h  = Hal::Std::GetProjection1D(histo, 1, 1, "x+bins");
+    auto h  = Hal::Std::Hist::GetProjection1D(histo, 1, 1, "x+bins");
     fSpline = new Hal::Spline1D(h);
     delete h;
-    if (!fSplot) { fSplot = new TF1(Hal::Std::GetUniqueName("func_splot"), this, &CorrFitSmear1DCF::Splot, -10, 10, 1); }
+    if (!fSplot) { fSplot = new TF1(Hal::Std::Core::GetUniqueName("func_splot"), this, &CorrFitSmear1DCF::Splot, -10, 10, 1); }
     if (!fSeparateSmear) {
       for (int iR = 1; iR <= y->GetNbins(); iR++) {
-        h = Hal::Std::GetProjection1D(fMap->GetHisto(), iR, iR, "x+bins+randname");
+        h = Hal::Std::Hist::GetProjection1D(fMap->GetHisto(), iR, iR, "x+bins+randname");
         fSpline->FastOverwrite(h, h->GetBinContent(1), h->GetBinContent(x->GetNbins()));
         fSpline->Refit();
         delete h;
@@ -164,7 +164,7 @@ namespace Hal {
       }
     } else {  // TODO make this
       for (int iR = 1; iR <= y->GetNbins(); iR++) {
-        h = Hal::Std::GetProjection1D(fMap->GetHisto(), iR, iR, "x+bins+randname");
+        h = Hal::Std::Hist::GetProjection1D(fMap->GetHisto(), iR, iR, "x+bins+randname");
         fSpline->FastOverwrite(h, h->GetBinContent(1), h->GetBinContent(x->GetNbins()));
         fSpline->Refit();
         delete h;

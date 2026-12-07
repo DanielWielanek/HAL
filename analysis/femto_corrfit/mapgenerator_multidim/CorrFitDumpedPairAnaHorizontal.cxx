@@ -204,7 +204,7 @@ namespace Hal {
   Bool_t CorrFitDumpedPairAnaHorizontal::InitPairFile() {
     Int_t bins;
     Double_t min, max;
-    Hal::Std::GetAxisPar(*fCF[0]->GetCF(0)->GetNum(), bins, min, max, "x");
+    Hal::Std::Hist::GetAxisPar(*fCF[0]->GetCF(0)->GetNum(), bins, min, max, "x");
     auto grouping = fPairFile->GetConfig();
     auto vec      = grouping->GetBranchesByValue(min, max);
     switch (fMode) {

@@ -244,16 +244,16 @@ namespace Hal {
 
   TH1D** Femto3DCF::GetDiagProj(Option_t* opt, Bool_t normalized) const {
     TString option = opt;
-    if (Hal::Std::FindParam(option, "cf", kTRUE)) {
+    if (Hal::Std::String::FindParam(option, "cf", kTRUE)) {
       TH3D* h            = (TH3D*) GetHist(normalized);
       TString options[3] = {"x", "y", "z"};
       TString titles[3]  = {"out", "side", "long"};
       TH1D** array       = new TH1D*[3];
       Bool_t rgb         = kFALSE;
       Color_t colors[3]  = {kRed, kBlue, kGreen};
-      if (Hal::Std::FindParam(option, "rgb", kTRUE)) rgb = kTRUE;
+      if (Hal::Std::String::FindParam(option, "rgb", kTRUE)) rgb = kTRUE;
       for (int i = 0; i < 3; i++) {
-        array[i] = Hal::Std::GetDiagonalProjection1D(h, options[i], 0, 0);
+        array[i] = Hal::Std::Hist::GetDiagonalProjection1D(h, options[i], 0, 0);
         array[i]->SetTitle(titles[i]);
         array[i]->SetStats(0);
         TString xTitle = array[i]->GetXaxis()->GetTitle();
@@ -281,7 +281,7 @@ namespace Hal {
       };
       TH1D** array = new TH1D*[7];
       for (int i = 0; i < 7; i++) {
-        array[i] = Hal::Std::GetDiagonalProjection1D(h, options[i], 0, 0);
+        array[i] = Hal::Std::Hist::GetDiagonalProjection1D(h, options[i], 0, 0);
         array[i]->SetTitle(titles[i]);
         array[i]->SetStats(0);
         TString xTitle = array[i]->GetXaxis()->GetTitle();
@@ -312,7 +312,7 @@ namespace Hal {
                             "out+side+long-"};
       TH1D** array       = new TH1D*[13];
       for (int i = 0; i < 13; i++) {
-        array[i] = Hal::Std::GetDiagonalProjection1D(h, options[i], 0, 0);
+        array[i] = Hal::Std::Hist::GetDiagonalProjection1D(h, options[i], 0, 0);
         array[i]->SetTitle(titles[i]);
         array[i]->SetStats(0);
         TString xTitle = array[i]->GetXaxis()->GetTitle();

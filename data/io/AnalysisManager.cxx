@@ -147,7 +147,7 @@ namespace Hal {
     Cout::PrintInfo(Form("=== Writing data to %s ===", fOutputFile.Data()), EInfo::kInfo);
     auto GoToDir = [](TString name) {
       TDirectory* dir            = (TDirectory*) gFile;
-      std::vector<TString> array = Hal::Std::ExplodeString(name, '/');
+      std::vector<TString> array = Hal::Std::String::ExplodeString(name, '/');
       for (int i = 0; i < (int) array.size(); i++) {
         TDirectory* newdir = (TDirectory*) dir->FindObject(array[i]);
         if (!newdir) { dir->mkdir(array[i]); }
@@ -158,8 +158,8 @@ namespace Hal {
     Package* metadata_new = new Package();
     metadata_new->SetName("RunInfo");
     metadata_new->AddObject(new ParameterString("Software ver", HAL_PHYSICALANALYSYS_VER));
-    metadata_new->AddObject(new ParameterString("Date", Hal::Std::GetDate(), 'f'));
-    metadata_new->AddObject(new ParameterString("Time", Hal::Std::GetTime(), 'f'));
+    metadata_new->AddObject(new ParameterString("Date", Hal::Std::Core::GetDate(), 'f'));
+    metadata_new->AddObject(new ParameterString("Time", Hal::Std::Core::GetTime(), 'f'));
     metadata_new->AddObject(new ParameterUInt("Processed_events", fProcessedEvents, '+'));
     metadata_new->AddObject(new ParameterString("Input file", DataManager::Instance()->GetSourceName(), 'f'));
     if (!fFixRoot) {

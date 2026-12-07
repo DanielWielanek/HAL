@@ -27,7 +27,7 @@ namespace Hal {
     auto getForm = [&](Double_t val) { return TString(Form(flag, val)); };
     enum class option { kMean = 0, kMax = 1 };
     option intopt = option::kMax;
-    if (Hal::Std::FindParam(opt, "mean")) intopt = option::kMean;
+    if (Hal::Std::String::FindParam(opt, "mean")) intopt = option::kMean;
     for (int i = 0; i < (int) fValues.size(); i++) {
       Double_t uncert = 0;
       switch (intopt) {

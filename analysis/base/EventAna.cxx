@@ -93,7 +93,7 @@ namespace Hal {
   void EventAna::SetOption(Option_t* opt) {
     TString option = opt;
     if (option.Contains("+")) {
-      std::vector<TString> arr = Hal::Std::ExplodeString(option, '+');
+      std::vector<TString> arr = Hal::Std::String::ExplodeString(option, '+');
       for (int i = 0; i < (int) arr.size(); i++) {
         SetOption(arr[i]);
       }

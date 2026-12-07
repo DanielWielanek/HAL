@@ -172,7 +172,7 @@ namespace Hal {
 
   ULong64_t CorrFitPainter::PrepBitTemplate(std::initializer_list<int> temps) const {
     ULong64_t res = 0;
-    auto vec      = Hal::Std::GetVector(temps);
+    auto vec      = Hal::Std::Core::GetVector(temps);
     for (auto i : vec)
       SETBIT(res, i);
     return res;
@@ -225,16 +225,16 @@ namespace Hal {
       if (chi <= 1000)
         chi_s = Form("%4.3f", chi);
       else
-        chi_s = Hal::Std::RoundToString(chi, 2, "prefix");
+        chi_s = Hal::Std::String::RoundToString(chi, 2, "prefix");
       if (chindf <= 1000) {
         chindf_s = Form("%4.3f", chindf);
       } else {
-        chindf_s = Hal::Std::RoundToString(chindf, 2, "prefix");
+        chindf_s = Hal::Std::String::RoundToString(chindf, 2, "prefix");
       }
       if (ndf <= 1000) {
         ndf_s = Form("%i", (int) ndf);
       } else {
-        ndf_s = Hal::Std::RoundToString(ndf, 2, "prefix");
+        ndf_s = Hal::Std::String::RoundToString(ndf, 2, "prefix");
       }
       if (CheckOpt(kChi2Short)) {
         chi_label = Form("#chi^{2}/NDF %s (%s/%s)", chindf_s.Data(), chi_s.Data(), ndf_s.Data());

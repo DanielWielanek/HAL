@@ -52,11 +52,11 @@ namespace Hal {
   }
 
   void LineStyle::SetGlobal(TString opt) const {
-    if (Hal::Std::FindParam(opt, "hist")) {
+    if (Hal::Std::String::FindParam(opt, "hist")) {
       if (Find(EBitFlag::kColor)) gStyle->SetHistLineColor(GetI(EBitFlag::kColor));
       if (Find(EBitFlag::kWidth)) gStyle->SetHistLineWidth(GetI(EBitFlag::kWidth));
       if (Find(EBitFlag::kStyle)) gStyle->SetHistLineStyle(GetI(EBitFlag::kStyle));
-    } else if (Hal::Std::FindParam(opt, "func")) {
+    } else if (Hal::Std::String::FindParam(opt, "func")) {
       if (Find(EBitFlag::kColor)) gStyle->SetFuncColor(GetI(EBitFlag::kColor));
       if (Find(EBitFlag::kWidth)) gStyle->SetFuncWidth(GetI(EBitFlag::kWidth));
       if (Find(EBitFlag::kStyle)) gStyle->SetFuncStyle(GetI(EBitFlag::kStyle));
@@ -75,8 +75,8 @@ namespace Hal {
 
   LineStyle::LineStyle(TString style) {
     Int_t col;
-    if (Hal::Std::FindParam(style, Std::PredefinedStyle::Black(), kTRUE)) { SetColor(kWhite); }
-    if (Hal::Std::FindParam(style, Std::PredefinedStyle::Default(), kTRUE)) { SetColor(kBlack); }
+    if (Hal::Std::String::FindParam(style, Std::PredefinedStyle::Black(), kTRUE)) { SetColor(kWhite); }
+    if (Hal::Std::String::FindParam(style, Std::PredefinedStyle::Default(), kTRUE)) { SetColor(kBlack); }
     if (GetSimpleColor(col, style)) { SetColor(col); }
   }
 

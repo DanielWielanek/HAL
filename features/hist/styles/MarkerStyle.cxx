@@ -66,8 +66,8 @@ namespace Hal {
   }
 
   MarkerStyle::MarkerStyle(TString style) {
-    if (Hal::Std::FindParam(style, Std::PredefinedStyle::Black(), kTRUE)) { SetColor(kWhite); }
-    if (Hal::Std::FindParam(style, Std::PredefinedStyle::Default(), kTRUE)) { SetColor(kBlack); }
+    if (Hal::Std::String::FindParam(style, Std::PredefinedStyle::Black(), kTRUE)) { SetColor(kWhite); }
+    if (Hal::Std::String::FindParam(style, Std::PredefinedStyle::Default(), kTRUE)) { SetColor(kBlack); }
     Int_t col;
     if (GetSimpleColor(col, style)) { SetColor(col); }
   }

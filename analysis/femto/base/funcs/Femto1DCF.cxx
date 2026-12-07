@@ -171,7 +171,7 @@ namespace Hal {
 
   void Femto1DCF::ApplyPurityCorrection(const TH1& h, Double_t normalization) {
     Double_t mu = 0;
-    if (!Hal::Std::AreSimilar(fNum, &h, false)) {
+    if (!Hal::Std::Hist::AreSimilar(fNum, &h, false)) {
       Cout::PrintInfo("Femto1DCF::ApplyPurityCorrection not compatible histograms!", EInfo::kWarning);
       return;
     }
@@ -201,7 +201,7 @@ namespace Hal {
 
   void Femto1DCF::ApplyResidualCorrection(const TH1& residual, const TH1& fraction, Double_t normalization) {
     Double_t mu = 0;
-    if (!Hal::Std::AreSimilar(fNum, &residual, false) || !Hal::Std::AreSimilar(fNum, &fraction, false)) {
+    if (!Hal::Std::Hist::AreSimilar(fNum, &residual, false) || !Hal::Std::Hist::AreSimilar(fNum, &fraction, false)) {
       Cout::PrintInfo("Femto1DCF::ApplyResidualCorrection not compatible histograms!", EInfo::kWarning);
       return;
     }

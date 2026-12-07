@@ -52,13 +52,13 @@ namespace Hal {
   }
 
   void TrackTpcCut::SetSigma(Double_t min, Double_t max, TString opt) {
-    if (Hal::Std::FindParam(opt, "pi")) {
+    if (Hal::Std::String::FindParam(opt, "pi")) {
       SetMinMax(min, max, SigmaPion);
-    } else if (Hal::Std::FindParam(opt, "K")) {
+    } else if (Hal::Std::String::FindParam(opt, "K")) {
       SetMinMax(min, max, SigmaKaon);
-    } else if (Hal::Std::FindParam(opt, "p")) {
+    } else if (Hal::Std::String::FindParam(opt, "p")) {
       SetMinMax(min, max, SigmaProton);
-    } else if (Hal::Std::FindParam(opt, "e")) {
+    } else if (Hal::Std::String::FindParam(opt, "e")) {
       SetMinMax(min, max, SigmaElectron);
     } else {
       Cout::Text("Wrong SetSigma flag please use pi/K/p/e", "L", kOrange);
@@ -146,13 +146,13 @@ namespace Hal {
     TrackExpCut(other), fParticleType(other.fParticleType), fMode(other.fMode) {}
 
   void TrackTpcCut::SetActiveSigma(TString flag) {
-    if (Hal::Std::FindParam(flag, "pi")) {
+    if (Hal::Std::String::FindParam(flag, "pi")) {
       fParticleType = SigmaPion;
-    } else if (Hal::Std::FindParam(flag, "K")) {
+    } else if (Hal::Std::String::FindParam(flag, "K")) {
       fParticleType = SigmaKaon;
-    } else if (Hal::Std::FindParam(flag, "p")) {
+    } else if (Hal::Std::String::FindParam(flag, "p")) {
       fParticleType = SigmaProton;
-    } else if (Hal::Std::FindParam(flag, "e")) {
+    } else if (Hal::Std::String::FindParam(flag, "e")) {
       fParticleType = SigmaElectron;
     } else {
       Cout::Text("Wrong SetActiveSigma flag please use pi/K/p/e", "L", kOrange);

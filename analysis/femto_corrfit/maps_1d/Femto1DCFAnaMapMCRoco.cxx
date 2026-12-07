@@ -52,8 +52,8 @@ namespace Hal {
     m2 = m2 * m2;
     Int_t nbinsX, nbinsY;
     Double_t minX, maxX, minY, maxY;
-    Hal::Std::GetAxisPar(*fMap->GetNum(), nbinsX, minX, maxX, "x");
-    Hal::Std::GetAxisPar(*fMap->GetNum(), nbinsY, minY, maxY, "y");
+    Hal::Std::Hist::GetAxisPar(*fMap->GetNum(), nbinsX, minX, maxX, "x");
+    Hal::Std::Hist::GetAxisPar(*fMap->GetNum(), nbinsY, minY, maxY, "y");
 
     FastHist2D* num1 = new FastHist2D("2dnum", "2dnum", nbinsX, minX, maxX, nbinsY, minY, maxY);
     FastHist2D* num2 = new FastHist2D("2dden", "2dden", nbinsX, minX, maxX, nbinsY, minY, maxY);
@@ -216,7 +216,7 @@ namespace Hal {
   void Femto1DCFAnaMapMCRoco::InitParametrizations() {
     Int_t sourceParamsNo = fSourceModel->GetNpar();
     const Double_t scale = 1.0 / TMath::Sqrt(3.0);
-    Hal::Std::ResizeVector2D(fParametrizations, fRBins, sourceParamsNo);
+    Hal::Std::Core::ResizeVector2D(fParametrizations, fRBins, sourceParamsNo);
     for (int i = 0; i < fRBins; i++) {
       for (int j = 0; j < sourceParamsNo; j++) {
         fParametrizations[i][j] = fSourceParams[j];

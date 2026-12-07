@@ -300,11 +300,11 @@ namespace Hal {
       return;
     }
     TAxis* ax = NULL;
-    if (Hal::Std::FindParam(option, "x")) {
+    if (Hal::Std::String::FindParam(option, "x")) {
       ax = fNum->GetXaxis();
-    } else if (Hal::Std::FindParam(option, "y")) {
+    } else if (Hal::Std::String::FindParam(option, "y")) {
       ax = fNum->GetYaxis();
-    } else if (Hal::Std::FindParam(option, "z")) {
+    } else if (Hal::Std::String::FindParam(option, "z")) {
       ax = fNum->GetZaxis();
     }
     Int_t bin     = ax->FindBin(val);
@@ -359,8 +359,8 @@ namespace Hal {
 
   void DividedHisto1D::Rebin(Int_t ngroup, Option_t* opt) {
     TString option   = opt;
-    Bool_t num_rebin = Hal::Std::FindParam(option, "num");
-    Bool_t den_rebin = Hal::Std::FindParam(option, "den");
+    Bool_t num_rebin = Hal::Std::String::FindParam(option, "num");
+    Bool_t den_rebin = Hal::Std::String::FindParam(option, "den");
     if ((!num_rebin) && (!den_rebin)) {
       num_rebin = kTRUE;
       den_rebin = kTRUE;
@@ -588,7 +588,7 @@ namespace Hal {
 
   DividedHisto1D::DividedHisto1D(TString name, Int_t nbins, Double_t min, Double_t max, Char_t type) : DividedHisto1D(name, 1) {
     std::vector<TString> out;
-    out = Hal::Std::ExplodeString(name, ';');
+    out = Hal::Std::String::ExplodeString(name, ';');
     TString x_axis, y_axis;
     if (out.size() > 1) {
       name   = out[0];
@@ -652,7 +652,7 @@ namespace Hal {
                                  Double_t maxY,
                                  Char_t type) :
     DividedHisto2D(name, 2) {
-    std::vector<TString> out = Hal::Std::ExplodeString(name, ';');
+    std::vector<TString> out = Hal::Std::String::ExplodeString(name, ';');
     TString x_axis, y_axis, z_axis;
     if (out.size() > 1) {
       name   = out[0];
@@ -750,7 +750,7 @@ namespace Hal {
     TAxis *X, *Y;
     TString opt = axis;
     Int_t order = 0;
-    if (Hal::Std::FindParam(opt, "x")) {
+    if (Hal::Std::String::FindParam(opt, "x")) {
       X = fNum->GetXaxis();
       Y = fNum->GetYaxis();
     } else {
@@ -976,14 +976,14 @@ namespace Hal {
   TH1D* DividedHisto2D::Projection2DTo1D(Double_t min, Double_t max, Option_t* opt) const {
     TString option = opt;
     TH2* histo     = NULL;
-    if (Hal::Std::FindParam(option, "num", kTRUE)) {
+    if (Hal::Std::String::FindParam(option, "num", kTRUE)) {
       histo = (TH2*) GetNum()->Clone();
-    } else if (Hal::Std::FindParam(option, "den", kTRUE)) {
+    } else if (Hal::Std::String::FindParam(option, "den", kTRUE)) {
       histo = (TH2*) GetDen()->Clone();
     } else {
       histo = (TH2*) GetHist(kTRUE);
     }
-    TH1D* projection = Hal::Std::GetProjection1D(histo, min, max, option);
+    TH1D* projection = Hal::Std::Hist::GetProjection1D(histo, min, max, option);
     delete histo;
     return projection;
   }
@@ -991,20 +991,20 @@ namespace Hal {
   TH1D* DividedHisto3D::Projection3DTo1D(Double_t min1, Double_t max1, Double_t min2, Double_t max2, Option_t* opt) const {
     TString option = opt;
     TH3* histo     = NULL;
-    if (Hal::Std::FindParam(option, "num", kTRUE)) {
+    if (Hal::Std::String::FindParam(option, "num", kTRUE)) {
       histo = (TH3*) GetNum()->Clone();
-    } else if (Hal::Std::FindParam(option, "den", kTRUE)) {
+    } else if (Hal::Std::String::FindParam(option, "den", kTRUE)) {
       histo = (TH3*) GetDen()->Clone();
-    } else if (Hal::Std::FindParam(option, "separate", kTRUE)) {
-      TH1D* num1d = Hal::Std::GetProjection1D((TH3*) fNum, min1, max1, min2, max2, option);
-      TH1D* den1d = Hal::Std::GetProjection1D((TH3*) fDen, min1, max1, min2, max2, option);
+    } else if (Hal::Std::String::FindParam(option, "separate", kTRUE)) {
+      TH1D* num1d = Hal::Std::Hist::GetProjection1D((TH3*) fNum, min1, max1, min2, max2, option);
+      TH1D* den1d = Hal::Std::Hist::GetProjection1D((TH3*) fDen, min1, max1, min2, max2, option);
       num1d->Divide(den1d);
       delete den1d;
       return num1d;
     } else {
       histo = (TH3*) GetHist(kTRUE);
     }
-    TH1D* projection = Hal::Std::GetProjection1D(histo, min1, max1, min2, max2, option);
+    TH1D* projection = Hal::Std::Hist::GetProjection1D(histo, min1, max1, min2, max2, option);
     delete histo;
     return projection;
   }
@@ -1077,7 +1077,7 @@ namespace Hal {
                                  Double_t maxZ,
                                  Char_t type) :
     DividedHisto3D(name) {
-    std::vector<TString> out = Hal::Std::ExplodeString(name, ';');
+    std::vector<TString> out = Hal::Std::String::ExplodeString(name, ';');
     TString x_axis, y_axis, z_axis;
     if (out.size() > 1) {
       name   = out[0];
@@ -1197,14 +1197,14 @@ namespace Hal {
   TH2D* DividedHisto3D::GetProjection2D(Double_t min, Double_t max, Option_t* opt) const {
     TString option = opt;
     TH3* histo     = NULL;
-    if (Hal::Std::FindParam(option, "num", kTRUE)) {
+    if (Hal::Std::String::FindParam(option, "num", kTRUE)) {
       histo = (TH3*) GetNum()->Clone();
-    } else if (Hal::Std::FindParam(option, "den", kTRUE)) {
+    } else if (Hal::Std::String::FindParam(option, "den", kTRUE)) {
       histo = (TH3*) GetDen()->Clone();
     } else {
       histo = (TH3*) GetHist(kTRUE);
     }
-    TH2D* proj = Hal::Std::GetProjection2D(histo, min, max, opt);
+    TH2D* proj = Hal::Std::Hist::GetProjection2D(histo, min, max, opt);
     delete histo;
     return proj;
   }
@@ -1218,16 +1218,16 @@ namespace Hal {
     TAxis *X, *Y, *Z;
     TString opt = axis;
     Int_t order = 0;
-    if (Hal::Std::FindParam(opt, "x")) {
+    if (Hal::Std::String::FindParam(opt, "x")) {
       X = fNum->GetXaxis();
       Y = fNum->GetYaxis();
       Z = fNum->GetZaxis();
-    } else if (Hal::Std::FindParam(opt, "y")) {
+    } else if (Hal::Std::String::FindParam(opt, "y")) {
       order = 1;
       Y     = fNum->GetXaxis();
       X     = fNum->GetYaxis();
       Z     = fNum->GetZaxis();
-    } else if (Hal::Std::FindParam(opt, "z")) {
+    } else if (Hal::Std::String::FindParam(opt, "z")) {
       order = 2;
       X     = fNum->GetZaxis();
       Y     = fNum->GetYaxis();
@@ -1478,11 +1478,11 @@ namespace Hal {
 
   void DividedHisto2D::Rebin(Int_t ngroup, Option_t* opt) {
     TString option   = opt;
-    Bool_t num_rebin = Hal::Std::FindParam(option, "num");
-    Bool_t den_rebin = Hal::Std::FindParam(option, "den");
+    Bool_t num_rebin = Hal::Std::String::FindParam(option, "num");
+    Bool_t den_rebin = Hal::Std::String::FindParam(option, "den");
     Bool_t rebin_x   = kFALSE;
     Bool_t rebin_y   = kFALSE;
-    if (Hal::Std::FindParam(option, "y")) {
+    if (Hal::Std::String::FindParam(option, "y")) {
       rebin_y = kTRUE;
     } else {
       rebin_x = kTRUE;
@@ -1503,8 +1503,8 @@ namespace Hal {
 
   void DividedHisto3D::Rebin(Int_t ngroup, Option_t* opt) {
     TString option   = opt;
-    Bool_t num_rebin = Hal::Std::FindParam(option, "num");
-    Bool_t den_rebin = Hal::Std::FindParam(option, "den");
+    Bool_t num_rebin = Hal::Std::String::FindParam(option, "num");
+    Bool_t den_rebin = Hal::Std::String::FindParam(option, "den");
     Bool_t rebin_x   = kFALSE;
     Bool_t rebin_y   = kFALSE;
     Bool_t rebin_z   = kFALSE;

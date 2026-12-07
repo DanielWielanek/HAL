@@ -84,16 +84,16 @@ namespace Hal {
 
   void FemtoDebug2DCF::Draw(Option_t* opt) {
     TString option = opt;
-    if (Hal::Std::FindParam(option, "num", kTRUE)) {
+    if (Hal::Std::String::FindParam(option, "num", kTRUE)) {
       GetNum()->Draw("SURF1");
-    } else if (Hal::Std::FindParam(option, "den", kTRUE)) {
+    } else if (Hal::Std::String::FindParam(option, "den", kTRUE)) {
       GetDen()->Draw("SURF1");
-    } else if (Hal::Std::FindParam(option, "all", kTRUE)) {
+    } else if (Hal::Std::String::FindParam(option, "all", kTRUE)) {
       TVirtualPad* c1 = gPad;
       c1->Divide(2, 2);
       c1->cd(1);
       Bool_t rebin = kTRUE;
-      if (Hal::Std::FindParam(option, "hd", kTRUE)) { rebin = kFALSE; }
+      if (Hal::Std::String::FindParam(option, "hd", kTRUE)) { rebin = kFALSE; }
       TH2* h       = (TH2*) GetHist(kTRUE);
       Int_t rebinX = 1;
       Int_t rebinY = 1;

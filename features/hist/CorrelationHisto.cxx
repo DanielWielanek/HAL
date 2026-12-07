@@ -44,8 +44,8 @@ namespace Hal {
 
   CorrelationHisto::CorrelationHisto(std::initializer_list<std::initializer_list<Double_t>> vals,
                                      std::initializer_list<TString> names) {
-    auto ranges = Hal::Std::GetVector(vals);
-    auto namess = Hal::Std::GetVector(names);
+    auto ranges = Hal::Std::Core::GetVector(vals);
+    auto namess = Hal::Std::Core::GetVector(names);
     if (ranges.size() > namess.size()) {
       for (unsigned int i = namess.size(); i < ranges.size(); i++) {
         namess.push_back(Form("Par_%i", i));
@@ -53,7 +53,7 @@ namespace Hal {
     }
     fNParams = ranges.size();
     for (int i = 0; i < fNParams; i++) {
-      auto vec = Hal::Std::GetVector(ranges[i]);
+      auto vec = Hal::Std::Core::GetVector(ranges[i]);
       fAxesConf.push_back(Hal::HistogramAxisConf(namess[i], vec[0], vec[1], vec[2]));
     }
     fNTest    = -1;
@@ -245,7 +245,7 @@ namespace Hal {
     gROOT->SetBatch(kTRUE);
     if (fNParams < 5) {
       TCanvas* c1 = new TCanvas("canvas", "canvas", 0, 0, 1000, 1500);
-      auto pads   = Hal::Std::GetGridPad(fNParams, fNParams, 0.124, 0.124);
+      auto pads   = Hal::Std::Hist::GetGridPad(fNParams, fNParams, 0.124, 0.124);
       int count   = 0;
       for (int i = 0; i < fNParams; i++) {
         for (int j = i; j < fNParams; j++) {
@@ -356,7 +356,7 @@ namespace Hal {
 
   void CorrelationHistoPainter::OwnCanvasDivide(TCanvas* c, Int_t /*x*/, Int_t /*y*/, Int_t /*canvasNo*/) {
     c->cd();
-    fPads = Hal::Std::GetGridPad(fHisto->GetNParams(), fHisto->GetNParams(), 0.124, 0.124);
+    fPads = Hal::Std::Hist::GetGridPad(fHisto->GetNParams(), fHisto->GetNParams(), 0.124, 0.124);
   }
 
   void CorrelationHistoPainter::InnerRepaint() { std::cout << fHisto->ClassName() << " does not support redraw" << std::endl; }

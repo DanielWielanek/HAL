@@ -21,7 +21,7 @@ namespace Hal {
 
   CutMonitorX::CutMonitorX(TString cut_name, Int_t parameter_no, std::initializer_list<Double_t> list) :
     CutMonitorX(cut_name, parameter_no) {
-    auto vec = Hal::Std::GetVector(list);
+    auto vec = Hal::Std::Core::GetVector(list);
     if (vec.size() < 3) return;
     SetXaxis(vec[0], vec[1], vec[2]);
   }
@@ -39,14 +39,14 @@ namespace Hal {
   }
 
   void CutMonitorX::CreateHistograms() {
-    TString title = Form("%s", Hal::Std::RemoveUnits(fCut[0]->GetUnit(fOptionAxis[0])).Data());
+    TString title = Form("%s", Hal::Std::String::RemoveUnits(fCut[0]->GetUnit(fOptionAxis[0])).Data());
     TString name  = "Passed";
     fHistoPassed  = new FastHist1D(name, title, fAxisBins[0], fAxisMin[0], fAxisMax[0]);
     fHistoPassed->SetXaxisName(fCut[0]->GetUnit(fOptionAxis[0]).Data());
     TString y_axis_name       = fCut[0]->GetGroupFlag();  // take flag group like dNTracks
     TString y_axis_name_units = fCut[0]->GetUnit(fOptionAxis[0]);
     y_axis_name               = y_axis_name + "/";
-    y_axis_name               = y_axis_name + Hal::Std::RemoveUnits(y_axis_name_units);
+    y_axis_name               = y_axis_name + Hal::Std::String::RemoveUnits(y_axis_name_units);
     fHistoPassed->SetYaxisName(y_axis_name);
     fHistoPassed->SetFillColor(kGreen);
     name         = "Failed";

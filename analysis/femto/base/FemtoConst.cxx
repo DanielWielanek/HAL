@@ -728,7 +728,7 @@ namespace Hal {
       if (!w) return nullptr;
       const XMLNode& pairType  = nod.GetChild("PairType");
       TString val              = pairType.GetValue();
-      std::vector<TString> str = Hal::Std::ExplodeString(val, ';');
+      std::vector<TString> str = Hal::Std::String::ExplodeString(val, ';');
       if (str.size() == 2) {
         Int_t pid1 = str[0].Atoi();
         Int_t pid2 = str[1].Atoi();

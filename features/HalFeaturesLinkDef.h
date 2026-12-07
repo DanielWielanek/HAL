@@ -9,7 +9,9 @@
 #pragma link C++ namespace Hal::Std;
 #pragma link C++ namespace Hal::Units;
 #pragma link C++ namespace Hal::Simd;
+#pragma link C++ namespace Hal::Std::Hist;
 #pragma link C++ namespace Hal::Std::Math;
+#pragma link C++ namespace Hal::Std::String;
 #pragma link C++ namespace Hal::Std::LorentzGenerator;
 #pragma link C++ namespace Hal::Std::OpenMP;
 #pragma link C++ namespace Hal::Std::PredefinedStyle;

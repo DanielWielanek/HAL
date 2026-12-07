@@ -65,6 +65,7 @@ math/ShGridDecomposerSimd.cxx
 math/SimpleMathFunc.cxx
 
 std/StdHist.cxx
+std/StdHistExt.cxx
 std/StdString.cxx
 std/StdMath.cxx
 std/StdPhys.cxx

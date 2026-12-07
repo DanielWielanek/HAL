@@ -35,8 +35,8 @@ namespace Hal {
                              Int_t parameter_B,
                              std::initializer_list<Double_t> yAxis) :
     CutMonitorXY(cut_A, parameter_A, cut_B, parameter_B) {
-    auto vecX = Hal::Std::GetVector(xAxis);
-    auto vecY = Hal::Std::GetVector(yAxis);
+    auto vecX = Hal::Std::Core::GetVector(xAxis);
+    auto vecY = Hal::Std::Core::GetVector(yAxis);
     if (vecX.size() == 3) SetXaxis(vecX[0], vecX[1], vecX[2]);
     if (vecY.size() == 3) SetYaxis(vecY[0], vecY[1], vecY[2]);
   }
@@ -71,8 +71,8 @@ namespace Hal {
 
   void CutMonitorXY::CreateHistograms() {
     TString title = Form("%s vs %s",
-                         Hal::Std::RemoveUnits(fCut[1]->GetUnit(fOptionAxis[1])).Data(),
-                         Hal::Std::RemoveUnits(fCut[0]->GetUnit(fOptionAxis[0])).Data());
+                         Hal::Std::String::RemoveUnits(fCut[1]->GetUnit(fOptionAxis[1])).Data(),
+                         Hal::Std::String::RemoveUnits(fCut[0]->GetUnit(fOptionAxis[0])).Data());
     TString name;  // = Form("%s_vs_%s",
                    // fCut[0]->GetUnit(fOptionAxis[0]).Data(),fCut[1]->GetUnit(fOptionAxis[1]).Data());
     name         = "Passed";

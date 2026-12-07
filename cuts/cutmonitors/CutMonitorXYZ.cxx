@@ -38,9 +38,9 @@ namespace Hal {
                                Int_t par_C,
                                std::initializer_list<Double_t> zAxis) :
     CutMonitorXYZ(cut_A, par_A, cut_B, par_B, cut_C, par_C) {
-    auto vecX = Hal::Std::GetVector(xAxis);
-    auto vecY = Hal::Std::GetVector(yAxis);
-    auto vecZ = Hal::Std::GetVector(zAxis);
+    auto vecX = Hal::Std::Core::GetVector(xAxis);
+    auto vecY = Hal::Std::Core::GetVector(yAxis);
+    auto vecZ = Hal::Std::Core::GetVector(zAxis);
     if (vecX.size() == 3) { SetXaxis(vecX[0], vecX[1], vecX[2]); }
     if (vecY.size() == 3) { SetYaxis(vecY[0], vecY[1], vecY[2]); }
     if (vecZ.size() == 3) { SetZaxis(vecZ[0], vecZ[1], vecZ[2]); }
@@ -94,9 +94,9 @@ namespace Hal {
     if ((fCut[0] == fCut[1]) && fCut[0] == fCut[2]) { fWeightFlag = 1; }
 #endif
     TString title = Form("%s vs %s vs %s",
-                         Hal::Std::RemoveUnits(fCut[2]->GetUnit(fOptionAxis[2])).Data(),
-                         Hal::Std::RemoveUnits(fCut[1]->GetUnit(fOptionAxis[1])).Data(),
-                         Hal::Std::RemoveUnits(fCut[0]->GetUnit(fOptionAxis[0])).Data());
+                         Hal::Std::String::RemoveUnits(fCut[2]->GetUnit(fOptionAxis[2])).Data(),
+                         Hal::Std::String::RemoveUnits(fCut[1]->GetUnit(fOptionAxis[1])).Data(),
+                         Hal::Std::String::RemoveUnits(fCut[0]->GetUnit(fOptionAxis[0])).Data());
     TString
       name;  // = Form("%s_vs_%s_vs_%s",
              // fCut[0]->GetUnit(fOptionAxis[0]).Data(),fCut[1]->GetUnit(fOptionAxis[1]).Data(),fCut[2]->GetUnit(fOptionAxis[2]).Data());

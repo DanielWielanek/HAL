@@ -435,8 +435,8 @@ namespace Hal {
       TMatrixD GetMatrix(const TH2& h, Bool_t swap, Bool_t underflow) {
         int binX, binY;
         double minX, minY, maxX, maxY;
-        Hal::Std::GetAxisPar(h, binX, minX, maxX, "x");
-        Hal::Std::GetAxisPar(h, binY, minY, maxY, "y");
+        Hal::Std::Hist::GetAxisPar(h, binX, minX, maxX, "x");
+        Hal::Std::Hist::GetAxisPar(h, binY, minY, maxY, "y");
         if (binX != binY) {
           Hal::Cout::PrintInfo("Cannot call Hal::Std::GetMatrix on non-square histogram", EInfo::kError);
           return TMatrixD(1, 1);

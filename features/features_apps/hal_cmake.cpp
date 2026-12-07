@@ -42,7 +42,7 @@ int main(int argc, char* argv[]) {
     std::cout << "not enough params, type --help" << std::endl;
     return 1;
   }
-  auto args = Hal::Std::ConvertMainArgs(argc, argv);
+  auto args = Hal::Std::String::ConvertMainArgs(argc, argv);
   if (args[0].first == "help") {  // print help
     std::cout << "options" << std::endl;
     std::cout << "--dir=[LIBRARYNAME] prepare cmake template for this directory" << std::endl;
@@ -60,15 +60,15 @@ int main(int argc, char* argv[]) {
 }
 
 void PrepareLib(TString name) {
-  TString plusPath    = Hal::Std::GetHalrootPlus();
+  TString plusPath    = Hal::Std::Core::GetHalrootPlus();
   TString toCopy      = plusPath + "templates/CMakeLists.txt";
   TString tempFile[2] = {"temp.txt", "temp2.txt"};
   gSystem->CopyFile(toCopy, tempFile[0], kTRUE);
 
-  Hal::Std::ReplaceInFile(tempFile[0], tempFile[1], "__HAL_NAME_OF_LINKDEF__", Form("%sLinkDef.h", name.Data()));
-  Hal::Std::ReplaceInFile(tempFile[1], tempFile[0], "__HAL_NAME_OF_LIBRARY__", name);
-  auto list  = Hal::Std::GetListOfFiles("", "cxx", kFALSE, 3);
-  auto list2 = Hal::Std::GetListOfFiles("", "cpp", kFALSE, 3);
+  Hal::Std::String::ReplaceInFile(tempFile[0], tempFile[1], "__HAL_NAME_OF_LINKDEF__", Form("%sLinkDef.h", name.Data()));
+  Hal::Std::String::ReplaceInFile(tempFile[1], tempFile[0], "__HAL_NAME_OF_LIBRARY__", name);
+  auto list  = Hal::Std::Core::GetListOfFiles("", "cxx", kFALSE, 3);
+  auto list2 = Hal::Std::Core::GetListOfFiles("", "cpp", kFALSE, 3);
 
   for (auto i : list2)
     list.push_back(i);
@@ -78,7 +78,7 @@ void PrepareLib(TString name) {
     sources = sources + " " + i + "\n";
   }
 
-  Hal::Std::ReplaceInFile(tempFile[0], tempFile[1], "__HAL_NAME_OF_CXX_FILES__", sources);
+  Hal::Std::String::ReplaceInFile(tempFile[0], tempFile[1], "__HAL_NAME_OF_CXX_FILES__", sources);
   gSystem->CopyFile(tempFile[1], "CMakeLists.txt", kTRUE);
   gSystem->Exec("rm temp.txt temp2.txt");
   MakeLinkDef(Form("%sLinkDef.h", name.Data()), list);
@@ -96,8 +96,8 @@ void UpdateLib() {
   std::ofstream other;
   other.open("CMakeLists.temp");
   Bool_t listOpen = kFALSE;
-  auto cppFiles   = Hal::Std::GetListOfFiles("", "cxx", kFALSE, 3);
-  auto list2      = Hal::Std::GetListOfFiles("", "cpp", kFALSE, 3);
+  auto cppFiles   = Hal::Std::Core::GetListOfFiles("", "cxx", kFALSE, 3);
+  auto list2      = Hal::Std::Core::GetListOfFiles("", "cpp", kFALSE, 3);
 
   for (auto i : list2)
     cppFiles.push_back(i);
@@ -113,7 +113,7 @@ void UpdateLib() {
     if (!listOpen) other << temp << std::endl;
   }
   gSystem->Exec("mv CMakeLists.temp CMakeLists.txt");
-  auto headers = Hal::Std::GetListOfFiles("", "h", kFALSE, 1);
+  auto headers = Hal::Std::Core::GetListOfFiles("", "h", kFALSE, 1);
   TString linkdef;
   for (auto header : headers) {
     if (header.EndsWith("LinkDef.h")) {
@@ -192,7 +192,7 @@ std::vector<TString> ParseHeader(TString sourceName) {
       for (auto i : namespaceArray) {
         if (realBracket >= i.second) { myNamespace = myNamespace + "::" + i.first; }
       }
-      if (myNamespace.BeginsWith("::")) { myNamespace = Hal::Std::RemoveNChars(myNamespace, 2, 'b'); }
+      if (myNamespace.BeginsWith("::")) { myNamespace = Hal::Std::String::RemoveNChars(myNamespace, 2, 'b'); }
       if (myNamespace.Length() > 0 && !myNamespace.EndsWith("::")) { myNamespace = myNamespace + "::"; }
       res.push_back(myNamespace + line);
     };

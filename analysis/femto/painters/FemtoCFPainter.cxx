@@ -51,7 +51,7 @@ namespace Hal {
 
   ULong64_t FemtoCFPainter::PrepBitTemplate(std::initializer_list<int> temps) const {
     ULong64_t res = 0;
-    auto vec      = Hal::Std::GetVector(temps);
+    auto vec      = Hal::Std::Core::GetVector(temps);
     for (auto i : vec)
       SETBIT(res, i);
     return res;
@@ -99,11 +99,11 @@ namespace Hal {
         Int_t binx, biny;
         Double_t minx, miny, maxx, maxy;
         if (h->InheritsFrom("TH2")) {
-          Hal::Std::GetAxisPar(*h, binx, minx, maxx, "x");
-          Hal::Std::GetAxisPar(*h, biny, miny, maxy, "y");
+          Hal::Std::Hist::GetAxisPar(*h, binx, minx, maxx, "x");
+          Hal::Std::Hist::GetAxisPar(*h, biny, miny, maxy, "y");
           row.push_back(new TH2D(Form("func_%i", counter++), "", binx, minx, maxx, biny, miny, maxy));
         } else {
-          Hal::Std::GetAxisPar(*h, binx, minx, maxx, "x");
+          Hal::Std::Hist::GetAxisPar(*h, binx, minx, maxx, "x");
           row.push_back(new TH1D(Form("func_%i", counter++), "", binx, minx, maxx));
         }
       }

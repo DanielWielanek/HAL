@@ -47,7 +47,7 @@ namespace Hal {
     if (thisCf->GetFrame() != cf->GetFrame()) { Cout::PrintInfo("CorrFitInfo incompatible frames !", EInfo::kCriticalError); }
     TH3* testThis = (TH3*) thisCf->GetNum();
     TH3* testMap  = (TH3*) cf->GetNum();
-    if (!Hal::Std::AreSimilar(testThis, testMap, kFALSE)) {
+    if (!Hal::Std::Hist::AreSimilar(testThis, testMap, kFALSE)) {
       Cout::PrintInfo("CorrFitInfo incompatible histograms in CorrFitInfo and Femto1DCF !", EInfo::kError);
     }
   }

@@ -43,7 +43,7 @@ namespace Hal {
 
     if (dummy->GetNum()->InheritsFrom("TH3")) {  // 3d histo group by q-long/ k-long
       fGrouping.SetGroupByKLong();
-      Std::GetAxisPar(*dummy->GetNum(), bins, min, max, "z");
+      Std::Hist::GetAxisPar(*dummy->GetNum(), bins, min, max, "z");
       fXaxis.Recalc(*dummy->GetNum()->GetXaxis());
       fYaxis.Recalc(*dummy->GetNum()->GetYaxis());
       fZaxis.Recalc(*dummy->GetNum()->GetZaxis());
@@ -55,13 +55,13 @@ namespace Hal {
       fSideCut[1]   = d3->GetYaxis()->GetBinUpEdge(d3->GetNbinsY());
       fGroupingFlag = EGrouping::kThreeDim;
       Int_t bins1, bins2, bins3;
-      Std::GetAxisPar(*dummy->GetNum(), bins2, min, max, "y");
-      Std::GetAxisPar(*dummy->GetNum(), bins1, min, max, "x");
-      Std::GetAxisPar(*dummy->GetNum(), bins3, min, max, "z");
+      Std::Hist::GetAxisPar(*dummy->GetNum(), bins2, min, max, "y");
+      Std::Hist::GetAxisPar(*dummy->GetNum(), bins1, min, max, "x");
+      Std::Hist::GetAxisPar(*dummy->GetNum(), bins3, min, max, "z");
       fLimits3D.MakeBigger(bins1 + 1, bins2 + 1, bins3 + 1);
 
     } else {  // 1d histo group by k* qinv
-      Std::GetAxisPar(*dummy->GetNum(), bins, min, max, "x");
+      Std::Hist::GetAxisPar(*dummy->GetNum(), bins, min, max, "x");
       fLimitsN.MakeBigger(bins + 1);
       fXaxis.Recalc(*dummy->GetNum()->GetXaxis());
       fGrouping.SetGroupByKStar();
@@ -119,17 +119,17 @@ namespace Hal {
 
 
     if (dummy->GetNum()->InheritsFrom("TH3")) {
-      Std::GetAxisPar(*dummy->GetNum(), bins, min, max, "x");
+      Std::Hist::GetAxisPar(*dummy->GetNum(), bins, min, max, "x");
       FillCenters(fCentersX, bins, min, max);
-      Std::GetAxisPar(*dummy->GetNum(), bins, min, max, "y");
+      Std::Hist::GetAxisPar(*dummy->GetNum(), bins, min, max, "y");
       FillCenters(fCentersY, bins, min, max);
-      Std::GetAxisPar(*dummy->GetNum(), bins, min, max, "z");
+      Std::Hist::GetAxisPar(*dummy->GetNum(), bins, min, max, "z");
       FillCenters(fCentersZ, bins, min, max);
       fHalfWidthX = dummy->GetNum()->GetXaxis()->GetBinWidth(1) * 0.5;
       fHalfWidthY = dummy->GetNum()->GetYaxis()->GetBinWidth(1) * 0.5;
       fHalfWidthZ = dummy->GetNum()->GetZaxis()->GetBinWidth(1) * 0.5;
     } else {
-      Std::GetAxisPar(*dummy->GetNum(), bins, min, max, "x");
+      Std::Hist::GetAxisPar(*dummy->GetNum(), bins, min, max, "x");
       FillCenters(fCentersX, bins, min, max);
       fHalfWidthX = dummy->GetNum()->GetXaxis()->GetBinWidth(1) * 0.5;
     }

@@ -52,10 +52,10 @@ namespace Hal {
 
   LegendStyle::LegendStyle(TString style) : Style(style), fText(style) {
     if (style.Length() == 0) return;
-    if (Hal::Std::FindParam(style, "05", kTRUE)) { fText.SetSize(0.05); }
-    if (Hal::Std::FindParam(style, "06", kTRUE)) { fText.SetSize(0.06); }
-    if (Hal::Std::FindParam(style, Std::PredefinedStyle::Black(), kTRUE)) { GetFillStyle().SetColor(kBlack); }
-    if (Hal::Std::FindParam(style, Std::PredefinedStyle::Default(), kTRUE)) { GetFillStyle().SetColor(kWhite); }
+    if (Hal::Std::String::FindParam(style, "05", kTRUE)) { fText.SetSize(0.05); }
+    if (Hal::Std::String::FindParam(style, "06", kTRUE)) { fText.SetSize(0.06); }
+    if (Hal::Std::String::FindParam(style, Std::PredefinedStyle::Black(), kTRUE)) { GetFillStyle().SetColor(kBlack); }
+    if (Hal::Std::String::FindParam(style, Std::PredefinedStyle::Default(), kTRUE)) { GetFillStyle().SetColor(kWhite); }
   }
 
   void LegendStyle::SetGlobal(TString opt) const {

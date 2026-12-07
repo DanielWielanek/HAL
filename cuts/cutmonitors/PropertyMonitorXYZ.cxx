@@ -28,9 +28,9 @@
 namespace Hal {
   void PropertyMonitorXYZ::CreateHistograms() {
     TString title = Form("%s vs %s vs %s",
-                         Hal::Std::RemoveUnits(fZaxisName).Data(),
-                         Hal::Std::RemoveUnits(fYaxisName).Data(),
-                         Hal::Std::RemoveUnits(fXaxisName).Data());
+                         Hal::Std::String::RemoveUnits(fZaxisName).Data(),
+                         Hal::Std::String::RemoveUnits(fYaxisName).Data(),
+                         Hal::Std::String::RemoveUnits(fXaxisName).Data());
     TString
       name;  // = Form("%s_vs_%s_vs_%s",
              // fCut[0]->GetUnit(fOptionAxis[0]).Data(),fCut[1]->GetUnit(fOptionAxis[1]).Data(),fCut[2]->GetUnit(fOptionAxis[2]).Data());
@@ -165,8 +165,8 @@ namespace Hal {
   }
 
   void EventFieldMonitorXYZ::MakeComplexAxes(TString opt) {
-    if (Hal::Std::FindParam(opt, "re")) fTranslator.SwitchToRe();
-    if (Hal::Std::FindParam(opt, "im")) fTranslator.SwitchToIm();
+    if (Hal::Std::String::FindParam(opt, "re")) fTranslator.SwitchToRe();
+    if (Hal::Std::String::FindParam(opt, "im")) fTranslator.SwitchToIm();
   }
 
   //========================================================================
@@ -250,8 +250,8 @@ namespace Hal {
   }
 
   void TrackFieldMonitorXYZ::MakeComplexAxes(TString opt) {
-    if (Hal::Std::FindParam(opt, "re")) fTranslator.SwitchToRe();
-    if (Hal::Std::FindParam(opt, "im")) fTranslator.SwitchToIm();
+    if (Hal::Std::String::FindParam(opt, "re")) fTranslator.SwitchToRe();
+    if (Hal::Std::String::FindParam(opt, "im")) fTranslator.SwitchToIm();
   }
 
 }  // namespace Hal

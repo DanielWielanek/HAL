@@ -29,7 +29,7 @@ namespace Hal {
 
   void TrackBasicV0Cuts::AddAllCutMonitorRequests(Option_t* opt) {
     TString option = opt;
-    if (Hal::Std::FindParam(option, "all")) {
+    if (Hal::Std::String::FindParam(option, "all")) {
       AddCutMonitorRequest(fDCAxyzXY, fDCAxyzZ);
       AddCutMonitorRequest(fDCA);
       AddCutMonitorRequest(fMinv);
@@ -37,13 +37,13 @@ namespace Hal {
       AddCutMonitorRequest(fDauDist);
       return;
     }
-    if (Hal::Std::FindParam(option, "minv")) AddCutMonitorRequest(fMinv);
-    if (Hal::Std::FindParam(option, "dca")) {
+    if (Hal::Std::String::FindParam(option, "minv")) AddCutMonitorRequest(fMinv);
+    if (Hal::Std::String::FindParam(option, "dca")) {
       AddCutMonitorRequest(fDCA);
       AddCutMonitorRequest(fDCAxyzXY, fDCAxyzZ);
     }
-    if (Hal::Std::FindParam(option, "daudist")) AddCutMonitorRequest(fDauDist);
-    if (Hal::Std::FindParam(option, "declen")) AddCutMonitorRequest(fDecLen);
+    if (Hal::Std::String::FindParam(option, "daudist")) AddCutMonitorRequest(fDauDist);
+    if (Hal::Std::String::FindParam(option, "declen")) AddCutMonitorRequest(fDecLen);
   }
 
   TrackBasicV0Cuts::~TrackBasicV0Cuts() {}

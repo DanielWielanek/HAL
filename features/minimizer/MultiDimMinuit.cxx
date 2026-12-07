@@ -43,7 +43,7 @@ namespace Hal {
         pattern = "Minuit2:Scan";
       } break;
     }
-    res = Hal::Std::ExplodeString(pattern, ':');
+    res = Hal::Std::String::ExplodeString(pattern, ':');
     return res;
   }
 

@@ -17,6 +17,7 @@
 #include "Cout.h"
 #include "MultiGraph.h"
 #include "StdHist.h"
+#include "StdHistExt.h"
 #include "StdString.h"
 #include "Style.h"
 #include "XMLNode.h"
@@ -67,13 +68,13 @@ namespace Hal {
 
   HistoStyle HistoStyle::GetStyle(TString style) {
     HistoStyle res;
-    if (Hal::Std::FindParam(style, "circle", kTRUE)) res.GetMarkerStyle().SetStyle(kFullCircle);
-    if (Hal::Std::FindParam(style, "center", kTRUE)) {
+    if (Hal::Std::String::FindParam(style, "circle", kTRUE)) res.GetMarkerStyle().SetStyle(kFullCircle);
+    if (Hal::Std::String::FindParam(style, "center", kTRUE)) {
       res.CenterTitle(kTRUE, 'x');
       res.CenterTitle(kTRUE, 'y');
       res.CenterTitle(kTRUE, 'z');
     }
-    if (Hal::Std::FindParam(style, "apollo", kTRUE)) {
+    if (Hal::Std::String::FindParam(style, "apollo", kTRUE)) {
       char opt[] = {'x', 'y', 'z'};
       for (int i = 0; i < 3; i++) {
         res.GetAxisStyle(opt[i]).SetLabelSize(0.04);
@@ -84,17 +85,17 @@ namespace Hal {
       }
       res.SetColor(kBlack);
     }
-    if (Hal::Std::FindParam(style, "05", kTRUE)) {
+    if (Hal::Std::String::FindParam(style, "05", kTRUE)) {
       res.SetAxis(0.05, 0.8, 0.05, 0.005, 'x');
       res.SetAxis(0.05, 0.8, 0.05, 0.005, 'y');
       res.SetAxis(0.05, 0.8, 0.05, 0.005, 'z');
     }
-    if (Hal::Std::FindParam(style, "06", kTRUE)) {
+    if (Hal::Std::String::FindParam(style, "06", kTRUE)) {
       res.SetAxis(0.06, 0.86, 0.06, 0.005, 'x');
       res.SetAxis(0.06, 0.8, 0.06, 0.005, 'y');
       res.SetAxis(0.06, 0.8, 0.06, 0.005, 'z');
     }
-    if (Hal::Std::FindParam(style, "color", kTRUE)) res.SetColor(kRed);
+    if (Hal::Std::String::FindParam(style, "color", kTRUE)) res.SetColor(kRed);
     return res;
   }
 
@@ -186,7 +187,7 @@ namespace Hal {
   void HistoStyle::SetAntiColor(Bool_t /*safe*/) {
     Int_t i     = GetMarkerStyle().GetColor();
     auto GetCol = [&](Int_t col) {
-      col = Hal::Std::GetAntiColor(col);
+      col = Hal::Std::Hist::GetAntiColor(col);
       return col;
     };
     fMarker.SetColor(GetCol(i));
@@ -250,9 +251,9 @@ namespace Hal {
   HistoStyle::HistoStyle(TString style) :
     Style(style), fXAxis(style), fYAxis(style), fZAxis(style), fMarker(style), fLine(style) {
     if (style.Length() == 0) return;
-    if (Hal::Std::FindParam(style, Std::PredefinedStyle::Default())) { SetColor(kBlack); }
-    if (Hal::Std::FindParam(style, "circle", kTRUE)) GetMarkerStyle().SetStyle(kFullCircle);
-    if (Hal::Std::FindParam(style, "color", kTRUE)) SetColor(kRed);
+    if (Hal::Std::String::FindParam(style, Std::PredefinedStyle::Default())) { SetColor(kBlack); }
+    if (Hal::Std::String::FindParam(style, "circle", kTRUE)) GetMarkerStyle().SetStyle(kFullCircle);
+    if (Hal::Std::String::FindParam(style, "color", kTRUE)) SetColor(kRed);
   }
 
   void HistoStyle::CopyAxisProperties(Char_t from, Char_t to) { GetAxisStyle(to) = GetAxisStyle(from); }

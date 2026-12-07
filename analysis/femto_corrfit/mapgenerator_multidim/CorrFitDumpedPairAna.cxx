@@ -104,11 +104,11 @@ namespace Hal {
     }
     Int_t nbins;
     Double_t mini, maxi;
-    Hal::Std::GetAxisPar(*dummy->GetNum(), nbins, mini, maxi, "x");
+    Hal::Std::Hist::GetAxisPar(*dummy->GetNum(), nbins, mini, maxi, "x");
     fAxisConf[0].SetXYZ(nbins, mini, maxi);
-    Hal::Std::GetAxisPar(*dummy->GetNum(), nbins, mini, maxi, "y");
+    Hal::Std::Hist::GetAxisPar(*dummy->GetNum(), nbins, mini, maxi, "y");
     fAxisConf[1].SetXYZ(nbins, mini, maxi);
-    Hal::Std::GetAxisPar(*dummy->GetNum(), nbins, mini, maxi, "z");
+    Hal::Std::Hist::GetAxisPar(*dummy->GetNum(), nbins, mini, maxi, "z");
     fAxisConf[2].SetXYZ(nbins, mini, maxi);
 
     fPair = Femto::MakePair(kinem, fImgMom);

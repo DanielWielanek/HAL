@@ -32,7 +32,7 @@ namespace Hal {
 
   InputDataInfo::InputDataInfo(TString file) : fListName(file) {
     if (file.EndsWith(".list")) {  // list file
-      auto vec = Hal::Std::GetLinesFromFile(file, kTRUE);
+      auto vec = Hal::Std::String::GetLinesFromFile(file, kTRUE);
       fFileNames.push_back(vec);
     } else if (file.EndsWith(".xml")) {  // xml file
       XMLFile xmlFile(file);
@@ -46,7 +46,7 @@ namespace Hal {
         }
       }
     } else if (file.EndsWith("/")) {  // directory
-      auto vec = Hal::Std::GetListOfFiles(file, "root", kTRUE, kTRUE);
+      auto vec = Hal::Std::Core::GetListOfFiles(file, "root", kTRUE, kTRUE);
       for (auto singleFile : vec) {
         std::vector<TString> row {singleFile};
         fFileNames.push_back(row);
@@ -62,7 +62,7 @@ namespace Hal {
   InputDataInfo::InputDataInfo(std::initializer_list<TString> fileLists) {
     fListName = Form("initializer_list");
     for (auto file : fileLists) {
-      fFileNames.push_back(Hal::Std::GetLinesFromFile(file, kTRUE));
+      fFileNames.push_back(Hal::Std::String::GetLinesFromFile(file, kTRUE));
     }
   }
 
@@ -116,7 +116,7 @@ namespace Hal {
 
   void InputRootDataInfo::GuessTrees() {
     for (auto& list : fFileNames) {
-      if (Hal::Std::FileExists(list[0]))
+      if (Hal::Std::Core::FileExists(list[0]))
         fTreeNames.push_back(GetChainName(list[0]));
       else {
         Hal::Cout::PrintInfo(Form("Can't find tree in %s", list[0].Data()), EInfo::kDebugInfo);
@@ -142,7 +142,7 @@ namespace Hal {
       auto& files = root["files"];
       if (files) {
         for (int i = 0; i < files.GetNChildren(); i++) {
-          auto vec = Hal::Std::ExplodeString(files.GetChild(i).GetValue(), ' ', false);
+          auto vec = Hal::Std::String::ExplodeString(files.GetChild(i).GetValue(), ' ', false);
           fFileNames.push_back(vec);
         }
       }
@@ -175,7 +175,7 @@ namespace Hal {
 
       std::getline(datafile, line);
       TString firstLine = line;
-      auto trees        = Hal::Std::ExplodeString(firstLine, ' ', false);
+      auto trees        = Hal::Std::String::ExplodeString(firstLine, ' ', false);
       for (unsigned int i = 1; i < trees.size(); i++) {
         fTreeNames.push_back(trees[i]);
       }
@@ -187,7 +187,7 @@ namespace Hal {
         }
         int loadedFiles = 0;
         while (std::getline(datafile, line) && loadedFiles < filesToProcess) {
-          auto files = Hal::Std::ExplodeString(line, ' ', true);
+          auto files = Hal::Std::String::ExplodeString(line, ' ', true);
           fFileNames.push_back(files);
           loadedFiles++;
         }
@@ -208,7 +208,7 @@ namespace Hal {
 
   InputRootDataInfo::InputRootDataInfo(std::initializer_list<TString> fileLists, std::initializer_list<TString> treeNames) :
     InputDataInfo(fileLists) {
-    if (treeNames.size() != 0) { fTreeNames = Hal::Std::GetVector(treeNames); }
+    if (treeNames.size() != 0) { fTreeNames = Hal::Std::Core::GetVector(treeNames); }
   }
 
   InputRootDataInfo::InputRootDataInfo(std::vector<std::vector<TString>> files) : InputDataInfo(files) {}

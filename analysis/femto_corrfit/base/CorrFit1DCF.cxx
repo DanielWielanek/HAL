@@ -209,7 +209,7 @@ namespace Hal {
   }
 
   TF1* CorrFit1DCF::GetFunctionForDrawing() const {
-    TF1* draw_func = new TF1(Hal::Std::GetUniqueName("func_draw"),
+    TF1* draw_func = new TF1(Hal::Std::Core::GetUniqueName("func_draw"),
                              this,
                              &CorrFit1DCF::GetFunDrawable,
                              fRange.Get(0),

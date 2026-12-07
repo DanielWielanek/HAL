@@ -8,6 +8,8 @@
  */
 #include "Options.h"
 
+#include "StdString.h"
+
 #include <TObjString.h>
 #include <TRegexp.h>
 
@@ -19,13 +21,13 @@ namespace Hal {
     option.ToLower();
     while (option.Contains("++"))
       option = option.ReplaceAll("++", "+");
-    auto vector = Hal::Std::ExplodeString(option, '+', kFALSE);
+    auto vector = Hal::Std::String::ExplodeString(option, '+', kFALSE);
 
     for (auto word : vector) {
       if (word.Contains("{")) {
         ParseBrackets(word);
       } else if (word.Contains("=")) {
-        auto pair = Hal::Std::ExplodeString(word, '=', kTRUE);
+        auto pair = Hal::Std::String::ExplodeString(word, '=', kTRUE);
         if (pair.size() == 2) {
           Flag expr;
           expr.flag  = pair[0];
@@ -43,11 +45,11 @@ namespace Hal {
     bracket.ReplaceAll("{", "");
     if (bracket.Contains("=")) {  // expression like {A=0,0,0}
       LabeledArray res;
-      auto parsed = Hal::Std::ExplodeString(bracket, '=', false);
+      auto parsed = Hal::Std::String::ExplodeString(bracket, '=', false);
       if (parsed.size() < 1) return;
       res.name           = parsed[0];
       auto numberscommas = parsed[1];
-      auto numbers       = Hal::Std::ExplodeString(numberscommas, ',', false);
+      auto numbers       = Hal::Std::String::ExplodeString(numberscommas, ',', false);
       for (auto number : numbers) {
         res.values.push_back(number.Atof());
       }
@@ -111,7 +113,7 @@ namespace Hal {
     }
     for (auto i : arguments) {
       if (i.BeginsWith("-")) {
-        auto res = Hal::Std::ExplodeString(i, '=', kFALSE);
+        auto res = Hal::Std::String::ExplodeString(i, '=', kFALSE);
         if (res.size() == 2) {
           auto param = res[0];
           std::pair<TString, TString> pars;

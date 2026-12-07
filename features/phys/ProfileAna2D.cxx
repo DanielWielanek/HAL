@@ -33,7 +33,7 @@ namespace Hal {
     fParamsSigmaHigh.resize(poly);
     Int_t bins;
     Double_t low, high;
-    Hal::Std::GetAxisPar(*fHisto, bins, low, high);
+    Hal::Std::Hist::GetAxisPar(*fHisto, bins, low, high);
     fTotBinsX = bins;
     fTotMinX  = low;
     fTotMaxX  = high;
@@ -71,7 +71,7 @@ namespace Hal {
     fFittingProjPattern = "[0] * exp(-0.5 * pow((x - [1]) / [2], 2))";
     InitializeAnalysis();
 
-    if (Hal::Std::FindParam(fAnalyzeOption, UseFreeGaus())) {
+    if (Hal::Std::String::FindParam(fAnalyzeOption, UseFreeGaus())) {
       auto GrAv      = std::make_unique<TGraphErrors>();
       auto GrSiPlus  = std::make_unique<TGraphErrors>();
       auto GrSiMinus = std::make_unique<TGraphErrors>();
@@ -93,7 +93,7 @@ namespace Hal {
       }
 
       AutoEstimParams(GrAv, GrSiMinus, GrSiPlus);
-    } else if (Hal::Std::FindParam(fAnalyzeOption, UseRMSGaus())) {
+    } else if (Hal::Std::String::FindParam(fAnalyzeOption, UseRMSGaus())) {
       auto GrAv      = std::make_unique<TGraphErrors>();
       auto GrSiPlus  = std::make_unique<TGraphErrors>();
       auto GrSiMinus = std::make_unique<TGraphErrors>();
@@ -179,10 +179,10 @@ namespace Hal {
   void ProfileAna2D::Draw(Option_t* opt) {
     Int_t binsX;
     Double_t lowX, highX;
-    Hal::Std::GetAxisPar(*fHisto, binsX, lowX, highX, "x");
-    TF1* average = new TF1(Hal::Std::GetUniqueName("polyfit"), this, &ProfileAna2D::EvaluateMean, lowX, highX, 0);
-    TF1* sigmaLo = new TF1(Hal::Std::GetUniqueName("sigmafitLo"), this, &ProfileAna2D::EvalNSigmaMinus, lowX, highX, 1);
-    TF1* sigmaHi = new TF1(Hal::Std::GetUniqueName("sigmafitHi"), this, &ProfileAna2D::EvalNSigmaPlus, lowX, highX, 1);
+    Hal::Std::Hist::GetAxisPar(*fHisto, binsX, lowX, highX, "x");
+    TF1* average = new TF1(Hal::Std::Core::GetUniqueName("polyfit"), this, &ProfileAna2D::EvaluateMean, lowX, highX, 0);
+    TF1* sigmaLo = new TF1(Hal::Std::Core::GetUniqueName("sigmafitLo"), this, &ProfileAna2D::EvalNSigmaMinus, lowX, highX, 1);
+    TF1* sigmaHi = new TF1(Hal::Std::Core::GetUniqueName("sigmafitHi"), this, &ProfileAna2D::EvalNSigmaPlus, lowX, highX, 1);
 
     sigmaLo->SetLineStyle(7);
     sigmaHi->SetLineStyle(7);
@@ -190,12 +190,12 @@ namespace Hal {
     sigmaLo->FixParameter(0, 1);
 
     TString option = opt;
-    if (Hal::Std::FindParam(option, "colz", kTRUE)) { fHisto->Draw("colz"); }
+    if (Hal::Std::String::FindParam(option, "colz", kTRUE)) { fHisto->Draw("colz"); }
     Double_t sigma = 1;
-    if (Hal::Std::FindParam(option, "sig2", kTRUE)) sigma = 2;
-    if (Hal::Std::FindParam(option, "sig3", kTRUE)) sigma = 3;
+    if (Hal::Std::String::FindParam(option, "sig2", kTRUE)) sigma = 2;
+    if (Hal::Std::String::FindParam(option, "sig3", kTRUE)) sigma = 3;
     Bool_t subplots = false;
-    if (Hal::Std::FindParam(option, "raw", kTRUE)) subplots = true;
+    if (Hal::Std::String::FindParam(option, "raw", kTRUE)) subplots = true;
 
     sigmaLo->FixParameter(0, -sigma);
     sigmaHi->FixParameter(0, sigma);
@@ -205,9 +205,9 @@ namespace Hal {
 
 
     if (subplots) {
-      TF1* rmsLo = new TF1(Hal::Std::GetUniqueName("rmsLo"), this, &ProfileAna2D::EvalRawRMSMinus, lowX, highX, 0);
-      TF1* rmsHi = new TF1(Hal::Std::GetUniqueName("rmsHi"), this, &ProfileAna2D::EvalRawRMSPlus, lowX, highX, 0);
-      TF1* avmax = new TF1(Hal::Std::GetUniqueName("avmax"), this, &ProfileAna2D::EvalRawMean, lowX, highX, 0);
+      TF1* rmsLo = new TF1(Hal::Std::Core::GetUniqueName("rmsLo"), this, &ProfileAna2D::EvalRawRMSMinus, lowX, highX, 0);
+      TF1* rmsHi = new TF1(Hal::Std::Core::GetUniqueName("rmsHi"), this, &ProfileAna2D::EvalRawRMSPlus, lowX, highX, 0);
+      TF1* avmax = new TF1(Hal::Std::Core::GetUniqueName("avmax"), this, &ProfileAna2D::EvalRawMean, lowX, highX, 0);
       rmsLo->SetLineColor(fColor2);
       rmsHi->SetLineColor(fColor2);
       avmax->SetLineColor(fColor2);
@@ -283,8 +283,8 @@ namespace Hal {
   }
 
   void ProfileAna2D::DrawSlice(Double_t val, TString opt) {
-    TH1D* copy   = Hal::Std::GetProjection1D(fHisto, val, val, "y");
-    Double_t max = Hal::Std::GetMaximum({copy});
+    TH1D* copy   = Hal::Std::Hist::GetProjection1D(fHisto, val, val, "y");
+    Double_t max = Hal::Std::Hist::GetMaximum({copy});
     if (max == 0) max = 1;
     copy->Scale(1.0 / max);
     copy->GetYaxis()->SetTitle("Scaled entries");
@@ -300,7 +300,7 @@ namespace Hal {
     Double_t th1mean    = copy->GetMean();
     const Double_t yrms = 0.606531;
 
-    if (Hal::Std::FindParam(opt, "stat")) {
+    if (Hal::Std::String::FindParam(opt, "stat")) {
       TMarker* m = new TMarker(th1mean, yrms, 33);
       m->SetMarkerSize(2);
       m->SetMarkerColor(fColor2);
@@ -323,7 +323,7 @@ namespace Hal {
 
     Int_t bins;
     Double_t xmin, xmax;
-    Hal::Std::GetAxisPar(*copy, bins, xmin, xmax, "x");
+    Hal::Std::Hist::GetAxisPar(*copy, bins, xmin, xmax, "x");
 
     TF1* gauss = new TF1("gauss", fFittingProjPattern, xmin, xmax);
 
@@ -342,17 +342,17 @@ namespace Hal {
       l->Draw("same");
     };
 
-    if (Hal::Std::FindParam(opt, "av", kTRUE)) { drawLine(av); }
-    if (Hal::Std::FindParam(opt, "sig1", kTRUE)) {
+    if (Hal::Std::String::FindParam(opt, "av", kTRUE)) { drawLine(av); }
+    if (Hal::Std::String::FindParam(opt, "sig1", kTRUE)) {
       drawLine(av - sigmaLo, 7);
       drawLine(av + sigmaHi, 7);
     }
 
-    if (Hal::Std::FindParam(opt, "sig2", kTRUE)) {
+    if (Hal::Std::String::FindParam(opt, "sig2", kTRUE)) {
       drawLine(av - 2.0 * sigmaLo, 7);
       drawLine(av + 2.0 * sigmaHi, 7);
     }
-    if (Hal::Std::FindParam(opt, "sig3", kTRUE)) {
+    if (Hal::Std::String::FindParam(opt, "sig3", kTRUE)) {
       drawLine(av - 3.0 * sigmaLo, 7);
       drawLine(av + 3.0 * sigmaHi, 7);
     }
@@ -380,17 +380,17 @@ namespace Hal {
   void ProfileAna2D::InitializeAnalysis() {
     Int_t binsX, binsY;
     Double_t lowX, highX;
-    Hal::Std::GetAxisPar(*fHisto, binsX, lowX, highX, "x");
-    Hal::Std::GetAxisPar(*fHisto, binsY, fYMin, fYMax, "y");
+    Hal::Std::Hist::GetAxisPar(*fHisto, binsX, lowX, highX, "x");
+    Hal::Std::Hist::GetAxisPar(*fHisto, binsY, fYMin, fYMax, "y");
     if (fAverage) {
       delete fAverage;
       delete fSigmaLow;
       delete fSigmaHigh;
     }
-    fAverage = new TF1(Hal::Std::GetUniqueName("polyfit"), fFittingPattern, fTotMinX, fTotMaxX);
+    fAverage = new TF1(Hal::Std::Core::GetUniqueName("polyfit"), fFittingPattern, fTotMinX, fTotMaxX);
     if (fFreeSigma) fFittingSigmaPattern = fFittingPattern;
-    fSigmaHigh = new TF1(Hal::Std::GetUniqueName("polyfitsigma"), fFittingSigmaPattern, fTotMinX, fTotMaxX);
-    fSigmaLow  = new TF1(Hal::Std::GetUniqueName("polyfitsigma"), fFittingSigmaPattern, fTotMinX, fTotMaxX);
+    fSigmaHigh = new TF1(Hal::Std::Core::GetUniqueName("polyfitsigma"), fFittingSigmaPattern, fTotMinX, fTotMaxX);
+    fSigmaLow  = new TF1(Hal::Std::Core::GetUniqueName("polyfitsigma"), fFittingSigmaPattern, fTotMinX, fTotMaxX);
     fData.clear();
     Int_t startBin = 1;
     Int_t endBin   = binsX;
@@ -468,7 +468,7 @@ namespace Hal {
   std::vector<Double_t> ProfileAna2D::ReCalculateFree(const SliceData& data) const {
 
     auto val   = ReCalculateGauss(data);
-    TH1D* copy = Hal::Std::GetProjection1D(fHisto, fValues[data.fBin], fValues[data.fBin], "y");
+    TH1D* copy = Hal::Std::Hist::GetProjection1D(fHisto, fValues[data.fBin], fValues[data.fBin], "y");
     copy->Reset();
     for (int i = 0; i < (int) data.fX.size(); i++) {
       int bin = copy->GetXaxis()->FindBin(data.fX[i]);
@@ -477,9 +477,9 @@ namespace Hal {
     }
     Int_t bins;
     Double_t xmin, xmax;
-    Hal::Std::GetAxisPar(*copy, bins, xmin, xmax, "x");
+    Hal::Std::Hist::GetAxisPar(*copy, bins, xmin, xmax, "x");
     TF1* f         = new TF1("tempfit", fFittingProjPattern, xmin, xmax);
-    double maximum = Hal::Std::GetMaximum({copy});
+    double maximum = Hal::Std::Hist::GetMaximum({copy});
     double mean    = copy->GetMean();
     double rms     = copy->GetRMS();
     f->SetParameter(0, maximum);
@@ -622,7 +622,7 @@ namespace Hal {
         fSigmaLow->SetParameter(i, vecSiMinus[i]);
         fSigmaHigh->SetParameter(i, vecSiPlus[i]);
       }
-      if (!Hal::Std::FindParam(fAnalyzeOption, UseFixed())) {
+      if (!Hal::Std::String::FindParam(fAnalyzeOption, UseFixed())) {
         av->Fit(fAverage, "Q");
         sigPlus->Fit(fSigmaHigh, "Q");
         sigMinus->Fit(fSigmaLow, "Q");
@@ -634,7 +634,7 @@ namespace Hal {
       for (int i = 0; i < fNParam; i++) {
         fAverage->SetParameter(i, vecAv[i]);
       }
-      if (!Hal::Std::FindParam(fAnalyzeOption, UseFixed())) av->Fit(fAverage, "R");
+      if (!Hal::Std::String::FindParam(fAnalyzeOption, UseFixed())) av->Fit(fAverage, "R");
       for (int i = 0; i < fNParam; i++)
         fParamsAverage[i] = fAverage->GetParameter(i);
       auto estimHigh = InitEstimFunc(sigPlus, fSigmaHigh, fPointsSigma);
@@ -643,7 +643,7 @@ namespace Hal {
         fSigmaHigh->SetParameter(i, estimHigh[i]);
         fSigmaLow->SetParameter(i, estimLow[i]);
       }
-      if (!Hal::Std::FindParam(fAnalyzeOption, UseFixed())) {
+      if (!Hal::Std::String::FindParam(fAnalyzeOption, UseFixed())) {
         sigPlus->Fit(fSigmaHigh, "Q");
         sigMinus->Fit(fSigmaLow, "Q");
       }

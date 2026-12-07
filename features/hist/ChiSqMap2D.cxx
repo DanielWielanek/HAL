@@ -240,10 +240,10 @@ namespace Hal {
     Double_t x2 = X;
     Double_t x3 = X + dX;
     Double_t a, b, c;
-    Hal::Std::FitParabola(x1, x2, x3, y1, y2, y3, a, b, c);
+    Hal::Std::Math::FitParabola(x1, x2, x3, y1, y2, y3, a, b, c);
     Double_t X1, X2;
     if (thres <= 0) return res;
-    Hal::Std::SolveParabola(a, b, c - (y2 + thres), X1, X2);
+    Hal::Std::Math::SolveParabola(a, b, c - (y2 + thres), X1, X2);
     double low  = TMath::Min(X1, X2);
     double high = TMath::Max(X1, X2);
     res.first   = X - low;
@@ -273,10 +273,10 @@ namespace Hal {
     Double_t x2 = X;
     Double_t x3 = X + dX;
     Double_t a, b, c;
-    Hal::Std::FitParabola(x1, x2, x3, y1, y2, y3, a, b, c);
+    Hal::Std::Math::FitParabola(x1, x2, x3, y1, y2, y3, a, b, c);
     Double_t X1, X2;
     if (thres <= 0) return res;
-    Hal::Std::SolveParabola(a, b, c - (y2 + thres), X1, X2);
+    Hal::Std::Math::SolveParabola(a, b, c - (y2 + thres), X1, X2);
     double low  = TMath::Min(X1, X2);
     double high = TMath::Max(X1, X2);
     res.first   = X - low;
@@ -300,7 +300,7 @@ namespace Hal {
     Double_t x2 = X;
     Double_t x3 = X + dX;
     Double_t a, b, c;
-    Hal::Std::FitParabola(x1, x2, x3, y1, y2, y3, a, b, c);
+    Hal::Std::Math::FitParabola(x1, x2, x3, y1, y2, y3, a, b, c);
     return -b / (2.0 * a);
   }
 
@@ -320,7 +320,7 @@ namespace Hal {
     Double_t x2 = X;
     Double_t x3 = X + dX;
     Double_t a, b, c;
-    Hal::Std::FitParabola(x1, x2, x3, y1, y2, y3, a, b, c);
+    Hal::Std::Math::FitParabola(x1, x2, x3, y1, y2, y3, a, b, c);
     return -b / (2.0 * a);
   }
 

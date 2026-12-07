@@ -190,7 +190,7 @@ namespace Hal {
     for (int j = 0; j < fMultiplyJobs; j++) {
       fGenerator.push_back(fTempGenerator->MakeCopy());
       FemtoSourceModel* freez = fGenerator[j]->GetSourceModel();
-      std::vector<int> arPos  = Hal::Std::OneToMultiDimIndex(dims, fJobId * fMultiplyJobs + j);
+      std::vector<int> arPos  = Hal::Std::Math::OneToMultiDimIndex(dims, fJobId * fMultiplyJobs + j);
       for (int i = 0; i < parameters.GetNChildren(); i++) {
         // XMLNode* parameter = parameters->GetChild(i);
         Double_t val = setup.GetMin(i) + setup.GetStepSize(i) * ((Double_t) arPos[i]);

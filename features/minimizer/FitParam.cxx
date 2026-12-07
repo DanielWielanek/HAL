@@ -31,9 +31,10 @@ namespace Hal {
     fDParam = (fMapMax - fMapMin) / Double_t(fNPoint - 1);
     if (fNPoint == 1) fDParam = 0;
     if (fDParam) fOverDParam = 1.0 / fDParam;
-    fMin   = Hal::Std::Discretize(fNPoint - 1, fMapMin, fMapMax, fMin, '-');  // npoint -1 because we have n-1 areas than points
-    fMax   = Hal::Std::Discretize(fNPoint - 1, fMapMin, fMapMax, fMax, '+');
-    fStart = Hal::Std::Discretize(fNPoint - 1, fMapMin, fMapMax, fStart, '=');
+    fMin =
+      Hal::Std::Math::Discretize(fNPoint - 1, fMapMin, fMapMax, fMin, '-');  // npoint -1 because we have n-1 areas than points
+    fMax   = Hal::Std::Math::Discretize(fNPoint - 1, fMapMin, fMapMax, fMax, '+');
+    fStart = Hal::Std::Math::Discretize(fNPoint - 1, fMapMin, fMapMax, fStart, '=');
   }
 
   FitParam::~FitParam() {}

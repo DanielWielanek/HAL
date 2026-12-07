@@ -174,7 +174,7 @@ namespace Hal {
     if (fDiscrete) {
       Int_t par_sec = 0;
       Double_t val =
-        Hal::Std::Discretize(parConf.GetNPoints(), parConf.GetMapMin(), parConf.GetMapMax(), parConf.GetFittedValue(), '=');
+        Hal::Std::Math::Discretize(parConf.GetNPoints(), parConf.GetMapMin(), parConf.GetMapMax(), parConf.GetFittedValue(), '=');
 
       Int_t entry = 0;
       for (Double_t a = parConf.GetMapMin(); a <= parConf.GetMapMax(); a += parConf.GetStepSize()) {

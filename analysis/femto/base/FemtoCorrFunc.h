@@ -109,6 +109,12 @@ namespace Hal {
      * @return
      */
     DividedHisto1D* GetCF(Int_t i) const { return (DividedHisto1D*) fArray->At(i); };
+    /**
+     * create a new CF and sum up all bins here
+     * @param i
+     * @return
+     */
+    DividedHisto1D* GetCFSum(Int_t i) const;
     virtual ~FemtoCorrFunc();
     ClassDef(FemtoCorrFunc, 1)
   };

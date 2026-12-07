@@ -15,7 +15,7 @@
 
 namespace Hal {
   V0CandBasicCut::V0CandBasicCut() : TwoTrackCut(6) {
-    SetUnitName("DCA1to2 [cm[", DCA1to2());
+    SetUnitName("DCA1to2 [cm]", DCA1to2());
     SetUnitName("DCAtoPV [cm]", DCAToPV());
     SetUnitName("DecLenght [cm]", DecLength());
     SetUnitName("#alpha [AU]", AlphaArm());

@@ -293,7 +293,7 @@ namespace Hal::Std::Core {
 
   TString GetFullPath(TString path) {
     const std::string localPathStr   = path.Data();
-    std::filesystem::path localPath  = localPathStr;
+    std::filesystem::path localPath  = localPathStr;  // @suppress("Invalid arguments")
     std::filesystem::path fullPathFs = std::filesystem::absolute(localPath);
     std::string fullPathStr          = fullPathFs.string();
     return fullPathStr;

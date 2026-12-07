@@ -28,8 +28,8 @@
 namespace Hal {
   std::function<void(TH1*, Hal::FemtoPair*)>* FemtoDebug2DCF::fMagicFunction = {nullptr};
   FemtoDebug2DCF::FemtoDebug2DCF() : DividedHisto2D("xy", 2) {
-    SetAxisNames(GetNum());
-    SetAxisNames(GetDen());
+    FemtoDebug2DCF::SetAxisNames(GetNum());
+    FemtoDebug2DCF::SetAxisNames(GetDen());
   }
 
   void FemtoDebug2DCF::Browse(TBrowser* b) {
@@ -76,8 +76,8 @@ namespace Hal {
 
   FemtoDebug2DCF::FemtoDebug2DCF(TString name, Int_t phibins, Int_t eta_bins) :
     DividedHisto2D(name, phibins + 1, -0.5, double(phibins) + 0.5, eta_bins + 1, -0.5, double(eta_bins) - 1, 'D') {
-    SetAxisNames(GetNum());
-    SetAxisNames(GetDen());
+    FemtoDebug2DCF::SetAxisNames(GetNum());
+    FemtoDebug2DCF::SetAxisNames(GetDen());
   }
 
   FemtoDebug2DCF::~FemtoDebug2DCF() {}

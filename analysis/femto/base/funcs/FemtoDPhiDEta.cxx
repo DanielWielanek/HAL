@@ -25,8 +25,8 @@ namespace Hal {
   FemtoDPhiDEta::FemtoDPhiDEta() : DividedHisto2D("#phi#eta", 2) {
     AddLabel(Femto::KinematicsToLabel(Femto::EKinematics::kPHIETA));
     SetAxisName(Femto::KinematicsToAxisLabel(Femto::EKinematics::kPHIETA, 3, 2));
-    SetAxisNames(GetNum());
-    SetAxisNames(GetDen());
+    FemtoDPhiDEta::SetAxisNames(GetNum());
+    FemtoDPhiDEta::SetAxisNames(GetDen());
   }
 
   void FemtoDPhiDEta::Browse(TBrowser* b) {
@@ -82,8 +82,8 @@ namespace Hal {
     DividedHisto2D(name, phibins, -TMath::Pi() * 0.5, TMath::Pi() * 1.5, eta_bins, min, max, 'D') {
     AddLabel(Femto::KinematicsToLabel(Femto::EKinematics::kPHIETA));
     SetAxisName(Femto::KinematicsToAxisLabel(Femto::EKinematics::kPHIETA, 3, 2));
-    SetAxisNames(GetNum());
-    SetAxisNames(GetDen());
+    FemtoDPhiDEta::SetAxisNames(GetNum());
+    FemtoDPhiDEta::SetAxisNames(GetDen());
   }
 
   FemtoDPhiDEta::~FemtoDPhiDEta() {}

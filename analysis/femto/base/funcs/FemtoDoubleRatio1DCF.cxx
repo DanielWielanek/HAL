@@ -17,7 +17,7 @@
 #include <TBrowser.h>
 #include <TCanvas.h>
 #include <TCollection.h>
-#include <TH1.h>
+#include <TH1D.h>
 #include <TList.h>
 #include <TMathBase.h>
 #include <TNamed.h>

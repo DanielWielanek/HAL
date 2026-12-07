@@ -2,6 +2,7 @@
 #define HALSTD_H_
 
 #include "StdHist.h"
+#include "StdHistExt.h"
 #include "StdMath.h"
 #include "StdString.h"
 #include "StdTypes.h"
@@ -13,7 +14,7 @@ class TVirtualPad;
 
 #define Draw_2D_option "colz"
 #define Draw_3D_option "box2"
-#define HAL_PHYSICALANALYSYS_VER "sep2026"
+#define HAL_PHYSICALANALYSYS_VER "dec2026"
 
 
 class TClonesArray;

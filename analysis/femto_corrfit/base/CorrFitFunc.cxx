@@ -223,8 +223,8 @@ namespace Hal {
     // TF1 *func = GetFittingFunction("TF");
     auto testParam = [&](Int_t par, Int_t& step, Double_t& min, Double_t& max) {
       auto& parval = fParameters[par];
-      min          = Std::Discretize(parval.GetNPoints() - 1, parval.GetMapMin(), parval.GetMapMax(), min, '-');
-      max          = Std::Discretize(parval.GetNPoints() - 1, parval.GetMapMin(), parval.GetMapMax(), max, '+');
+      min          = Std::Math::Discretize(parval.GetNPoints() - 1, parval.GetMapMin(), parval.GetMapMax(), min, '-');
+      max          = Std::Math::Discretize(parval.GetNPoints() - 1, parval.GetMapMin(), parval.GetMapMax(), max, '+');
       if (min < parval.GetMapMin()) min = parval.GetMapMin();
       if (max > parval.GetMapMax()) max = parval.GetMapMax();
       double step_size = parval.GetStepSize();

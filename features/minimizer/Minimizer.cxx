@@ -302,9 +302,9 @@ namespace Hal {
     if (x1 < fParameters[par].GetMapMin()) { y1 = y3; }
     fTempParams[par] = fParamsMin[par];
     Double_t a, b, c;
-    Hal::Std::FitParabola(x1, x2, x3, y1, y2, y3, a, b, c);
+    Hal::Std::Math::FitParabola(x1, x2, x3, y1, y2, y3, a, b, c);
     Double_t X1, X2;
-    Hal::Std::SolveParabola(a, b, c - 0.9 * fGlobMin / fNDF, X1, X2);
+    Hal::Std::Math::SolveParabola(a, b, c - 0.9 * fGlobMin / fNDF, X1, X2);
     Double_t min_Fit = -b / (2.0 * a);
 
 

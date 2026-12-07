@@ -17,7 +17,7 @@
 #include <TBrowser.h>
 #include <TCanvas.h>
 #include <TCollection.h>
-#include <TH1.h>
+#include <TH1D.h>
 #include <TList.h>
 #include <TMathBase.h>
 #include <TNamed.h>
@@ -65,7 +65,7 @@ namespace Hal {
     TVirtualPad* c2 = gPad;
     TString option  = opt;
     TString same    = "";
-    if (Hal::Std::FindParam(option, "same")) { same = "SAME"; }
+    if (Hal::Std::String::FindParam(option, "same")) { same = "SAME"; }
     if (option == "num") {
       if (c1->GetListOfPrimitives()->GetEntries() < 3) c2->Divide(3, 1);
       c2->cd(1);

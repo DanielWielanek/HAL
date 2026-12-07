@@ -15,13 +15,9 @@ namespace Hal {
    * contains information about line style
    */
   class LineStyle : public Style {
-
-
   public:
-    static const unsigned short int kColor;
-    static const unsigned short int kWidth;
-    static const unsigned short int kStyle;
-    LineStyle() {};
+    enum class EBitFlag : Int_t { kColor, kWidth, kStyle };
+    LineStyle(TString style = "");
 
     void SetColor(Int_t val);
 
@@ -35,9 +31,9 @@ namespace Hal {
 
     Int_t GetStyle() const;
 
-    void ExportToXML(XMLNode* node) const;
+    void ExportToXML(XMLNode& node) const;
 
-    void ImportFromXML(XMLNode* node);
+    void ImportFromXML(const XMLNode& node);
 
 
     template<class T>
@@ -45,6 +41,8 @@ namespace Hal {
 
     template<class T>
     void Import(const T& obj);
+    void ApplyDirect(TAttLine& line) const;
+    virtual void SetGlobal(TString opt = "") const;
     virtual ~LineStyle() {};
     ClassDef(LineStyle, 1);
   };
@@ -53,9 +51,9 @@ namespace Hal {
 
 template<class T>
 inline void Hal::LineStyle::Apply(T& obj) const {
-  if (Find(kWidth)) obj.SetLineWidth(GetI(kWidth));
-  if (Find(kColor)) obj.SetLineColor(GetI(kColor));
-  if (Find(kStyle)) obj.SetLineStyle(GetI(kStyle));
+  if (Find(EBitFlag::kWidth)) obj.SetLineWidth(GetI(EBitFlag::kWidth));
+  if (Find(EBitFlag::kColor)) obj.SetLineColor(GetI(EBitFlag::kColor));
+  if (Find(EBitFlag::kStyle)) obj.SetLineStyle(GetI(EBitFlag::kStyle));
 }
 template<class T>
 inline void Hal::LineStyle::Import(const T& obj) {

@@ -295,7 +295,7 @@ namespace Hal {
       return "unknown";
     }
     gROOT->SetBatch(batch);
-    std::vector<TString> arr = Hal::Std::ExplodeString(path, '/');
+    std::vector<TString> arr = Hal::Std::String::ExplodeString(path, '/');
     TString inject           = Form("%s/%s/", arr[arr.size() - 2].Data(), arr[arr.size() - 1].Data());
     url                      = AddToUrl(inject, url);
     return url;
@@ -404,7 +404,7 @@ namespace Hal {
     halTable.AddContent(legend1);
 
     // path = fDir;
-    std::vector<TString> out = Hal::Std::ExplodeString(path, '/');
+    std::vector<TString> out = Hal::Std::String::ExplodeString(path, '/');
     TString inject           = "";
     if (depth == 2) { inject = out[out.size() - 1]; }
     if (depth == 3) { inject = Form("%s/%s", out[out.size() - 2].Data(), out[out.size() - 1].Data()); }
@@ -421,7 +421,7 @@ namespace Hal {
         row.SetClass(styleCell);
         if (oryginal_class == "Hal::Metadata") { row.SetClass(styleExtra); }
         if (oryginal_class == "Hal::CutContainer") { row.SetClass(styleExtra); }
-        HtmlCell first_cell(Hal::Std::RoundToString(i));
+        HtmlCell first_cell(Hal::Std::String::RoundToString(i));
         first_cell.SetColSpan(2);
         row.AddContent(first_cell);
         row.AddSimpleCells({nameClass, oryginal_class, AddToUrl(inject, HtmlCore::HTMLExtract(object, i, path))});
@@ -433,7 +433,7 @@ namespace Hal {
       } else if (nameClass != "TList" || fListDeep != 0) {
         HtmlRow row;
         row.SetClass(styleCell);
-        HtmlCell first_cell(Hal::Std::RoundToString(i));
+        HtmlCell first_cell(Hal::Std::String::RoundToString(i));
         first_cell.SetColSpan(2);
         row.AddContent(first_cell);
         row.AddSimpleCells(
@@ -589,8 +589,8 @@ namespace Hal {
     rowFast.SetClass(Hal::HtmlTableRowClass::SummaryStyle());
     rowFast.AddContent(HtmlCell("-"));
     rowFast.AddContent(HtmlCell(Form("TOTAL %s", names.Data())));
-    rowFast.AddContent(HtmlCell(Hal::Std::RoundToString(passed, -3, "prefix")));
-    rowFast.AddContent(HtmlCell(Hal::Std::RoundToString(failed, -3, "prefix")));
+    rowFast.AddContent(HtmlCell(Hal::Std::String::RoundToString(passed, -3, "prefix")));
+    rowFast.AddContent(HtmlCell(Hal::Std::String::RoundToString(failed, -3, "prefix")));
     for (int i = 0; i < 3; i++)
       rowFast.AddContent(HtmlCell("-"));
     rowFast.AddContent(HtmlCell("Fast"));
@@ -604,8 +604,8 @@ namespace Hal {
     rowSlow.SetClass(Hal::HtmlTableRowClass::SummaryStyle());
     rowSlow.AddContent(HtmlCell("-"));
     rowSlow.AddContent(HtmlCell(Form("TOTAL %s", names.Data())));
-    rowSlow.AddContent(HtmlCell(Hal::Std::RoundToString(passed, -3, "prefix")));
-    rowSlow.AddContent(HtmlCell(Hal::Std::RoundToString(failed, -3, "prefix")));
+    rowSlow.AddContent(HtmlCell(Hal::Std::String::RoundToString(passed, -3, "prefix")));
+    rowSlow.AddContent(HtmlCell(Hal::Std::String::RoundToString(failed, -3, "prefix")));
     for (int i = 0; i < 3; i++)
       rowSlow.AddContent(HtmlCell("-"));
     rowSlow.AddContent(HtmlCell("Slow"));
@@ -613,7 +613,7 @@ namespace Hal {
   }
 
   void Package2HTML::CreateCutLink(HtmlObject& table, Hal::ECutUpdate cut_update, Package* cut, Int_t no, Bool_t fast) {
-    TString numer      = Hal::Std::RoundToString(no);
+    TString numer      = Hal::Std::String::RoundToString(no);
     TString name       = cut->GetName();
     TClass* class_temp = TClass::GetClass(name);
     Bool_t complex     = kFALSE;
@@ -651,8 +651,8 @@ namespace Hal {
 
     if (fSoftVer < 201705) { complex = kFALSE; }
     Int_t collection_no  = ((ParameterInt*) cut->GetObjectByName("CollectionID"))->GetValue();
-    TString passed       = Hal::Std::RoundToString((Float_t) (GetULong(cut, "Passed")), -3, "prefix");
-    TString failed       = Hal::Std::RoundToString((Float_t) (GetULong(cut, "Failed")), -3, "prefix");
+    TString passed       = Hal::Std::String::RoundToString((Float_t) (GetULong(cut, "Passed")), -3, "prefix");
+    TString failed       = Hal::Std::String::RoundToString((Float_t) (GetULong(cut, "Failed")), -3, "prefix");
     const Int_t cut_size = (((ParameterInt*) cut->GetObjectByName("CutSize")))->GetValue();
     TString type         = "Slow";
     TString address      = HtmlCore::GetUrl(GetLinkToCut(cut_update, collection_no, no, fast), name);
@@ -669,10 +669,10 @@ namespace Hal {
       return;
     }
     if (complex) {
-      TString passed_re = Hal::Std::RoundToString(GetULong(cut, "Passed_{re}"), -3, "prefix");
-      TString failed_re = Hal::Std::RoundToString(GetULong(cut, "Failed_{re}"), -3, "prefix");
-      TString passed_im = Hal::Std::RoundToString(GetULong(cut, "Passed_{im}"), -3, "prefix");
-      TString failed_im = Hal::Std::RoundToString(GetULong(cut, "Failed_{im}"), -3, "prefix");
+      TString passed_re = Hal::Std::String::RoundToString(GetULong(cut, "Passed_{re}"), -3, "prefix");
+      TString failed_re = Hal::Std::String::RoundToString(GetULong(cut, "Failed_{re}"), -3, "prefix");
+      TString passed_im = Hal::Std::String::RoundToString(GetULong(cut, "Passed_{im}"), -3, "prefix");
+      TString failed_im = Hal::Std::String::RoundToString(GetULong(cut, "Failed_{im}"), -3, "prefix");
       passed            = Form("%s <br/>(%s %s)", passed.Data(), passed_re.Data(), passed_im.Data());
       failed            = Form("%s <br/>(%s %s)", failed.Data(), failed_re.Data(), failed_im.Data());
     }
@@ -689,8 +689,8 @@ namespace Hal {
     row.AddContent(cell4);
 
     // i ==1
-    TString minima = Hal::Std::RoundToString(GetDouble(cut, Form("MinCut_%i", 0)), 3);
-    TString maxima = Hal::Std::RoundToString(GetDouble(cut, Form("MaxCut_%i", 0)), 3);
+    TString minima = Hal::Std::String::RoundToString(GetDouble(cut, Form("MinCut_%i", 0)), 3);
+    TString maxima = Hal::Std::String::RoundToString(GetDouble(cut, Form("MaxCut_%i", 0)), 3);
     TString units  = ((ParameterString*) cut->GetObjectByName(Form("UnitName_%i", 0)))->GetValue();
     row.AddSimpleCells({minima, maxima, units});
     HtmlCell type_cell(type);
@@ -703,8 +703,8 @@ namespace Hal {
       min    = Form("MinCut_%i", i);
       max    = Form("MaxCut_%i", i);
       unit   = Form("UnitName_%i", i);
-      minima = Hal::Std::RoundToString(GetDouble(cut, min), 3);
-      maxima = Hal::Std::RoundToString(GetDouble(cut, max), 3);
+      minima = Hal::Std::String::RoundToString(GetDouble(cut, min), 3);
+      maxima = Hal::Std::String::RoundToString(GetDouble(cut, max), 3);
       units  = GetString(cut, unit);
       HtmlRow singleCut;
       singleCut.SetClass(Hal::HtmlTableRowClass::DefStyle());
@@ -719,7 +719,7 @@ namespace Hal {
                                           Int_t no,
                                           Int_t counter,
                                           TString path) {
-    TString numer       = Hal::Std::RoundToString(no);
+    TString numer       = Hal::Std::String::RoundToString(no);
     Int_t collection_no = ((ParameterInt*) monitor->GetObjectByName("CollectionID"))->GetValue();
     TString exupdate    = "no";
     Int_t ex            = ((ParameterInt*) monitor->GetObjectByName("ExclusiveUpdate"))->GetValue();
@@ -748,9 +748,9 @@ namespace Hal {
       TString cutname = GetString(monitor, Form("Cut%sName", opt.Data()));
       if (cutname.Contains(")")) cutname = cutname.ReplaceAll("(", "</br>(");
       TString axisopt =
-        Hal::Std::RoundToString(((ParameterInt*) monitor->GetObjectByName(Form("Cut%sAxis", opt.Data())))->GetValue());
-      TString cutmin = Hal::Std::RoundToString(GetDouble(monitor, Form("Cut%sMin", opt.Data())), 3);
-      TString cutmax = Hal::Std::RoundToString(GetDouble(monitor, Form("Cut%sMax", opt.Data())), 3);
+        Hal::Std::String::RoundToString(((ParameterInt*) monitor->GetObjectByName(Form("Cut%sAxis", opt.Data())))->GetValue());
+      TString cutmin = Hal::Std::String::RoundToString(GetDouble(monitor, Form("Cut%sMin", opt.Data())), 3);
+      TString cutmax = Hal::Std::String::RoundToString(GetDouble(monitor, Form("Cut%sMax", opt.Data())), 3);
       cutInfo[2].SetStringContent(cutname);
       cutInfo[3].SetStringContent(unit);
       cutInfo[4].SetStringContent(axisopt);
@@ -1225,7 +1225,7 @@ namespace Hal {
     TString temp_dir = Form("%s/global_data", fDir.Data());
     // gSystem->MakeDirectory(temp_dir);
     Package* pack = (Package*) fFile->Get("HalInfo/RunInfo");
-    fSoftVer      = Hal::Std::VersionId(GetString(pack, "Software ver"));
+    fSoftVer      = Hal::Std::Core::VersionId(GetString(pack, "Software ver"));
     CreatePackageList(runCell, pack, eTableStyle::kMetaData, temp_dir, 2, "drawmerged");
     fHTML->AddStringContent(runCell.GetContent());
     return kTRUE;

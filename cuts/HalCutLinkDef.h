@@ -105,6 +105,7 @@
 #pragma link C++ class Hal::TrackV0DaughterDistCut + ;
 #pragma link C++ class Hal::TrackV0MinvCut + ;
 #pragma link C++ class Hal::TrackV0DecLenCut + ;
+#pragma link C++ class Hal::TrackAncestorPdgBinCut + ;
 
 #pragma link C++ class Hal::TrackYAssumedCut + ;
 #pragma link C++ class Hal::TrackBetaCut + ;
@@ -125,14 +126,19 @@
 #pragma link C++ class Hal::TrackBoostedDeltaPCut + ;
 #pragma link C++ class Hal::TrackBoostedKinematcisCut + ;
 #pragma link C++ class Hal::TrackKinematicsCutAndMonitor + ;
+#pragma link C++ class Hal::TrackPtYCut + ;
+#pragma link C++ class Hal::TrackPtYAssumedCut + ;
+#pragma link C++ class Hal::TrackPtEtaCut + ;
 
-#pragma link C++ class Hal::TrackBasicMCCut + ;
+#pragma link C++ class Hal::TrackBasicMcCut + ;
 #pragma link C++ class Hal::TrackTFreezCut + ;
 #pragma link C++ class Hal::TrackFreezeoutCut + ;
 #pragma link C++ class Hal::TrackPdgCut + ;
 #pragma link C++ class Hal::TrackPdgAbsCut + ;
 #pragma link C++ class Hal::TrackStartPositionCut + ;
-#pragma link C++ class Hal::TrackMCCut + ;
+#pragma link C++ class Hal::TrackMcCut + ;
+#pragma link C++ class Hal::TrackMcParentCut + ;
+#pragma link C++ class Hal::TrackMcParentPdgCut + ;
 #pragma link C++ class Hal::TrackPdgBinCut + ;
 #pragma link C++ class Hal::TrackTpcHitCut + ;
 #pragma link C++ class Hal::TrackTpcToFCut + ;
@@ -160,13 +166,16 @@
 #pragma link C++ class Hal::TrackImaginaryCut + ;
 #pragma link C++ class Hal::TrackStatusCut + ;
 #pragma link C++ class Hal::TrackOnlyPrimariesCut + ;
+#pragma link C++ class Hal::TrackEmbeddedFlagCut + ;
+#pragma link C++ class Hal::TrackBackgroundFlagCut + ;
 
 #pragma link C++ class Hal::TrackPrimaryFlagCut + ;
 #pragma link C++ class Hal::TrackV0FlagCut + ;
 #pragma link C++ class Hal::TrackGoodSecondaryFlagCut + ;
 #pragma link C++ class Hal::TrackGlobalFlagCut + ;
 
-#pragma link C++ class Hal::TofPropertyMonitor + ;
+#pragma link C++ class Hal::TofM2Monitor + ;
+#pragma link C++ class Hal::TofBetaMonitor + ;
 #pragma link C++ class Hal::DCAPropertyMonitor + ;
 
 
@@ -181,6 +190,7 @@
 #pragma link C++ class Hal::TwoTrackRapidityCut + ;
 #pragma link C++ class Hal::TwoTrackLCMSCut + ;
 
+#pragma link C++ class Hal::TwoTrackMcCut + ;
 #pragma link C++ class Hal::TwoTrackDphistarDetaCut + ;
 #pragma link C++ class Hal::TwoTrackDphiDetaCut + ;
 #pragma link C++ class Hal::TwoTrackRadialDistanceCut + ;
@@ -192,6 +202,7 @@
 #pragma link C++ class Hal::PairDeltaQinvCut + ;
 #pragma link C++ class Hal::PdgBinPairCut + ;
 #pragma link C++ class Hal::SameMotherMcCut + ;
+#pragma link C++ class Hal::TwoTrackAncestorPdgBinCut + ;
 // Virtual cut
 #pragma link C++ class Hal::EventVirtualCut + ;
 #pragma link C++ class Hal::TrackVirtualCut + ;
@@ -203,6 +214,10 @@
 
 #pragma link C++ class Hal::MonitorYPt + ;
 #pragma link C++ class Hal::MonitorEtaPt + ;
+#pragma link C++ class Hal::MonitorYPtReco + ;
+#pragma link C++ class Hal::MonitorEtaPtReco + ;
+#pragma link C++ class Hal::MonitorYPtMc + ;
+#pragma link C++ class Hal::MonitorEtaPtMc + ;
 #pragma link C++ class Hal::MonitorTofM2 + ;
 #pragma link C++ class Hal::MonitorTofBeta + ;
 #pragma link C++ class Hal::MonitorResoP + ;

@@ -35,9 +35,7 @@ namespace Hal {
     void ApplyInternal(T& object) const;
 
   public:
-    static const unsigned short int kTitle;
-    static const unsigned short int kMin;
-    static const unsigned short int kMax;
+    enum class EBitFlag : Int_t { kTitle, kMin, kMax };
     /**
      * return predefined style for 1d histogram
      * @param style options:
@@ -46,7 +44,8 @@ namespace Hal {
      * color - set line color/marker color to red
      * circle - set marker to full circle
      * center center axes
-     * apollo - use tt fods
+     * apollo - use tt fonts
+     * black - reversed color
      * @return
      */
     HistoStyle(TString style = "");
@@ -58,7 +57,7 @@ namespace Hal {
      * color - set line color/marker color to red
      * circle - set marker to full circle
      * center center axes
-     * apollo - use tt fods
+     * apollo - use tt fonts
      * @return
      */
     [[deprecated]] static HistoStyle GetStyle(TString style);
@@ -143,15 +142,83 @@ namespace Hal {
      * @param safe - check if color is not to bright (currenty not used)
      */
     void SetAntiColor(Bool_t safe = kFALSE);
+    /**
+     * set title of histogram
+     * @param title
+     */
     void SetTitle(TString title);
+    /**
+     * set marker size
+     * @param size
+     */
+    void SetMarkerSize(Int_t size) { fMarker.SetSize(size); }
+    /**
+     * set marker color
+     * @param style
+     */
+    void SetMarkerStyle(Int_t style) { fMarker.SetStyle(style); };
+    /**
+     * set marker color
+     * @param color
+     */
+    void SetMarkerColor(Int_t color) { fMarker.SetColor(color); };
+    /**
+     * copy axis configuration from "from" to "to"
+     * @param from
+     * @param to
+     */
+    void CopyAxisProperties(Char_t from, Char_t to);
+    /**
+     *
+     * @param x  x,y or z
+     * @return axis style
+     */
     AxisStyle& GetAxisStyle(Char_t x);
+    /**
+     * return fill style
+     * @return
+     */
     FillStyle& GetFillStyle() { return fFill; };
+    /**
+     * return line style
+     * @return
+     */
     LineStyle& GetLineStyle() { return fLine; }
+    /**
+     *
+     * @return marker style
+     */
     MarkerStyle& GetMarkerStyle() { return fMarker; }
+    /**
+     *
+     * @param x  x,y or z
+     * @return axis style
+     */
+    AxisStyle GetAxisStyle(Char_t x) const;
+    /**
+     * return fill style
+     * @return
+     */
+    FillStyle GetFillStyle() const { return fFill; };
+    /**
+     * return line style
+     * @return
+     */
+    LineStyle GetLineStyle() const { return fLine; }
+    /**
+     *
+     * @return marker style
+     */
+    MarkerStyle GetMarkerStyle() const { return fMarker; }
+    /**
+     *
+     * @return title
+     */
     TString GetTitle() const { return fTitle; };
-    void ExportToXML(XMLNode* node) const;
-    void ImportFromXML(XMLNode* node);
+    void ExportToXML(XMLNode& node) const;
+    void ImportFromXML(const XMLNode& node);
     void Import(const TObject& obj);
+    virtual void SetGlobal(TString opt = "") const;
     virtual ~HistoStyle() {};
     ClassDef(HistoStyle, 1);
   };

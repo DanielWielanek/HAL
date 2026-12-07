@@ -41,8 +41,8 @@ namespace Hal {
     Track* track       = event->GetNewTrack();
     TString fieldName  = track->GetFieldName(fFieldId);
     if (fieldName == "[]") return kFALSE;
-    SetFieldName(Hal::Std::RemoveUnits(fieldName));
-    SetFieldUnit(Hal::Std::GetUnits(fieldName));
+    SetFieldName(Hal::Std::String::RemoveUnits(fieldName));
+    SetFieldUnit(Hal::Std::String::GetUnits(fieldName));
     delete track;
     return kTRUE;
   }

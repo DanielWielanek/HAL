@@ -25,8 +25,8 @@ namespace Hal {
   FemtoDPhiDEta::FemtoDPhiDEta() : DividedHisto2D("#phi#eta", 2) {
     AddLabel(Femto::KinematicsToLabel(Femto::EKinematics::kPHIETA));
     SetAxisName(Femto::KinematicsToAxisLabel(Femto::EKinematics::kPHIETA, 3, 2));
-    SetAxisNames(GetNum());
-    SetAxisNames(GetDen());
+    FemtoDPhiDEta::SetAxisNames(GetNum());
+    FemtoDPhiDEta::SetAxisNames(GetDen());
   }
 
   void FemtoDPhiDEta::Browse(TBrowser* b) {
@@ -82,24 +82,24 @@ namespace Hal {
     DividedHisto2D(name, phibins, -TMath::Pi() * 0.5, TMath::Pi() * 1.5, eta_bins, min, max, 'D') {
     AddLabel(Femto::KinematicsToLabel(Femto::EKinematics::kPHIETA));
     SetAxisName(Femto::KinematicsToAxisLabel(Femto::EKinematics::kPHIETA, 3, 2));
-    SetAxisNames(GetNum());
-    SetAxisNames(GetDen());
+    FemtoDPhiDEta::SetAxisNames(GetNum());
+    FemtoDPhiDEta::SetAxisNames(GetDen());
   }
 
   FemtoDPhiDEta::~FemtoDPhiDEta() {}
 
   void FemtoDPhiDEta::Draw(Option_t* opt) {
     TString option = opt;
-    if (Hal::Std::FindParam(option, "num", kTRUE)) {
+    if (Hal::Std::String::FindParam(option, "num", kTRUE)) {
       GetNum()->Draw("SURF1");
-    } else if (Hal::Std::FindParam(option, "den", kTRUE)) {
+    } else if (Hal::Std::String::FindParam(option, "den", kTRUE)) {
       GetDen()->Draw("SURF1");
-    } else if (Hal::Std::FindParam(option, "all", kTRUE)) {
+    } else if (Hal::Std::String::FindParam(option, "all", kTRUE)) {
       TVirtualPad* c1 = gPad;
       c1->Divide(2, 2);
       c1->cd(1);
       Bool_t rebin = kTRUE;
-      if (Hal::Std::FindParam(option, "hd", kTRUE)) { rebin = kFALSE; }
+      if (Hal::Std::String::FindParam(option, "hd", kTRUE)) { rebin = kFALSE; }
       TH2* h       = (TH2*) GetHist(kTRUE);
       Int_t rebinX = 1;
       Int_t rebinY = 1;

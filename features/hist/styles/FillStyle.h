@@ -18,9 +18,8 @@ namespace Hal {
    */
   class FillStyle : public Style {
   public:
-    static const unsigned short int kColor;
-    static const unsigned short int kStyle;
-    FillStyle() {};
+    enum class EBitFlag : Int_t { kColor, kStyle };
+    FillStyle(TString style = "");
 
     void SetColor(Int_t val);
 
@@ -30,9 +29,11 @@ namespace Hal {
 
     Int_t GetStyle() const;
 
-    void ExportToXML(XMLNode* node) const;
+    void ExportToXML(XMLNode& node) const;
 
-    void ImportFromXML(XMLNode* node);
+    void ImportFromXML(const XMLNode& node);
+
+    void ApplyDirect(TAttFill& fill) const;
 
     template<class T>
     void Apply(T& x) const;
@@ -40,6 +41,7 @@ namespace Hal {
     template<class T>
     void Import(const T& x);
 
+    virtual void SetGlobal(TString opt = "") const;
     virtual ~FillStyle() {};
     ClassDef(FillStyle, 1);
   };
@@ -48,8 +50,8 @@ namespace Hal {
 
 template<class T>
 inline void Hal::FillStyle::Apply(T& x) const {
-  if (Find(kColor)) x.SetFillColor(GetI(kColor));
-  if (Find(kStyle)) x.SetFillStyle(GetI(kStyle));
+  if (Find(EBitFlag::kColor)) x.SetFillColor(GetI(EBitFlag::kColor));
+  if (Find(EBitFlag::kStyle)) x.SetFillStyle(GetI(EBitFlag::kStyle));
 }
 
 template<class T>

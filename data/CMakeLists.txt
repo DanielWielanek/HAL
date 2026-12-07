@@ -2,22 +2,9 @@ Set(INCLUDE_DIRECTORIES
 ${HAL_FEATURES}
 ${HAL_DATA}
 )
-
-Set(SYSTEM_INCLUDE_DIRECTORIES
- ${ROOT_INCLUDE_DIR} 
- ${BASE_INCLUDE_DIRECTORIES}
-)
-
-Set(LINK_DIRECTORIES
-  ${ROOT_LIBRARY_DIR}
-  ${GSL_LIBRARY_DIRS} 
-)
-
-Include_Directories(${INCLUDE_DIRECTORIES})
-Include_Directories(SYSTEM ${SYSTEM_INCLUDE_DIRECTORIES})
-
- 
-Link_Directories( ${LINK_DIRECTORIES})
+if(WARNING_FLAGS)
+    add_compile_options( ${MY_WARNINGS})
+endif()
 
 set(SRCS
 
@@ -48,7 +35,8 @@ dataformat/detector/DetectorTrack.cxx
 dataformat/detector/DetectorEvent.cxx
 dataformat/hiddeninfo/V0Track.cxx
 dataformat/hiddeninfo/XiTrack.cxx
-dataformat/hiddeninfo/HiddenInfo.cxx
+dataformat/hiddeninfo/HiddenTrackInfo.cxx
+dataformat/hiddeninfo/HiddenPairInfo.cxx
 
 io/AnalysisManager.cxx
 io/DataManager.cxx
@@ -67,10 +55,8 @@ decays/Decay.cxx
 
 )
 
-Set(HEADERS )
-Set(LINKDEF HalDataLinkDef.h)
 Set(LIBRARY_NAME HalData)
-Set(DEPENDENCIES EG HalFeatures)
+Set(DEPENDENCIES ROOT::EG HalFeatures)
 
 GENERATE_LIBRARY_HAL()
 

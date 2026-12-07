@@ -284,7 +284,7 @@ namespace Hal {
 
     delete temp_histo;
   }
-  Spline2D::Spline2D(const Spline2D& other) {
+  Spline2D::Spline2D(const Spline2D& other) : TObject(other) {
     if (other.fXaxis) fXaxis = (TAxis*) other.fXaxis->Clone();
     if (other.fYaxis) fYaxis = (TAxis*) other.fYaxis->Clone();
     fNbinsX = other.fNbinsX;
@@ -583,8 +583,8 @@ namespace Hal {
     fAe.MakeBigger(fNbinsX + 2, fNbinsY + 2, fNbinsZ + 2);
     TString opt      = interpolation;
     Int_t fix_method = 0;
-    if (Hal::Std::FindParam(opt, "yes") || Hal::Std::FindParam(opt, "fix1")) { fix_method = 1; }
-    if (Hal::Std::FindParam(opt, "nointerpolation")) {
+    if (Hal::Std::String::FindParam(opt, "yes") || Hal::Std::String::FindParam(opt, "fix1")) { fix_method = 1; }
+    if (Hal::Std::String::FindParam(opt, "nointerpolation")) {
       for (int i = 0; i <= fNbinsX + 1; i++) {
         for (int j = 0; j <= fNbinsY + 1; j++) {
           for (int k = 0; k <= fNbinsZ + 1; k++) {
@@ -597,7 +597,7 @@ namespace Hal {
       }
       return;
     }
-    if (Hal::Std::FindParam(opt, "mid")) { mid = kTRUE; }
+    if (Hal::Std::String::FindParam(opt, "mid")) { mid = kTRUE; }
     Double_t x[2], y[2], z[2];
     Double_t v[2][2][2];
     Double_t params[8];
@@ -845,8 +845,8 @@ namespace Hal {
     Bool_t mid       = kFALSE;
     TString opt      = interpolation;
     Int_t fix_method = 0;
-    if (Hal::Std::FindParam(opt, "yes") || Hal::Std::FindParam(opt, "fix1")) { fix_method = 1; }
-    if (Hal::Std::FindParam(opt, "nointerpolation")) {
+    if (Hal::Std::String::FindParam(opt, "yes") || Hal::Std::String::FindParam(opt, "fix1")) { fix_method = 1; }
+    if (Hal::Std::String::FindParam(opt, "nointerpolation")) {
       for (int i = 0; i <= fNbinsX + 1; i++) {
         for (int j = 0; j <= fNbinsY + 1; j++) {
           for (int k = 0; k <= fNbinsZ + 1; k++) {
@@ -859,7 +859,7 @@ namespace Hal {
       }
       return;
     }
-    if (Hal::Std::FindParam(opt, "mid")) { mid = kTRUE; }
+    if (Hal::Std::String::FindParam(opt, "mid")) { mid = kTRUE; }
     Double_t x[2], y[2], z[2];
     Double_t v[2][2][2];
     Double_t params[8];

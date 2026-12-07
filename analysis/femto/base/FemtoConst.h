@@ -12,7 +12,9 @@
 
 #include "Array.h"
 #include "Object.h"
-#include "TString.h"
+
+#include <TObject.h>
+#include <TString.h>
 /**
  * femtoscopic kinematics mode
  */
@@ -137,13 +139,13 @@ namespace Hal {
      * @param nod
      * @return
      */
-    DividedHisto1D* GetHistoFromXML(XMLNode* nod);
+    DividedHisto1D* GetHistoFromXML(const XMLNode& nod);
     /**
      * create weight algo from xml node
      * @param nod
      * @return
      */
-    FemtoWeightGenerator* GetWeightGeneratorFromXLM(XMLNode* nod);
+    FemtoWeightGenerator* GetWeightGeneratorFromXLM(const XMLNode& nod);
     /**
      * convert kinematic type to label used to description of DividedHisto
      * @param kin
@@ -182,9 +184,20 @@ namespace Hal {
      */
     ECFType GetCFType(TObject* obj);
     /**
+     * convert pair type to next integer
+     * @param type
+     * @return
+     */
+    Int_t PairTypeToNextInt(EPairType type);
+    /**
+     *
+     * @return number of suppported pairs
+     */
+    Int_t GetWeightPairSupportedNo();
+    /**
      * calculate of k* for different pairs, assuming momentum conservation
      */
-    class CorrFitGammaCalc : public Object {
+    class CorrFitGammaCalc : public TObject {
       Double_t fA2    = {0};
       Double_t fB2    = {0};
       Double_t fConsA = {0};

@@ -121,7 +121,7 @@ namespace Hal {
                                    TString xAxis,
                                    TString yAxis) :
     FemtoCorrFunc(h, cuts.size() - 1) {
-    auto vec = Hal::Std::GetVector(cuts);
+    auto vec = Hal::Std::Core::GetVector(cuts);
     fRange.MakeBigger(vec.size());
     for (unsigned int i = 0; i < vec.size(); i++) {
       fRange.Set(i, vec[i]);

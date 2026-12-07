@@ -48,7 +48,7 @@ namespace Hal {
     fTrackCollectionsNames(NULL),
     fMass(),
     fUseMass(kFALSE) {
-    AddTags("spectra");
+    SpectraAna::AddTags("spectra");
   }
 
   void SpectraAna::ProcessTrack() {

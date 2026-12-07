@@ -272,12 +272,12 @@ namespace Hal {
     }
     fOneoveracsq = 1.0 / (fPionac * fPionac);
     fTwopioverac = 2.0 * TMath::Pi() / fPionac;
-    double tpaoverk;
+    /*double tpaoverk = 0;
 
     for (int iter = 0; iter < 2000; iter++) {
       tpaoverk = fTwopioverac / (iter * 0.0002 + 0.0001);
-      //  gamov[iter] = tpaoverk * 1.0 / (exp(tpaoverk) - 1);
-    }
+      //  gamov[iter] = tpaoverk * 1.0 / (exp(tpaoverk) - 1); why commented?
+    }*/
   }
 
   void FemtoWeightGeneratorKisiel::PairKinematics(FemtoPair* pair) {
@@ -372,7 +372,7 @@ namespace Hal {
     //     return 0.0;
     //   if (arg > 0.4)
     long double eta = fTwopioverac / arg;
-    return (eta) *1.0 / (exp(eta) - 1.0);
+    return (eta) * 1.0 / (exp(eta) - 1.0);
     //   int bin = arg / 0.0002;
     //   double b1 = bin*0.0002 + 0.0001;
     //   double b2 = bin*0.0002 + 0.0003;
@@ -388,9 +388,9 @@ namespace Hal {
     long double kstar = fabs(fKStar);
     long double rho   = fRStarS * kstar;
 
-    int ccase         = 0;
-    static int pcount = 0;
-    int wavesign      = 1;
+    int ccase = 0;
+    // static int pcount = 0;
+    int wavesign = 1;
 
     // Classical limit - if distance is larger than Coulomb radius,
     // the interaction does not matter
@@ -665,9 +665,9 @@ namespace Hal {
     double srk, crk;
 
     double d0_sr = fD0s.re;
-    double d0_si = fD0s.im;
+    // double d0_si = fD0s.im;
     double d0_tr = fD0t.re;
-    double d0_ti = fD0t.im;
+    // double d0_ti = fD0t.im;
 
     double f0_sr = fF0s.re;
     double f0_si = fF0s.im;
@@ -863,7 +863,7 @@ namespace Hal {
   }
 
   double FemtoWeightGeneratorKisiel::GetQuantum() {
-    double quantumweight;
+    double quantumweight = 1;
 
     if (fTwospin == 0) {
       quantumweight = 1.0 + TMath::Cos(2.0 * (fKStarOut * fRStarOutS + fKStarSide * fRStarSideS + fKStarLong * fRStarLongS));
@@ -1013,14 +1013,11 @@ namespace Hal {
     GetFFsingle(ffplus);
 
     if (!std::isfinite(ffplus.re)) {
-      std::cout << "FFPlus Re not a number !"
-                << " " << std::endl;
+      std::cout << "FFPlus Re not a number !" << " " << std::endl;
       std::cout << fRStarS << " " << fKStar << " " << fRStarOutS << " " << fRStarSideS << " " << fRStarLongS << std::endl;
     }
 
-    if (!std::isfinite(ffplus.im))
-      std::cout << "FFPlus Im not a number !"
-                << " " << std::endl;
+    if (!std::isfinite(ffplus.im)) std::cout << "FFPlus Im not a number !" << " " << std::endl;
 
 
     return (Gamow(fabs(fKStar)) * modl2(ffplus));
@@ -1096,9 +1093,9 @@ namespace Hal {
     }
 
     dcomplex expikr;
-    expikr.re         = cos(kstrst);
-    expikr.im         = sin(kstrst);
-    dcomplex expikrc  = conj(expikr);
+    expikr.re = cos(kstrst);
+    expikr.im = sin(kstrst);
+    // dcomplex expikrc  = conj(expikr);
     dcomplex ffplusc  = conj(ffplus);
     dcomplex ffminusc = conj(ffminus);
 
@@ -1108,13 +1105,9 @@ namespace Hal {
     dcomplex tterm    = mult(expikrc2, mult(ffminus, ffplusc));
 
 
-    if (!std::isfinite(ffminus.re))
-      std::cout << "FFMinus Re not a number !"
-                << " " << ccase << std::endl;
+    if (!std::isfinite(ffminus.re)) std::cout << "FFMinus Re not a number !" << " " << ccase << std::endl;
 
-    if (!std::isfinite(ffminus.im))
-      std::cout << "FFMinus Im not a number !"
-                << " " << ccase << std::endl;
+    if (!std::isfinite(ffminus.im)) std::cout << "FFMinus Im not a number !" << " " << ccase << std::endl;
 
     if ((ffplus.re > 2.0) || (ffplus.re < -2.0)) std::cout << std::endl << "FFplus Re wild !" << ffplus.re << std::endl;
 

@@ -107,18 +107,18 @@ namespace Hal {
   void V0BasicFinder::AddNegDauCut(const TrackCut& dau_neg, Option_t* opt) {
     TString option = opt;
     TString optz   = "";
-    if (Hal::Std::FindParam(option, "fast")) { optz = "fast"; }
-    if (Hal::Std::FindParam(option, "re")) { optz = optz + "+re"; }
-    if (Hal::Std::FindParam(option, "im")) { optz = optz + "+im"; }
+    if (Hal::Std::String::FindParam(option, "fast")) { optz = "fast"; }
+    if (Hal::Std::String::FindParam(option, "re")) { optz = optz + "+re"; }
+    if (Hal::Std::String::FindParam(option, "im")) { optz = optz + "+im"; }
     TrackAna::AddCut(dau_neg, optz + "{1}");
   }
 
   void V0BasicFinder::AddPosDauCut(const TrackCut& pos_cut, Option_t* opt) {
     TString option = opt;
     TString optz   = "";
-    if (Hal::Std::FindParam(option, "fast")) { optz = "fast"; }
-    if (Hal::Std::FindParam(option, "re")) { optz = optz + "+re"; }
-    if (Hal::Std::FindParam(option, "im")) { optz = optz + "+im"; }
+    if (Hal::Std::String::FindParam(option, "fast")) { optz = "fast"; }
+    if (Hal::Std::String::FindParam(option, "re")) { optz = optz + "+re"; }
+    if (Hal::Std::String::FindParam(option, "im")) { optz = optz + "+im"; }
     TrackAna::AddCut(pos_cut, optz + "{0}");
   }
 

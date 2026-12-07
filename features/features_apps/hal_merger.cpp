@@ -164,7 +164,7 @@ Int_t mergeAnaFiles(TString filename, std::pair<TList*, TList*> res, TString out
     if (!gSkipBadFiles) { Hal::Cout::PrintInfo("Critical error", Hal::EInfo::kCriticalError); }
   };
 
-  for (int i = 1; i < list_files.size(); i++) {
+  for (int i = 1; i < (int) list_files.size(); i++) {
     filename = list_files[i];
     file     = new TFile(filename);
     if (file->IsZombie()) {
@@ -240,7 +240,7 @@ Int_t mergeFiles(TString outFile, std::vector<TString>& list_files) {
 
 std::vector<std::vector<TString>> Split(std::vector<TString> vec, Int_t chunk_size) {
   std::vector<std::vector<TString>> bunches;
-  for (int i = 0; i < vec.size(); i += chunk_size) {
+  for (int i = 0; i < (int) vec.size(); i += chunk_size) {
     int last = TMath::Min((int) vec.size(), i + chunk_size);
     std::vector<TString> chunk;
     for (int j = i; j < last; ++j) {
@@ -259,8 +259,6 @@ TString Merge(std::vector<TString>& vec) {
     for (auto s : vec) {
       res = res + s + " ";
     }
-    auto x = res[res.Length() - 1];
-    //  if (x == ' ') res = res.Chop();  // remove last
     return res;
   }
   return "";
@@ -307,10 +305,10 @@ int main(int argc, char* argv[]) {
   if (file_pattern.EndsWith(".xml")) {
     Hal::Cout::Text(Form("Opening XML file %s", argname.Data()), "L", kWhite);
     Hal::XMLFile parser(argname);
-    Hal::XMLNode* root = parser.GetRootNode();
-    outputFile         = root->GetAttrib("outfile")->GetValue();
-    for (int i = 0; i < root->GetNChildren(); i++) {
-      list_files.push_back(root->GetChild(i)->GetValue());
+    Hal::XMLNode& root = parser.GetRootNode();
+    outputFile         = root.GetAttrib("outfile").GetValue();
+    for (int i = 0; i < root.GetNChildren(); i++) {
+      list_files.push_back(root.GetChild(i).GetValue());
     }
   } else if (file_pattern.EndsWith(".root") || file_pattern.EndsWith(".root_t")) {
     Hal::Cout::Text("Using direct list of root files", "L", kWhite);
@@ -329,7 +327,7 @@ int main(int argc, char* argv[]) {
   if (opt.HaveParameter("hidden")) hidden = opt.GetParameterValue("hidden").Atoi();
   if (opt.HaveParameter("debug")) Hal::Cout::SetVerboseMode(Hal::EInfo::kDebugInfo);
 
-  if (split < 2 || split >= list_files.size()) {
+  if (split < 2 || split >= (int) list_files.size()) {
     mergeFiles(outputFile, list_files);
   } else if (nCores <= 1) {
     auto lists = Split(list_files, split - 1);
@@ -340,14 +338,14 @@ int main(int argc, char* argv[]) {
     for (auto sublist : lists) {
       auto merged = Merge(sublist);
       if (!first) merged = merged + " " + pair.first;
-      if (Hal::Std::FileExists(pair.second)) { gSystem->Exec(Form("rm %s", pair.second.Data())); }
+      if (Hal::Std::Core::FileExists(pair.second)) { gSystem->Exec(Form("rm %s", pair.second.Data())); }
       gSystem->Exec(Form("hal-merger %s %s", pair.second.Data(), merged.Data()));
       auto temp   = pair.first;
       pair.first  = pair.second;
       pair.second = temp;
       first       = false;
     }
-    if (Hal::Std::FileExists(pair.second)) gSystem->Exec(Form("rm %s", pair.second.Data()));
+    if (Hal::Std::Core::FileExists(pair.second)) gSystem->Exec(Form("rm %s", pair.second.Data()));
     gSystem->Exec(Form("mv %s %s", pair.first.Data(), outputFile.Data()));
   } else {
     // TODO wielowatkowey merge

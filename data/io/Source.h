@@ -22,6 +22,7 @@
 namespace Hal {
   class IOManager;
   class RootIOManager;
+  class InputRootDataInfo;
   class Source : public TObject {
   protected:
     IOManager* fManager = {nullptr};
@@ -32,7 +33,7 @@ namespace Hal {
      * constructor
      * @param name name of file
      */
-    Source(TString name = "") {};
+    Source(TString /*name*/ = "") {};
     /**
      * add  file to analysis
      * @param friendName
@@ -68,6 +69,7 @@ namespace Hal {
   protected:
   public:
     RootSource(TString name = "");
+    RootSource(InputRootDataInfo& dataset);
     virtual Bool_t Init();
     virtual ~RootSource() {};
     ClassDef(RootSource, 1)

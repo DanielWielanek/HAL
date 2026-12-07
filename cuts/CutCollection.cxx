@@ -43,8 +43,8 @@ namespace Hal {
   }
 
   void CutCollection::AddCut(Cut* cut, Hal::CutOptions opts) {
-    Bool_t fast       = opts.Fast();
-    Bool_t keepDouble = opts.KeepDouble();
+    Bool_t fast       = opts.IsFast();
+    Bool_t keepDouble = opts.IsKeepDouble();
     if (fDummy) return;
     if (cut == NULL) {
       Cout::PrintInfo("CutCollection: Empty cut", EInfo::kLowWarning);
@@ -144,54 +144,45 @@ namespace Hal {
       fPrev.SafeInit();
       return;
     }
+    auto printInfoFailed = [](TString info, Bool_t status) {
+      if (Hal::Cout::GetVerboseMode() <= EInfo::kDebugInfo) {
+        Color_t col  = kGreen;
+        TString flag = "GOOD";
+        if (!status) {
+          col  = kRed;
+          flag = "BAD ";
+        }
+        Hal::Cout::FailSucced(info, flag, col);
+      } else {
+        if (!status) { Hal::Cout::PrintInfo(Form("Failed to init %s cut", info.Data()), EInfo::kLowWarning); }
+      }
+    };
     if (fInit) {
       Cout::PrintInfo("CutCollection: CutCollection has been initialized", EInfo::kError);
     } else {
+      Cout::PrintInfo(Form("CutCollection: cut initialization"), EInfo::kDebugInfo);
       for (int i = 0; i < fCuts->GetEntriesFast(); i++) {
-        Bool_t ok = ((Cut*) fCuts->UncheckedAt(i))->Init(task_id);
+        Bool_t ok       = ((Cut*) fCuts->UncheckedAt(i))->Init(task_id);
+        TString cutName = ((Cut*) fCuts->UncheckedAt(i))->CutName();
         if (!ok) {
-#ifdef HAL_DEBUG
-          Cout::PrintInfo(Form("CutCollection: Failed to init %s in cut collection %i",
-                               ((Cut*) fCuts->UncheckedAt(i))->CutName().Data(),
-                               GetCollectionID()),
-                          EInfo::kDebugInfo);
-#endif
           fCuts->RemoveAt(i);
           fCuts->Compress();
           i--;
-        } else {
-#ifdef HAL_DEBUG
-          Cout::PrintInfo(Form("CutCollection: Succesfully  inited %s in cut collection %i",
-                               ((Cut*) fCuts->UncheckedAt(i))->CutName().Data(),
-                               GetCollectionID()),
-                          EInfo::kDebugInfo);
-#endif
         }
+        printInfoFailed(cutName, ok);
       }
+      Cout::PrintInfo(Form("CutCollection: fast cut initialization"), EInfo::kDebugInfo);
       for (int i = 0; i < fFastCuts->GetEntriesFast(); i++) {
-        Bool_t ok = ((Cut*) fFastCuts->UncheckedAt(i))->Init(task_id);
+        Bool_t ok       = ((Cut*) fFastCuts->UncheckedAt(i))->Init(task_id);
+        TString cutName = ((Cut*) fFastCuts->UncheckedAt(i))->CutName();
         if (!ok) {
-#ifdef HAL_DEBUG
-          Cout::PrintInfo(Form("CutCollection: Failed to init %s in cut collection %i",
-                               ((Cut*) fFastCuts->UncheckedAt(i))->CutName().Data(),
-                               GetCollectionID()),
-                          EInfo::kDebugInfo);
-#endif
           fFastCuts->RemoveAt(i);
           fFastCuts->Compress();
           i--;
-        } else {
-#ifdef HAL_DEBUG
-          Cout::PrintInfo(Form("CutCollection: Succesfully inited %s in cut collection %i",
-                               ((Cut*) fFastCuts->UncheckedAt(i))->CutName().Data(),
-                               GetCollectionID()),
-                          EInfo::kDebugInfo);
-#endif
         }
+        printInfoFailed(cutName, ok);
       }
-#ifdef HAL_DEBUG
       Cout::PrintInfo("CutCollection: Initializing cut monitors", EInfo::kDebugInfo);
-#endif
       AdvancedMonitorInitialization(task_id);
       fInit = kTRUE;
       if (fNext.GetSize() == 0) {
@@ -292,24 +283,40 @@ namespace Hal {
     // linking cuts by names with pointers with cuts
     Int_t oryginal_monitors_no = fCutMonitors->GetEntries();
     Int_t prev_size            = 0;
+    auto printInfoFailed       = [](TString info, Bool_t status) {
+      if (Hal::Cout::GetVerboseMode() <= EInfo::kDebugInfo) {
+        Color_t col  = kGreen;
+        TString flag = "GOOD";
+        if (!status) {
+          col  = kRed;
+          flag = "BAD ";
+        }
+        Hal::Cout::FailSucced(info, flag, col);
+      } else {
+        if (!status) { Hal::Cout::PrintInfo(Form("Failed to init %s cutmonitor", info.Data()), EInfo::kLowWarning); }
+      }
+    };
     if (fPrev.IsUsed()) prev_size = fPrev.GetSize();
     for (int i = 0; i < oryginal_monitors_no; i++) {
       CutMonitor* cutmon = (CutMonitor*) fCutMonitors->UncheckedAt(i);
+      TString monName    = cutmon->ClassName();
       if (cutmon->ObjMonitor()) {
         cutmon->SetCollectionID(fCollectionID);
         Bool_t init = cutmon->Init(task_id);
         if (init == kFALSE) {
-          Cout::PrintInfo(Form("CutCollection: Problem with initalization obj monitor [%s]", cutmon->ClassName()),
-                          EInfo::kLowWarning);
+          Cout::PrintInfo(Form("CutCollection: Problem with initalization obj monitor [%s]", monName.Data()), EInfo::kLowWarning);
           fCutMonitors->RemoveAt(i);
+        } else {
+          Cout::PrintInfo(Form("CutCollection: Intialized obj monitor [%s]", monName.Data()), EInfo::kDebugInfo);
         }
         continue;
       }
-      TString monName = cutmon->ClassName();
+      TString sizeIssue = Form("CutCollection: Removed monitor [%s] (size issue)", monName.Data());
       if (monName == "Hal::CutMonitorX") {
         auto cuts = BasicCheckMonitor(cutmon);
         if (cuts.size() != 1) {
           fCutMonitors->RemoveAt(i);
+          Cout::PrintInfo(sizeIssue, EInfo::kDebugInfo);
         } else {
           cutmon->AddForcedCut(cuts[0], 0);
         }
@@ -317,6 +324,7 @@ namespace Hal {
         auto cuts = BasicCheckMonitor(cutmon);
         if (cuts.size() != 2 || prev_size > 1) {
           fCutMonitors->RemoveAt(i);
+          Cout::PrintInfo(sizeIssue, EInfo::kDebugInfo);
         } else {
           cutmon->AddForcedCut(cuts[0], 0);
           cutmon->AddForcedCut(cuts[1], 1);
@@ -325,6 +333,7 @@ namespace Hal {
         auto cuts = BasicCheckMonitor(cutmon);
         if (cuts.size() != 3 || prev_size > 1) {
           fCutMonitors->RemoveAt(i);
+
         } else {
           cutmon->AddForcedCut(cuts[0], 0);
           cutmon->AddForcedCut(cuts[1], 1);
@@ -336,18 +345,6 @@ namespace Hal {
       }
     }
 
-    auto sameMon = [](CutMonitor* a, CutMonitor* b) {
-      int n = a->GetAxisNo();
-      if (n != b->GetAxisNo()) return false;
-      int bad = 0;
-      for (int no = 0; no < n; no++) {
-        if (a->GetCutLink(no) == b->GetCutLink(no))
-          if (a->GetCutParameter(no) == b->GetCutParameter(no)) ++bad;
-      }
-      if (bad == n) return true;
-      return false;
-    };
-    Int_t n = fCutMonitors->GetEntries();
     std::vector<int> toRemove;
     for (int i = 0; i < fCutMonitors->GetEntries(); i++) {
       auto a = (CutMonitor*) fCutMonitors->UncheckedAt(i);
@@ -355,7 +352,10 @@ namespace Hal {
       for (int j = i + 1; j < fCutMonitors->GetEntries(); j++) {
         auto b = (CutMonitor*) fCutMonitors->UncheckedAt(j);
         if (b == nullptr) continue;
-        if (a->AreSimilar(*b)) { fCutMonitors->RemoveAt(j); }
+        if (a->AreSimilar(*b)) {
+          fCutMonitors->RemoveAt(j);
+          Cout::PrintInfo(Form("CutCollection: Removed duplicates [%s] [%s]", a->ClassName(), b->ClassName()), EInfo::kDebugInfo);
+        }
       }
     }
 
@@ -382,7 +382,12 @@ namespace Hal {
     for (int i = 0; i < fCutMonitors->GetEntriesFast(); i++) {
       CutMonitor* mon = ((CutMonitor*) fCutMonitors->UncheckedAt(i));
       mon->SetCollectionID(this->fCollectionID);
-      if (!mon->ObjMonitor()) mon->Init(task_id);
+      if (!mon->ObjMonitor()) {
+        auto stat = mon->Init(task_id);
+        printInfoFailed(mon->ClassName(), stat);
+      } else {
+        printInfoFailed(mon->ClassName(), true);
+      }
     }
   }
 
@@ -409,7 +414,6 @@ namespace Hal {
                         EInfo::kLowWarning);
         return res;
       }
-      auto upd = cut->GetUpdateRatio();
       res.push_back(cut);
     }
     return res;

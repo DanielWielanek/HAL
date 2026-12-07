@@ -77,8 +77,8 @@ namespace Hal {
     Package* metadata_new = new Package();
     metadata_new->SetName("RunInfo");
     metadata_new->AddObject(new ParameterString("Software ver", HAL_PHYSICALANALYSYS_VER));
-    metadata_new->AddObject(new ParameterString("Date", Hal::Std::GetDate(), 'f'));
-    metadata_new->AddObject(new ParameterString("Time", Hal::Std::GetTime(), 'f'));
+    metadata_new->AddObject(new ParameterString("Date", Hal::Std::Core::GetDate(), 'f'));
+    metadata_new->AddObject(new ParameterString("Time", Hal::Std::Core::GetTime(), 'f'));
     metadata_new->AddObject(new ParameterUInt("Processed_events", fProcessedEvents, '+'));
     metadata_new->AddObject(new ParameterString("Input file", GetInputFileName(), 'f'));
     GoToDir("HalInfo");
@@ -173,7 +173,7 @@ namespace Hal {
 
   EventAnaChain::~EventAnaChain() {
     for (int i = 0; i < fTaskNo; i++) {
-      UnlinkTask(fTask[i]);
+      EventAnaChain::UnlinkTask(fTask[i]);
       delete fTask[i];
     }
     delete[] fTask;

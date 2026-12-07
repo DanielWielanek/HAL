@@ -8,6 +8,7 @@
 #include "FemtoCFPainter.h"
 
 #include "Cout.h"
+#include "Options.h"
 #include "Std.h"
 
 #include <iostream>
@@ -17,19 +18,7 @@
 #include <TH2.h>
 
 namespace Hal {
-  const int FemtoCFPainter::kNumBit     = 8;
-  const int FemtoCFPainter::kDenBit     = 9;
-  const int FemtoCFPainter::kCFBit      = 10;
-  const int FemtoCFPainter::kHideTitles = 11;
-
-  void FemtoCFPainter::DeleteHistograms() {
-    for (auto& x : fHistograms) {
-      for (auto y : x)
-        if (y) delete y;
-    }
-    fHistograms.clear();
-  }
-
+  const int FemtoCFPainter::kCFBit = DividedHistoPainter::LastBinPainter() + 1;
 
   void FemtoCFPainter::ScaleHistograms() {
     for (auto& x : fHistograms) {
@@ -44,34 +33,8 @@ namespace Hal {
     fScale = newScale / fDrawScale;
   }
 
-  void FemtoCFPainter::DrawHistograms() {
-    LockPad();
-    int count = 0;
-    for (auto i : fHistograms) {
-      GotoPad(++count);
-      for (auto j : i) {
-        if (j) {
-          if (CheckOpt(kHideTitles)) j->SetTitle("");
-          j->SetStats(0);
-          j->Draw(fDefDrawFlag);
-        }
-      }
-    }
-    UnlockPad();
-  }
 
-  FemtoCFPainter::~FemtoCFPainter() { DeleteHistograms(); }
-
-  void FemtoCFPainter::InnerPaint() {
-    LockPad();
-    DeleteHistograms();
-    MakeHistograms();
-    ScaleHistograms();
-    DrawHistograms();
-    Painter::InnerPaint();
-    OptionsApplied();
-    UnlockPad();
-  }
+  FemtoCFPainter::~FemtoCFPainter() {}
 
   void FemtoCFPainter::InnerRepaint() {
     LockPad();
@@ -79,25 +42,16 @@ namespace Hal {
       DeleteHistograms();
       MakeHistograms();
       ScaleHistograms();
-    } else if (fScale != 1)
+    } else if (fScale != 1) {
       ScaleHistograms();
-    Painter::InnerRepaint();
+    }
     OptionsApplied();
     UnlockPad();
   }
 
-  TH1* FemtoCFPainter::CloneHist(TH1* h) const {
-    TH1* copy = (TH1*) h->Clone();
-    h->SetName(Form("%i", Hal::Std::anonymCounter++));
-    copy->SetDirectory(nullptr);
-    copy->SetStats(0);
-    copy->SetObjectStat(kFALSE);
-    return copy;
-  }
-
   ULong64_t FemtoCFPainter::PrepBitTemplate(std::initializer_list<int> temps) const {
     ULong64_t res = 0;
-    auto vec      = Hal::Std::GetVector(temps);
+    auto vec      = Hal::Std::Core::GetVector(temps);
     for (auto i : vec)
       SETBIT(res, i);
     return res;
@@ -105,36 +59,26 @@ namespace Hal {
 
   Bool_t FemtoCFPainter::AreSimiliar(ULong64_t current, ULong64_t pattern) const { return (pattern == current) & pattern; }
 
-  ULong64_t FemtoCFPainter::SetOptionInternal(TString opt, ULong64_t newOpts) {
-    if (Hal::Std::FindParam(opt, "num", kTRUE)) { SETBIT(newOpts, kNumBit); }
-    if (Hal::Std::FindParam(opt, "den", kTRUE)) { SETBIT(newOpts, kDenBit); }
-    if (Hal::Std::FindParam(opt, "tit", kTRUE)) { SETBIT(newOpts, kHideTitles); }
-    if (Hal::Std::FindParam(opt, "fit", kTRUE)) {
+  ULong64_t FemtoCFPainter::SetOptionInternal(const Options& opt, ULong64_t newOpts) {
+    newOpts = Hal::DividedHistoPainter::SetOptionInternal(opt, newOpts);
+    if (opt.HasOption("fit")) {
       CLRBIT(newOpts, kDenBit);
       CLRBIT(newOpts, kNumBit);
     }
-    auto ranges = Hal::Std::FindBrackets(opt, kTRUE, kTRUE);
-    for (auto range : ranges) {
-      std::vector<double> res;
-      auto foundx = GetPatterns(range, "x", res);
-      auto foundy = GetPatterns(range, "y", res);
-      if (res.size() == 2 && foundx) {
-        fRangeX[0] = res[0];
-        fRangeX[1] = res[1];
-      }
-      if (res.size() == 2 && foundy) {
-        fRangeY[0] = res[0];
-        fRangeY[1] = res[1];
-      }
+    if (opt.HasOption("cf")) {
+      CLRBIT(newOpts, kDenBit);
+      CLRBIT(newOpts, kNumBit);
+      SETBIT(newOpts, kCFBit);
     }
+
     if (!TESTBIT(newOpts, kNumBit) && !TESTBIT(newOpts, kDenBit)) { SETBIT(newOpts, kCFBit); }
     return newOpts;
   }
 
   std::pair<Double_t, Double_t> FemtoCFPainter::GetMinMax(Int_t x, Int_t y) const {
     std::pair<Double_t, Double_t> res;
-    if (fHistograms.size() < x + 1) return res;
-    if (fHistograms[x].size() < y + 1) return res;
+    if ((int) fHistograms.size() < x + 1) return res;
+    if ((int) fHistograms[x].size() < y + 1) return res;
     auto h = fHistograms[x][y];
     if (!h) return res;
     res.first  = h->GetMinimum();
@@ -148,14 +92,18 @@ namespace Hal {
     for (auto i : fHistograms) {
       std::vector<TH1*> row;
       for (auto h : i) {
+        if (!h) {
+          row.push_back(nullptr);
+          continue;
+        }
         Int_t binx, biny;
         Double_t minx, miny, maxx, maxy;
         if (h->InheritsFrom("TH2")) {
-          Hal::Std::GetAxisPar(*h, binx, minx, maxx, "x");
-          Hal::Std::GetAxisPar(*h, biny, miny, maxy, "y");
+          Hal::Std::Hist::GetAxisPar(*h, binx, minx, maxx, "x");
+          Hal::Std::Hist::GetAxisPar(*h, biny, miny, maxy, "y");
           row.push_back(new TH2D(Form("func_%i", counter++), "", binx, minx, maxx, biny, miny, maxy));
         } else {
-          Hal::Std::GetAxisPar(*h, binx, minx, maxx, "x");
+          Hal::Std::Hist::GetAxisPar(*h, binx, minx, maxx, "x");
           row.push_back(new TH1D(Form("func_%i", counter++), "", binx, minx, maxx));
         }
       }

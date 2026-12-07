@@ -125,7 +125,8 @@ namespace Hal {
     Cout::PrintInfo(Form("Run from %i to %i events", start, end), EInfo::kInfo);
     Int_t percent = (end - start) / 100;
     if (percent == 0) percent = 1;
-    for (int i = start; i < end; i++) {
+    for (int i = start; i < end; i += fManager->GetEventJump()) {
+      fManager->SetEventJump(1);  // always reset skip events to 1
       ++fProcessedEvents;
       if (fProgressBar) {
         if (fProcessedEvents % percent == 1) Hal::Cout::ProgressBar(fProcessedEvents, end - start);
@@ -143,9 +144,10 @@ namespace Hal {
   }
 
   void AnalysisManager::Finish() {
+    Cout::PrintInfo(Form("=== Writing data to %s ===", fOutputFile.Data()), EInfo::kInfo);
     auto GoToDir = [](TString name) {
       TDirectory* dir            = (TDirectory*) gFile;
-      std::vector<TString> array = Hal::Std::ExplodeString(name, '/');
+      std::vector<TString> array = Hal::Std::String::ExplodeString(name, '/');
       for (int i = 0; i < (int) array.size(); i++) {
         TDirectory* newdir = (TDirectory*) dir->FindObject(array[i]);
         if (!newdir) { dir->mkdir(array[i]); }
@@ -156,8 +158,8 @@ namespace Hal {
     Package* metadata_new = new Package();
     metadata_new->SetName("RunInfo");
     metadata_new->AddObject(new ParameterString("Software ver", HAL_PHYSICALANALYSYS_VER));
-    metadata_new->AddObject(new ParameterString("Date", Hal::Std::GetDate(), 'f'));
-    metadata_new->AddObject(new ParameterString("Time", Hal::Std::GetTime(), 'f'));
+    metadata_new->AddObject(new ParameterString("Date", Hal::Std::Core::GetDate(), 'f'));
+    metadata_new->AddObject(new ParameterString("Time", Hal::Std::Core::GetTime(), 'f'));
     metadata_new->AddObject(new ParameterUInt("Processed_events", fProcessedEvents, '+'));
     metadata_new->AddObject(new ParameterString("Input file", DataManager::Instance()->GetSourceName(), 'f'));
     if (!fFixRoot) {
@@ -209,14 +211,14 @@ namespace Hal {
     for (auto task : fActiveTasks) {
       task->FinishTask();
     }
-    Cout::PrintInfo("Analysis completed", EInfo::kInfo);
+    Cout::PrintInfo("=== Analysis completed ===", EInfo::kInfo);
     fManager->CloseManager();
   }
 
   void AnalysisManager::AddTask(Task* ana) {
     if (auto trig = dynamic_cast<TriggerTask*>(ana)) {
       fTriggers.push_back(trig);
-    } else if (auto reader = dynamic_cast<Reader*>(ana)) {
+    } else if (dynamic_cast<Reader*>(ana)) {
       if (fTasks.size() != 0)
         Hal::Cout::PrintInfo("You are adding reader as not a first task,  this might lead to undefined behaviour",
                              EInfo::kWarning);

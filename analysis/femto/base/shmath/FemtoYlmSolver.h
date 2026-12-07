@@ -14,8 +14,7 @@
 #include <complex>
 
 #include "FemtoSHSlice.h"
-#include "FemtoYlmIndexes.h"
-#include "FemtoYlmMath.h"
+#include "ShMath.h"
 
 class TH1;
 namespace Hal {
@@ -38,8 +37,8 @@ namespace Hal {
     FemtoSHCF* fCF = {nullptr};
 
     std::vector<Double_t> fFactorials;
-    FemtoYlmIndexes fLmVals;
-    FemtoYlmMath fLmMath;
+    Sh::Indexes fLmVals;
+    Sh::YlmMath fLmMath;
     void GetMtilde(std::complex<double>* aMat, double* aMTilde);
     void InvertYlmIndependentMatrix(double* inmat, double* outmat) const;
     void UnPackYlmMatrixIndependentOnly(double* inmat, double* outmat, int insize) const;
@@ -68,6 +67,7 @@ namespace Hal {
     FemtoYlmSolver();
     FemtoYlmSolver(Int_t maxL, FemtoSHCF* cf, Bool_t sumw = kFALSE);
     void SetNormalizationArea(Double_t min, Double_t max);
+    void FixNormalization(Double_t norm = 1) { fNormFactor = norm; }
     void Solve(Bool_t recalc);
     void SetDebugBin(Int_t dbg) { fDebugBin = dbg; }
     virtual ~FemtoYlmSolver();

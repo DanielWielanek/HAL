@@ -6,7 +6,7 @@ Framework for analysis of the collisions of heavy ions.
 ## ⚙️ Prerequisites
 This software requires:
  
-- [ROOT 6](https://root.cern/) [with XML support]
+- [ROOT 6.34+](https://root.cern/) [with XML support]
 - [GSL (GNU Scientific Library)](https://www.gnu.org/software/gsl/)
 - cmake 3.11 or never
 - (optional) Python 3 + `http.server` module (for interactive reports)
@@ -86,6 +86,7 @@ For Typical Users
 For Advanced Use
  * **INCLUDE_HAL_SUBDIR=TRUE** – install headers in Hal/ subdirectory (for use as a dependency, e.g., in CbmROOT)
  * **JSROOT_DIR=[path]** – specify custom JSROOT directory if ROOT's version causes issues
+ * **SIMD=OFF/TRUE/AUTO** – if OFF buidl without SIMD support, if ON use with support of AVX (4 floats per register) if AUTO use available resources (code might not be portable!) default option is OFF
 
 If Compilation Fails
  * **CMAKE_CXX_STANDARD=[XX]** – manually set C++ standard (default is 17).
@@ -126,8 +127,7 @@ This software includes several helper tools:
 
     Page @subpage subpage_2
 
-
- * simplification of buffer class - using pointers instead of int maps?
- * std::fuction for custom class cuts?
- * removing duplicate cut monitors
-
+    Page @subpage subpage_3
+    
+## Acknowledgments   
+This project is supported by the National Science Centre, Poland (NCN), grant no. 2023/49/B/ST2/03509

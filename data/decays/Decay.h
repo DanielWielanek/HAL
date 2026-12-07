@@ -124,6 +124,16 @@ namespace Hal {
      */
     void SetGamma(Double_t gamma) { fGamma = gamma; };
     /**
+     * set halflifetime
+     * @param time half lifetime [s]
+     */
+    void SetHalfLife(Double_t time);
+    /**
+     * set mean time
+     * @param time
+     */
+    void SetMeanTime(Double_t time);
+    /**
      * add decay channel
      * @param decay
      */
@@ -133,6 +143,11 @@ namespace Hal {
      * @return
      */
     virtual Bool_t Init();
+    /**
+     *
+     * @return all direct codes of daughers in all channels
+     */
+    std::vector<int> GetAllDecayDaughters() const;
     virtual ~Decay() {};
     ClassDef(Decay, 1)
   };

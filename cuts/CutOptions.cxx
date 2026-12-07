@@ -26,55 +26,72 @@
 
 namespace Hal {
   CutOptions::CutOptions(TString opt, Int_t defCol) {
-    if (Hal::Std::FindParam(opt, "re", kFALSE)) fRe = kTRUE;
-    if (Hal::Std::FindParam(opt, "im", kFALSE)) fIm = kTRUE;
-    if (!Hal::Std::FindParam(opt, "sig", kFALSE) && !Hal::Std::FindParam(opt, "bckg", kFALSE)) { fSig = fBckg = kTRUE; }
-    if (Hal::Std::FindParam(opt, "null", kFALSE)) fAcceptNull = kTRUE;
-    if (Hal::Std::FindParam(opt, "double", kFALSE)) fAcceptDouble = kTRUE;
-    if (Hal::Std::FindParam(opt, "sig", kFALSE)) fSig = kTRUE;
-    if (Hal::Std::FindParam(opt, "bckg", kFALSE)) fBckg = kTRUE;
-    if (Hal::Std::FindParam(opt, "fast", kFALSE)) fFast = kTRUE;
-    if (Hal::Std::FindParam(opt, "both", kFALSE)) {
-      fSig  = kTRUE;
-      fBckg = kTRUE;
+    if (defCol >= -1) { SETBIT(fFlag, fgStartColSet); }
+    if (defCol == -2) defCol = 0;  // not set, set to zero
+    fDefCol = defCol;
+    if (opt.Length() != 0) {
+      TString option = opt;
+      TRegexp regexp("\\[([^\\]]+)\\]");
+      fExtra = option(regexp);
+      if (fExtra.Length()) { opt.ReplaceAll(Form("[%s]", fExtra.Data()), ""); }
+      if (Hal::Std::String::FindParam(opt, "re", kFALSE)) SETBIT(fFlag, fgReFlagId);
+      if (Hal::Std::String::FindParam(opt, "im", kFALSE)) SETBIT(fFlag, fgImFlagId);
+      if (!Hal::Std::String::FindParam(opt, "sig", kFALSE) && !Hal::Std::String::FindParam(opt, "bckg", kFALSE)) {
+        SETBIT(fFlag, fgSigFlagId);
+        SETBIT(fFlag, fgBckgFlagId);
+      }
+      if (Hal::Std::String::FindParam(opt, "null", kFALSE)) SETBIT(fFlag, fgAccNullFlagId);
+      if (Hal::Std::String::FindParam(opt, "double", kFALSE)) SETBIT(fFlag, fgAccDoubleFlagId);
+      if (Hal::Std::String::FindParam(opt, "sig", kFALSE)) SETBIT(fFlag, fgSigFlagId);
+      if (Hal::Std::String::FindParam(opt, "bckg", kFALSE)) SETBIT(fFlag, fgBckgFlagId);
+      if (Hal::Std::String::FindParam(opt, "fast", kFALSE)) SETBIT(fFlag, fgFastFlagId);
+      if (Hal::Std::String::FindParam(opt, "both", kFALSE)) {
+        SETBIT(fFlag, fgSigFlagId);
+        SETBIT(fFlag, fgBckgFlagId);
+      }
+      fCollections = GetCollectionsFlags(fDefCol, opt);
+    } else {
+      SetSig(true);
+      SetBckg(true);
     }
-    fDefCol      = defCol;
-    fCollections = GetCollectionsFlags(fDefCol, opt);
     if (fCollections.size() == 0) fCollections.push_back(fDefCol);  // collections where not overwriten
   }
 
   void CutOptions::ClearFlag(TString flag) {
-    if (Hal::Std::FindParam(flag, "re", kFALSE)) fRe = kFALSE;
-    if (Hal::Std::FindParam(flag, "im", kFALSE)) fIm = kFALSE;
-    if (Hal::Std::FindParam(flag, "sig", kFALSE)) fSig = kFALSE;
-    if (Hal::Std::FindParam(flag, "bckg", kFALSE)) fBckg = kFALSE;
-    if (Hal::Std::FindParam(flag, "fast", kFALSE)) fFast = kFALSE;
+    if (Hal::Std::String::FindParam(flag, "re", kFALSE)) CLRBIT(fFlag, fgReFlagId);
+    if (Hal::Std::String::FindParam(flag, "im", kFALSE)) CLRBIT(fFlag, fgImFlagId);
+    if (Hal::Std::String::FindParam(flag, "sig", kFALSE)) CLRBIT(fFlag, fgSigFlagId);
+    if (Hal::Std::String::FindParam(flag, "bckg", kFALSE)) CLRBIT(fFlag, fgBckgFlagId);
+    if (Hal::Std::String::FindParam(flag, "fast", kFALSE)) CLRBIT(fFlag, fgFastFlagId);
   }
 
   Hal::Cut* CutOptions::MakeCutCopy(const Hal::Cut& x) const {
-    if (fRe) {
-      return MakeCutCopy(x, "re", kFALSE);
-    } else if (fIm) {
-      return MakeCutCopy(x, "im", fAcceptNull);
+    CutOptions opt;
+    if (IsRe()) {
+      opt.SetRe(IsRe());
+      opt.SetNull(false);
+    } else if (IsIm()) {
+      opt.SetIm(IsIm());
+      opt.SetNull(IsNull());
     }
-    return x.MakeCopy();
+    auto copy = x.MakeCopy(opt);
+    copy->SetCollectionID(x.GetCollectionID());
+    return copy;
   }
 
   Hal::CutMonitor* CutOptions::MakeMonitorCopy(const Hal::CutMonitor& x) const {
-    TString innerOpt = "";
-    if (fRe)
-      innerOpt = "re";
-    else if (fIm)
-      innerOpt = "im";
-    Hal::CutMonitor* res = x.MakeCopy(innerOpt);
+    CutOptions opts;
+    opts.SetRe(IsRe());
+    opts.SetIm(IsIm());
+    Hal::CutMonitor* res = x.MakeCopy(opts);
     return res;
   }
   std::vector<Int_t> CutOptions::GetCollectionsFlags(Int_t startCol, TString option) const {
     std::vector<Int_t> res;
     Int_t single      = -2;
-    Bool_t single_exp = Hal::Std::FindExpressionSingleValue(option, single, kTRUE);
+    Bool_t single_exp = FindExpressionSingleValue(option, single, kTRUE);
     Int_t n, jump;
-    Bool_t two_exp = Hal::Std::FindExpressionTwoValues(option, n, jump, kTRUE);
+    Bool_t two_exp = FindExpressionTwoValues(option, n, jump, kTRUE);
     if (single_exp && two_exp) {  // found {}+{x}
       for (int i = 0; i < n; i++) {
         res.push_back(single);
@@ -83,7 +100,7 @@ namespace Hal {
       return res;
     }
     if (two_exp) {  //{x}
-      single = startCol;
+      single = TMath::Max(0, startCol);
       for (int i = 0; i < n; i++) {
         res.push_back(single);
         single += jump;
@@ -91,20 +108,13 @@ namespace Hal {
       return res;
     }
     if (single_exp) res.push_back(single);
-    while (Hal::Std::FindExpressionSingleValue(option, single, kTRUE)) {
+    while (FindExpressionSingleValue(option, single, kTRUE)) {
       res.push_back(single);
     }
-    if (res.size() == 0) res.push_back(startCol);
+    if (res.size() == 0) { res.push_back(startCol); }
     return res;
   }
 
-  Hal::Cut* CutOptions::MakeCutCopy(const Hal::Cut& cut, TString flag, Bool_t acceptNulls) const {
-    TString opt = flag;
-    if (acceptNulls) opt = opt + "+null";
-    Hal::Cut* res = cut.MakeCopy(opt);
-    if (res) res->SetCollectionID(cut.GetCollectionID());
-    return res;
-  }
   TString CutOptions::GetCutUpdateRatioName(ECutUpdate upd) const {
     TString update_ratio_name;
     switch (upd) {
@@ -118,6 +128,43 @@ namespace Hal {
         break;
     }
     return update_ratio_name;
+  }
+
+  Bool_t CutOptions::FindExpressionSingleValue(TString& expression, Int_t& val, Bool_t remove) const {
+    TString option = expression;
+    TRegexp regexp("{[0-9]+}");
+    TString expr = option(regexp);
+    if (expr.Length() <= 0) { return kFALSE; }
+    // found regular exprestion like {number}
+    option.Remove(option.Index(regexp),
+                  expr.Length());  // remove exprestion from string
+    TRegexp number_expr("{[0-9]+}");
+    TString first      = expr(number_expr);
+    TString number_str = first(TRegexp("[0-9]+"));
+    val                = number_str.Atoi();
+    if (remove) { expression = option; }
+    return kTRUE;
+  }
+
+
+  Bool_t CutOptions::FindExpressionTwoValues(TString& expression, Int_t& val1, Int_t& val2, Bool_t remove) const {
+    TString option = expression;
+    TRegexp regexp("{[0-9]+x[0-9]+}");
+    TString expr = option(regexp);
+    if (expr.Length() <= 0) { return kFALSE; }
+    // found regular exprestion like {number x number}
+    option.Remove(option.Index(regexp),
+                  expr.Length());  // remove exprestion from string
+    TRegexp number_expr("{[0-9]+x");
+    TRegexp jump_expr("x[0-9]+}");
+    TString first      = expr(number_expr);
+    TString sec        = expr(jump_expr);
+    TString number_str = first(TRegexp("[0-9]+"));
+    TString jump_str   = sec(TRegexp("[0-9]+"));
+    val1               = number_str.Atoi();
+    val2               = jump_str.Atoi();
+    if (remove) { expression = option; }
+    return kTRUE;
   }
 
 } /* namespace Hal */

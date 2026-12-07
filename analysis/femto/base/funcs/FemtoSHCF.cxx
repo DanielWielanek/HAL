@@ -29,10 +29,7 @@
 #include <gsl/gsl_matrix_double.h>
 #include <gsl/gsl_vector_double.h>
 #endif
-#include <iostream>
-#ifdef __CIA__
-#include "CorrFitSHCF.h"
-#endif
+#include "CorrFitBaseFunc.h"
 #include "Cout.h"
 #include "FemtoPair.h"
 #include "FemtoSHCF.h"
@@ -52,6 +49,7 @@
 #include "StdHist.h"
 #include "StdString.h"
 #include "Style.h"
+#include <iostream>
 
 // #define FULL_CALC
 // #define _FINISH_DEBUG_
@@ -63,22 +61,22 @@ namespace Hal {
     fNormPurity(0),
     fNormRadius(0),
     fNormBohr(0),
-    fLmVals(FemtoYlmIndexes(1)) {
-    gSystem->Load("libgsl.so");
-    gSystem->Load("libgslcblas.so");
+    fLmVals(Sh::Indexes(1)) {
+    //  gSystem->Load("libgsl.so");
+    //  gSystem->Load("libgslcblas.so");
   }
 
   FemtoSHCF::FemtoSHCF(TString name, Int_t maxL, Int_t bins, Double_t min, Double_t max, Femto::EKinematics kinematics) :
     DividedHisto1D(name, bins, min, max),
-    fMaxJM((TMath::Min(maxL, 5) + 1) * (TMath::Min(maxL, 5) + 1)),
+    fMaxJM((TMath::Min(maxL, 10) + 1) * (TMath::Min(maxL, 10) + 1)),
     fFrame(kinematics),
     fNormPurity(0),
     fNormRadius(0),
     fNormBohr(0),
-    fLmVals(FemtoYlmIndexes(TMath::Min(maxL, 5))),
+    fLmVals(Sh::Indexes(TMath::Min(maxL, 10))),
     fLmMath() {
     SetNorm(0, 0.5, 0);
-    if (maxL > 5) { Hal::Cout::PrintInfo("MaxL > 5 not supported", EInfo::kError); }
+    if (maxL > 10) { Hal::Cout::PrintInfo("MaxL > 10 not supported", EInfo::kError); }
     fNumReal = new TH1D*[fMaxJM];
     fNumImag = new TH1D*[fMaxJM];
     fDenReal = new TH1D*[fMaxJM];
@@ -156,6 +154,73 @@ namespace Hal {
     if (other.fCfcov) { fCfcov = (TH3D*) other.fCfcov->Clone(); }
     UnpackCovariances();
     RecalculateCF();
+  }
+
+
+  FemtoSHCF::FemtoSHCF(const FemtoSHCF& other, Int_t lMax) :
+    FemtoSHCF(other.GetName(),
+              std::min(lMax, other.GetLMax()),
+              other.GetNum()->GetNbinsX(),
+              other.GetNum()->GetXaxis()->GetBinLowEdge(1),
+              other.GetNum()->GetXaxis()->GetBinUpEdge(other.GetNum()->GetXaxis()->GetNbins()),
+              other.GetFrame()) {
+    fNormPurity = other.fNormPurity;
+    fNormRadius = other.fNormRadius;
+    fNormBohr   = other.fNormBohr;
+
+    Std::Hist::CopyHistContent(*other.GetNum(), *GetNum());
+    Std::Hist::CopyHistContent(*other.GetDen(), *GetDen());
+    if (other.fNumReal) {
+      for (int i = 0; i < fMaxJM; i++) {
+        Std::Hist::CopyHistContent(*other.fNumReal[i], *fNumReal[i]);
+        Std::Hist::CopyHistContent(*other.fNumImag[i], *fNumImag[i]);
+        Std::Hist::CopyHistContent(*other.fDenReal[i], *fDenReal[i]);
+        Std::Hist::CopyHistContent(*other.fDenImag[i], *fDenImag[i]);
+      }
+    }
+
+    if (other.fCFReal) {
+      if (!fCFReal) {
+        fCFReal = new TH1D*[fMaxJM];
+        fCFImag = new TH1D*[fMaxJM];
+      }
+      for (int i = 0; i < fMaxJM; i++) {
+        Std::Hist::CopyHistContent(*other.fCFReal[i], *fCFReal[i]);
+        Std::Hist::CopyHistContent(*other.fCFReal[i], *fCFReal[i]);
+      }
+    }
+    int bins = other.GetNum()->GetNbinsX();
+    fCovNum.MakeBigger(bins, fMaxJM * 2, fMaxJM * 2);
+    fCovDen.MakeBigger(bins, fMaxJM * 2, fMaxJM * 2);
+    fCovCf.MakeBigger(bins, fMaxJM * 2, fMaxJM * 2);
+    for (int i = 0; i < bins; i++) {
+      for (int j = 0; j < fMaxJM * 2; j++) {
+        for (int k = 0; k < fMaxJM * 2; k++) {
+          fCovNum[i][j][k] = other.fCovNum[i][j][k];
+          fCovDen[i][j][k] = other.fCovDen[i][j][k];
+          fCovCf[i][j][k]  = other.fCovCf[i][j][k];
+        }
+      }
+    }
+    UnpackCovariances();
+    RecalculateCF();
+  }
+
+  TH1D* FemtoSHCF::GetTHDByFlag(TString flag, int el, int em) const {
+    enum class PairType { kNum, kDen, kCF };
+    PairType type = PairType::kCF;
+    bool im       = false;
+    if (Hal::Std::String::FindParam(flag, "num")) type = PairType::kNum;
+    if (Hal::Std::String::FindParam(flag, "den")) type = PairType::kDen;
+    if (Hal::Std::String::FindParam(flag, "im")) im = true;
+
+    using Getter = TH1D* (FemtoSHCF::*) (int, int) const;
+
+    const Getter getters[3][2] = {{&FemtoSHCF::GetNumRe, &FemtoSHCF::GetNumIm},
+                                  {&FemtoSHCF::GetDenRe, &FemtoSHCF::GetDenIm},
+                                  {&FemtoSHCF::GetCFRe, &FemtoSHCF::GetCFIm}};
+
+    return (this->*getters[static_cast<int>(type)][im])(el, em);
   }
 
   TH1D* FemtoSHCF::GetCFRe(int el, int em) const {
@@ -248,14 +313,9 @@ namespace Hal {
 
   void FemtoSHCF::Draw(Option_t* opt) {
     TString option = opt;
-    if (fPainter) {
-      fPainter->SetOption(option);
-      fPainter->Paint();
-    } else {
-      fPainter = new Hal::FemtoSHCFPainter(this);
-      fPainter->SetOption(option);
-      fPainter->Paint();
-    }
+    if (!fPainter) MakePainter();
+    fPainter->SetOption(option);
+    fPainter->Paint();
   }
 
   void FemtoSHCF::PackCfcCovariance() {
@@ -611,7 +671,15 @@ namespace Hal {
 
   TH3D* FemtoSHCF::GetCovCF() const { return fCfcov; }
 
-  void FemtoSHCF::RecalculateCF(Int_t debug, Bool_t suwm) {
+  void FemtoSHCF::RecalculateCF(Int_t debug, Bool_t suwm, Bool_t forced_scale) {
+
+    if (fMaxJM != fLmVals.GetMaxJM()) { fLmVals = Sh::Indexes(TMath::Sqrt(fMaxJM) - 1); }
+
+    if (fDisableRecal == 1) {
+      Cout::PrintInfo(Form("%s recalculation (%s) is blocked", GetName(), ClassName()), EInfo::kLowWarning);
+      fDisableRecal++;
+    }
+    if (fDisableRecal > 0) return;
 #ifndef DISABLE_GSL
     if (fDenImag == nullptr) {
       Cout::PrintInfo("No imaginary denominators!", EInfo::kError);
@@ -649,7 +717,7 @@ namespace Hal {
       name.ReplaceAll("Num", "CF");
       Int_t nbins;
       Double_t min, max;
-      Std::GetAxisPar(*fNumReal[i], nbins, min, max, "x");
+      Std::Hist::GetAxisPar(*fNumReal[i], nbins, min, max, "x");
       fCFReal[i] = new TH1D(name, name, nbins, min, max);
       name       = fNumImag[i]->GetName();
       name.ReplaceAll("Num", "CF");
@@ -679,6 +747,7 @@ namespace Hal {
     FemtoYlmSolver solver(GetLMax(), this, suwm);
     solver.SetDebugBin(debug);
     solver.SetNormalizationArea(GetNormMin(0), GetNormMax(0));
+    if (forced_scale) { solver.FixNormalization(1.0); }
     solver.Solve(kTRUE);
     PackCfcCovariance();
 #else
@@ -979,7 +1048,16 @@ namespace Hal {
     }
   }
 
-  void FemtoSHCF::Rebin(Int_t ngroup, Option_t* opt) {
+
+  void FemtoSHCF::DisableRecalc(Bool_t disable) {
+    if (disable) {
+      disable = 1;
+    } else {
+      disable = 0;
+    }
+  }
+
+  void FemtoSHCF::Rebin(Int_t ngroup, Option_t* /*opt*/) {
 
     int oldBins = fNumReal[0]->GetNbinsX();
     for (int i = 0; i < fMaxJM; i++) {
@@ -1009,17 +1087,10 @@ namespace Hal {
     fCovCf  = CovCf;
     if (fCFReal[0]) { RecalculateCF(); }
   }
-#ifdef __CIA__
-  void FemtoSHCF::Fit(CorrFitSHCF* fit) { fit->Fit(this); }
 
-  void FemtoSHCF::FitDummy(CorrFitSHCF* fit) { fit->FitDummy(this); }
+  void FemtoSHCF::Fit(CorrFitBaseFunc* fit) { fit->Fit(this); }
 
-  CorrFitMaskSH FemtoSHCF::MakeEmptyMask() const {
-    CorrFitMaskSH mask;
-    mask.Build(*this);
-    return mask;
-  }
-#endif
+  void FemtoSHCF::FitDummy(CorrFitBaseFunc* fit) { fit->FitDummy(this); }
 
   void FemtoSHCF::ImportSlice(Array_1<Float_t>* array, Int_t bin) {
     if (bin < 0) {
@@ -1055,8 +1126,9 @@ namespace Hal {
       if (fCFReal[i]) h.Apply(*fCFReal[i]);
       if (fCFImag[i]) anti.Apply(*fCFImag[i]);
       if (i == 0
-          && (copy.GetMarkerStyle().Find(Hal::MarkerStyle::kColor)
-              || copy.GetLineStyle().Find(Hal::LineStyle::kColor))) {  // cols set by style, overwrite colz that are use by draw
+          && (copy.GetMarkerStyle().Find(Hal::MarkerStyle::EBitFlag::kColor)
+              || copy.GetLineStyle().Find(
+                Hal::LineStyle::EBitFlag::kColor))) {  // cols set by style, overwrite colz that are use by draw
         fColzSet = kTRUE;
         fColRe   = fCFReal[i]->GetMarkerColor();
         fColIm   = fCFImag[i]->GetMarkerColor();
@@ -1069,5 +1141,7 @@ namespace Hal {
     if (opt == "painter") return fPainter;
     return nullptr;
   }
+
+  void FemtoSHCF::MakePainter(TString /*option*/) { fPainter = new FemtoSHCFPainter(this); }
 
 }  // namespace Hal

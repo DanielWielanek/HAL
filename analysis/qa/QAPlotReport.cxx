@@ -88,7 +88,7 @@ namespace Hal {
     if (flag.Contains("/")) { op = '/'; }
     if (flag.Contains("+")) { op = '+'; }
     if (flag.Contains("-")) { op = '-'; }
-    std::vector<TString> arr = Hal::Std::ExplodeString(flag, op);
+    std::vector<TString> arr = Hal::Std::String::ExplodeString(flag, op);
     hist1                    = arr[0].Atoi();
     hist2                    = arr[1].Atoi();
   }

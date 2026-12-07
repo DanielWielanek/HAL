@@ -20,8 +20,7 @@ namespace Hal {
 
   protected:
     Femto3DCF* fCF;
-    Double_t fThetaPad = {30.};
-    Double_t fPhiPad   = {30.};
+    Int_t fDrawDim = {1};
     virtual void MakePadsAndCanvases();
     Int_t GetPadsRequired() const;
     /**
@@ -34,7 +33,7 @@ namespace Hal {
      * @param prev
      * @return
      */
-    virtual ULong64_t SetOptionInternal(TString opt, ULong64_t prev = 0);
+    virtual ULong64_t SetOptionInternal(const Options& opt, ULong64_t prev = 0);
     virtual void MakeHistograms();
     virtual void ScaleHistograms();
     virtual void PrepareHtml(TH1* h);

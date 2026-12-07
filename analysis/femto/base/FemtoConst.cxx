@@ -441,42 +441,42 @@ namespace Hal {
       return EKinematics::kLCMS;
     }
 
-    DividedHisto1D* GetHistoFromXML(XMLNode* nod) {
-      if (nod == nullptr) return nullptr;
-      XMLNode* frame = nod->GetChild("Frame");
-      XMLNode* name  = nod->GetChild("Name");
-      XMLNode* type  = nod->GetChild("Type");
+    DividedHisto1D* GetHistoFromXML(const XMLNode& nod) {
+      if (nod.IsNull()) return nullptr;
+      const XMLNode& frame = nod.GetChild("Frame");
+      const XMLNode& name  = nod.GetChild("Name");
+      const XMLNode& type  = nod.GetChild("Type");
 
       Int_t bins[3]   = {100, 100, 100};
       Double_t min[3] = {0, 0, 0}, max[3] = {1, 1, 1};
       TString axes[3] = {"Xaxis", "Xaxis", "Zaxis"};
       for (int i = 0; i < 3; i++) {
-        XMLNode* xaxis = nod->GetChild(axes[i]);
-        if (xaxis != nullptr) {
-          XMLAttrib* binsXml = xaxis->GetAttrib("bins");
-          XMLAttrib* minXml  = xaxis->GetAttrib("min");
-          XMLAttrib* maxXml  = xaxis->GetAttrib("max");
-          if (binsXml) bins[i] = binsXml->GetValue().Atoi();
-          if (minXml) min[i] = minXml->GetValue().Atof();
-          if (maxXml) max[i] = maxXml->GetValue().Atof();
+        const XMLNode& xaxis = nod.GetChild(axes[i]);
+        if (!xaxis.IsNull()) {
+          const XMLAttrib& binsXml = xaxis.GetAttrib("bins");
+          const XMLAttrib& minXml  = xaxis.GetAttrib("min");
+          const XMLAttrib& maxXml  = xaxis.GetAttrib("max");
+          if (!binsXml.IsNull()) bins[i] = binsXml.GetValue().Atoi();
+          if (!minXml.IsNull()) min[i] = minXml.GetValue().Atof();
+          if (!maxXml.IsNull()) max[i] = maxXml.GetValue().Atof();
         }
       }
 
       EKinematics Frame = EKinematics::kLCMS;
-      if (frame) Frame = CodeLabelToKinematics(frame->GetValue());
+      if (frame) Frame = CodeLabelToKinematics(frame.GetValue());
 
       TString cfName = "cf";
-      if (name != nullptr) cfName = name->GetValue();
-      if (type == nullptr) return nullptr;
-      TString classType = type->GetValue();
+      if (!name.IsNull()) cfName = name.GetValue();
+      if (type.IsNull()) return nullptr;
+      TString classType = type.GetValue();
       if (classType.EqualTo("Femto1DCF")) {
         return new Femto1DCF(cfName, bins[0], min[0], max[0], Frame);
       } else if (classType.EqualTo("Femto3DCF")) {
         return new Femto3DCF(cfName, bins[0], min[0], max[0], bins[1], min[1], max[1], bins[2], min[2], max[2], Frame);
       } else if (classType.EqualTo("FemtoSHCF")) {
-        XMLNode* lXml = nod->GetChild("L");
-        Int_t L       = 3;
-        if (lXml) L = lXml->GetValue().Atoi();
+        const XMLNode& lXml = nod.GetChild("L");
+        Int_t L             = 3;
+        if (lXml) L = lXml.GetValue().Atoi();
         return new FemtoSHCF(cfName, L, bins[0], min[0], max[0], Frame);
       } else if (classType.EqualTo("FemtoDPhiDEta")) {
         return new FemtoDPhiDEta(cfName, bins[0], bins[1], min[1], max[1]);
@@ -610,23 +610,27 @@ namespace Hal {
       Double_t m1 = p.GetM1();
       Double_t m2 = p.GetM2();
       Double_t ms = m1 + m2;
-      TLorentzVector summ(sum.X(), sum.Y(), sum.Z(), TMath::Sqrt(ms * ms + sum.Mag2()));
-      auto summ2  = summ;
-      Double_t vz = summ.Z() / summ.E();
-      summ.Boost(0, 0, -vz);
-      Double_t phi = summ.Phi();
       switch (kin) {
         case EKinematics::kLCMS: {
-          TLorentzVector p1(diff.X() * 0.5, diff.Y() * 0.5, diff.Z() * 0.5, TMath::Sqrt(m1 * m1 + diff.Mag2() * 0.25));
-          TLorentzVector p2(-diff.X() * 0.5, -diff.Y() * 0.5, -diff.Z() * 0.5, TMath::Sqrt(m2 * m2 + diff.Mag2() * 0.25));
-          p1.Boost(0, 0, vz);
-          p2.Boost(0, 0, vz);
+          double Pt = sum.Pt();
+          TLorentzVector p1, p2;
+          p1.SetXYZM(0.5 * (Pt + diff.X()), 0.5 * diff.Y(), 0.5 * diff.Z(), m1);
+          p2.SetXYZM(0.5 * (Pt - diff.X()), -0.5 * diff.Y(), -0.5 * diff.Z(), m1);
+          double phi = sum.Phi();
           p1.RotateZ(phi);
           p2.RotateZ(phi);
+          double betaZ = sum.Z() / sqrt(sum.Mag2() + 4. * m1 * m1);
+          p1.Boost(0, 0, betaZ);
+          p2.Boost(0, 0, betaZ);
           p.SetTrueMomenta(p1, p2);
           p.SetMomenta(p1, p2);
         } break;
         case EKinematics::kPRF: {
+          TLorentzVector summ(sum.X(), sum.Y(), sum.Z(), TMath::Sqrt(ms * ms + sum.Mag2()));
+          auto summ2  = summ;
+          Double_t vz = summ.Z() / summ.E();
+          summ.Boost(0, 0, -vz);
+          Double_t phi = summ.Phi();
           TLorentzVector p1(diff.X(), diff.Y(), diff.Z(), TMath::Sqrt(m1 * m1 + diff.Mag2()));
           TLorentzVector p2(-diff.X(), -diff.Y(), -diff.Z(), TMath::Sqrt(m2 * m2 + diff.Mag2()));
           Double_t ptboost = summ.BoostVector().Pt();
@@ -660,15 +664,71 @@ namespace Hal {
       return ECFType::kUnkown;
     }
 
-    FemtoWeightGenerator* GetWeightGeneratorFromXLM(XMLNode* nod) {
-      XMLNode* weightType = nod->GetChild("Type");
+    Int_t PairTypeToNextInt(EPairType type) {
+      switch (type) {
+        case EPairType::kUnknown: return 0;
+        case EPairType::kPionPlusPionPlus: return 1;
+        case EPairType::kPionPlusPionMinus: return 2;
+        case EPairType::kKaonPlusKaonPlus: return 3;
+        case EPairType::kKaonPlusKaonMinus: return 4;
+
+        case EPairType::kProtonProton: return 5;
+        case EPairType::kProtonAntiproton: return 6;
+        case EPairType::kPionPlusKaonPlus: return 7;
+        case EPairType::kPionPlusKaonMinus: return 8;
+
+        case EPairType::kPionPlusProton: return 9;
+        case EPairType::kPionPlusAntiproton: return 10;
+        case EPairType::kKaonPlusProton: return 11;
+        case EPairType::kKaonPlusAntiproton: return 12;
+
+        case EPairType::kProtonLambda: return 13;
+        case EPairType::kLambdaLambda: return 14;
+        case EPairType::kKaonZeroKaonZero: return 15;
+        case EPairType::kKaonZeroKaonZeroBar: return 16;
+
+        case EPairType::kNeutronNeutron: return 17;
+        case EPairType::kNeutronProton: return 18;
+        case EPairType::kPionZeroPionZero: return 19;
+        case EPairType::kNeutronLambda: return 20;
+
+        case EPairType::kProtonSigmaPlus: return 21;
+        case EPairType::kProtonAntiSigmaPlus: return 22;
+        case EPairType::kProtonAntiLambda: return 23;
+        case EPairType::kSigmaPlusSigmaPlus: return 24;
+
+        case EPairType::kSigmaPlusAntiSigmaPlus: return 25;
+        case EPairType::kProtonXiZero: return 26;
+        case EPairType::kNeutronXiMinus: return 27;
+        case EPairType::kProtonXIMInus: return 28;
+
+        case EPairType::kNeutronXiZero: return 29;
+        case EPairType::kProtonSigmaZero: return 30;
+        case EPairType::kSigmaZeroSigmaZero: return 31;
+        case EPairType::kLambdaSigmaZero: return 32;
+
+        case EPairType::kLambdaAntiLambda: return 33;
+      }
+
+#if defined(__GNUC__) || defined(__clang__)
+      __builtin_unreachable();
+#else
+      std::abort();
+#endif
+      return -1;
+    }
+
+    Int_t GetWeightPairSupportedNo() { return 1 + PairTypeToNextInt(EPairType::kLambdaAntiLambda); }
+
+    FemtoWeightGenerator* GetWeightGeneratorFromXLM(const XMLNode& nod) {
+      const XMLNode& weightType = nod.GetChild("Type");
       if (!weightType) return nullptr;
-      TClass* weightClass     = TClass::GetClass(weightType->GetValue(), 1, 0);
+      TClass* weightClass     = TClass::GetClass(weightType.GetValue(), 1, 0);
       FemtoWeightGenerator* w = static_cast<FemtoWeightGenerator*>(weightClass->New());
       if (!w) return nullptr;
-      XMLNode* pairType        = nod->GetChild("PairType");
-      TString val              = pairType->GetValue();
-      std::vector<TString> str = Hal::Std::ExplodeString(val, ';');
+      const XMLNode& pairType  = nod.GetChild("PairType");
+      TString val              = pairType.GetValue();
+      std::vector<TString> str = Hal::Std::String::ExplodeString(val, ';');
       if (str.size() == 2) {
         Int_t pid1 = str[0].Atoi();
         Int_t pid2 = str[1].Atoi();
@@ -680,17 +740,17 @@ namespace Hal {
         lednicky->SetCoulOff();
         lednicky->SetQuantumOff();
 
-        XMLNode* quantum = nod->GetChild("QuantumOn");
-        XMLNode* strong  = nod->GetChild("StrongOn");
-        XMLNode* coul    = nod->GetChild("CoulombOn");
+        const XMLNode& quantum = nod.GetChild("QuantumOn");
+        const XMLNode& strong  = nod.GetChild("StrongOn");
+        const XMLNode& coul    = nod.GetChild("CoulombOn");
         if (quantum) {
-          if (quantum->GetValue() == "kTRUE") lednicky->SetQuantumOn();
+          if (quantum.GetValue() == "kTRUE") lednicky->SetQuantumOn();
         }
         if (strong) {
-          if (strong->GetValue() == "kTRUE") lednicky->SetStrongOn();
+          if (strong.GetValue() == "kTRUE") lednicky->SetStrongOn();
         }
         if (coul) {
-          if (coul->GetValue() == "kTRUE") lednicky->SetCoulOn();
+          if (coul.GetValue() == "kTRUE") lednicky->SetCoulOn();
         }
       }
       return w;

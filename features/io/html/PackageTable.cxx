@@ -28,12 +28,12 @@
 namespace Hal {
 
   PackageTable::PackageTable(std::initializer_list<TString> list) {
-    auto vec = Std::GetVector(list);
+    auto vec = Std::Core::GetVector(list);
     fArray.push_back(vec);
   }
 
   void PackageTable::AddRow(std::initializer_list<TString> list) {
-    auto vec = Std::GetVector(list);
+    auto vec = Std::Core::GetVector(list);
     if (fArray.size() > 0) {
       if (fArray[0].size() != vec.size()) {
         std::cout << "Cannot add row" << __FILE__ << " " << __LINE__ << std::endl;

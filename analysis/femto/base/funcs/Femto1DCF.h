@@ -19,7 +19,7 @@
 #include <TString.h>
 
 namespace Hal {
-  class CorrFit1DCF;
+  class CorrFitBaseFunc;
   class FemtoCFPainter;
   /**
    * basic class for storing 1-dim correlation functions
@@ -29,13 +29,13 @@ namespace Hal {
     friend class FemtoSerializationInterface1D;
 
   protected:
-    FemtoCFPainter* fPainter = {nullptr};  //!
     virtual TString GetPic() const;
     /**
      * set assumed names of axes
      * @param h - adress of numerator or denominator
      */
     virtual void SetAxisNames(TH1* h);
+    virtual void MakePainter(TString opt = "");
 
   public:
     Femto1DCF();
@@ -71,13 +71,13 @@ namespace Hal {
     /**
      * fit this function
      */
-    void Fit(CorrFit1DCF* fit);
+    void Fit(CorrFitBaseFunc* fit);
     /**
      * make "dummy fit" (allow to draw function )
      * does not perform any fit
      * @param fit
      */
-    void FitDummy(CorrFit1DCF* fit);
+    void FitDummy(CorrFitBaseFunc* fit);
     virtual void Browse(TBrowser* b);
     /**
      * draw scaled C-f
@@ -95,11 +95,25 @@ namespace Hal {
     virtual void Print(Option_t* opt = "") const;
     virtual TObject* GetSpecial(TString opt) const;
     /**
-     * see @see #Hal::Femto1DCFPainter#SetOptionInternal @see #Hal::FemtoCFPainter#SetOptionInternal
-     * @param option
+     * see @see #Hal::Options
+     * @param option of drawing, additional options (to divided histo):
+     * fit - draw optimized to fit (no numerators, no denominators)
+     * cf - draw CF (no numerators, no denominators)
      */
-    virtual void Draw(Option_t* option = "");
-    virtual FemtoCFPainter* GetPainter() const { return fPainter; }
+    virtual void Draw(Option_t* option = "") { DividedHisto1D::Draw(option); };
+    /**
+     * apply purity correction and recalculate errors
+     * @param h purity correction
+     * @param normalization if negative calculate own normalization
+     */
+    virtual void ApplyPurityCorrection(const TH1& h, Double_t normalization = -1);
+    /**
+     * apply purity correction and recalculate errors
+     * @param residual residual correlation
+     * @param fraction - fraction of residuals
+     * @param normalization if negative calculate own normalization
+     */
+    virtual void ApplyResidualCorrection(const TH1& residual, const TH1& fraction, Double_t normalization = -1);
     virtual ~Femto1DCF();
     ClassDef(Femto1DCF, 4)
   };

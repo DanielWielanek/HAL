@@ -6,47 +6,79 @@
  *		E-mail: daniel.wielanek@gmail.com
  *		Warsaw University of Technology, Faculty of Physics
  */
+
 #include "Painter.h"
 
+#include <Rtypes.h>
+#include <RtypesCore.h>
+#include <TCanvas.h>
+#include <TROOT.h>
+#include <TVirtualPad.h>
+#include <initializer_list>
 #include <iostream>
-#include <vector>
 
 #include "Cout.h"  //KURWA
+#include "HistoStyle.h"
+#include "LegendStyle.h"
+#include "Options.h"
 #include "PadStyle.h"
 #include "StdString.h"
 #include "Style.h"
 
-#include <TCanvas.h>
 namespace Hal {
-  const int Painter::kHtmlBit = 0;
-  const int Painter::kGridBit = 1;
-  const int Painter::kPad     = 2;
-  const int Painter::kCanvas  = 3;
+  const int Painter::kHtmlBit                  = 0;
+  const int Painter::kPadBit                   = 1;
+  const int Painter::kCanvasBit                = 2;
+  const int Painter::kSameBit                  = 3;
+  const int Painter::kBrowserBit               = 4;
+  const int Painter::kLastBitPainter           = 4;
+  Painter::commonPointers Painter::gCommonData = commonPointers();
+
   Painter::Painter() {
     fCommonData.fCanvases = new std::vector<TCanvas*>();
     fCommonData.fPads     = new std::vector<std::vector<TVirtualPad*>>();
+    fCommonData.fParent   = this;
   }
 
   Painter::~Painter() {
     CleanCommonData();
     for (auto x : fSubPainters)
       delete x;
+    if (fPadStyle) delete fPadStyle;
+    if (fHistoStyle) delete fHistoStyle;
+    if (fLegendStyle) delete fLegendStyle;
   }
 
   void Painter::AddPainter(Painter* painter) {
     painter->CleanCommonData();
-    painter->fOwnPad     = kFALSE;
-    painter->fParent     = this;
     painter->fCommonData = fCommonData;
-    fSubPainters.push_back(painter);
+    Bool_t replicate     = kFALSE;
+    for (auto i : fSubPainters) {
+      if (i == painter) replicate = kTRUE;
+    }
+    if (!replicate) { fSubPainters.push_back(painter); }
+  }
+
+  void Painter::AddAsSubPainter() {
+    auto parent = GetAncestor();
+    if (!parent) return;
+    for (auto i : parent->fSubPainters) {
+      if (i == this) return;
+    }
+    parent->fSubPainters.push_back(this);
   }
 
   void Painter::Paint() {
+    if (CheckOpt(kSameBit)) {
+      fCommonData = gCommonData;
+      auto parent = fCommonData.fParent;
+      if (parent != this) { AddAsSubPainter(); }
+    }
+    Bool_t batch = gROOT->IsBatch();
+    if (CheckOpt(kHtmlBit)) gROOT->SetBatch(kTRUE);
+    auto pad = gPad;
     if (!HasParent()) {
-      if (!fPainted) {
-        MakePadsAndCanvases();
-        fOwnPad = kTRUE;
-      }
+      if (!fPainted) { MakePadsAndCanvases(); }
       LockPad();
       TryPaint();
       UpdateAllPads();
@@ -60,6 +92,12 @@ namespace Hal {
         grand->Paint();
       }
     }
+    if (pad)
+      pad->cd();
+    else
+      gPad = nullptr;
+    gCommonData = this->fCommonData;
+    if (CheckOpt(kHtmlBit)) gROOT->SetBatch(batch);
   }
 
   void Painter::SetFlag(Int_t bit, Bool_t state) {
@@ -69,12 +107,16 @@ namespace Hal {
       CLRBIT(fDrawFlags, bit);
   }
 
+  void Painter::InnerRepaint() { std::cout << ClassName() << " does not support repaint" << std::endl; }
+
+  void Painter::OwnCanvasDivide(TCanvas* c, Int_t x, Int_t y, Int_t /*canvasNo*/) { c->Divide(x, y); }
+
   void Painter::MakeCanvasPads(Int_t x, Int_t y, Int_t canvasNo) {
     auto dividePads = [&]() {
       auto canva = GetCanvas(canvasNo);
       int count  = 0;
-      if (!TESTBIT(fDrawFlags, kPad)) {
-        canva->Divide(x, y);
+      if (!CheckOpt(kPadBit)) {
+        OwnCanvasDivide(canva, x, y, canvasNo);
       } else {  // reuse pads
         bool cont = true;
         auto gpad = gPad;
@@ -90,16 +132,25 @@ namespace Hal {
       for (int i = 0; i < x; i++) {
         for (int j = 0; j < y; j++) {
           (*fCommonData.fPads)[canvasNo].push_back(canva->cd(++count));
+          if (fPadStyle) fPadStyle->Apply(gPad);
         }
       }
     };
     LockPad();
-    if (fCommonData.fCanvases->size() > canvasNo) {
+    if (CheckOpt(kSameBit)) {
+    } else if ((int) fCommonData.fCanvases->size() > canvasNo) {
+      dividePads();
+    } else if (CheckOpt(kBrowserBit) && canvasNo == 0) {
+      TCanvas* newCanv = dynamic_cast<TCanvas*>(gPad);
+      fCommonData.fCanvases->push_back(newCanv);
+      std::vector<TVirtualPad*> pads;
+      pads.push_back(newCanv);
+      fCommonData.fPads->push_back(pads);
       dividePads();
     } else {
-      for (int i = fCommonData.fCanvases->size(); i <= canvasNo; i++) {
+      for (int i = (int) fCommonData.fCanvases->size(); i <= canvasNo; i++) {
         TCanvas* newCanv = nullptr;
-        if (TESTBIT(fDrawFlags, kPad) || TESTBIT(fDrawFlags, kCanvas)) {
+        if (CheckOpt(kPadBit) || CheckOpt(kCanvasBit)) {
           newCanv = dynamic_cast<TCanvas*>(gPad);
           if (!newCanv) {
             auto pad = gPad;
@@ -119,7 +170,7 @@ namespace Hal {
   }
 
   void Painter::UpdateAllPads() {
-    if (!fOwnPad) return;
+    if (HasParent()) return;
     for (auto pads : *fCommonData.fPads) {
       for (unsigned int i = 1; i < pads.size(); i++) {
         auto pad = pads[i];
@@ -146,21 +197,57 @@ namespace Hal {
   }
 
   void Painter::SetOption(TString option) {
-    if (Hal::Std::FindParam(option, "skip")) return;
-    if (Hal::Std::FindParam(option, "default!")) {
+    Hal::Options opt(option);
+    if (auto flag = opt.GetFlagValue("style"); flag.Length() > 0) {
+      fPredefinedStyle = flag;
+      fPredefinedStyle = fPredefinedStyle.ReplaceAll("&", "+");
+    }
+
+    if (fPredefinedStyle.Length()) {
+      auto pad = Hal::Styles::Instance().GetPadStyle(fPredefinedStyle);
+      if (pad) fPadStyle = new Hal::PadStyle(*pad);  // make copy pad style
+      if (!fPadStyle) fPadStyle = new Hal::PadStyle(fPredefinedStyle);
+      auto legend = Hal::Styles::Instance().GetLegendStyle(fPredefinedStyle);
+      if (legend) fLegendStyle = new Hal::LegendStyle(*legend);
+      auto histo = Hal::Styles::Instance().GetHistoStyle(fPredefinedStyle);
+      if (histo) fHistoStyle = new Hal::HistoStyle(*histo);
+    }
+    if (opt.HasOption("skip")) return;
+    if (opt.HasOption("default!")) {
       SetDefaultFlag();
       return;
     }
-    if (Hal::Std::FindParam(option, "grid")) {
-      Hal::PadStyle style;
-      style.SetGridx(1);
-      style.SetGridy(1);
-      SetGlobalPadStyle(style);
+
+
+    if (opt.HasOption("grid") && !fPadStyle) {
+      if (!fPadStyle) {
+        Hal::PadStyle style;
+        style.SetGridx(1);
+        style.SetGridy(1);
+        SetGlobalPadStyle(style);
+      } else {
+        fPadStyle->SetGridx(1);
+        fPadStyle->SetGridy(1);
+      }
     }
-    if (Hal::Std::FindParam(option, "default")) { SetDefaultFlag(); }
+    Bool_t logs[] = {kFALSE, kFALSE, kFALSE};
+    if (opt.HasOption("logx")) logs[0] = kTRUE;
+    if (opt.HasOption("logy")) logs[1] = kTRUE;
+    if (opt.HasOption("logz")) logs[2] = kTRUE;
+    for (int i = 0; i < 3; i++) {
+      if (logs[i] == kFALSE) continue;
+      if (!fPadStyle) {
+        Hal::PadStyle style;
+        SetGlobalPadStyle(style);
+      }
+      if (i == 0) fPadStyle->SetLogx(1);
+      if (i == 1) fPadStyle->SetLogy(1);
+      if (i == 2) fPadStyle->SetLogz(1);
+    }
+    if (opt.HasOption("default")) { SetDefaultFlag(); }
     ULong64_t defFlags = 0;
-    if (Hal::Std::FindParam(option, "keep", kTRUE)) { defFlags = fDrawFlags; }
-    if (Hal::Std::FindParam(option, "html", kTRUE)) {
+    if (opt.HasOption("keep")) { defFlags = fDrawFlags; }
+    if (opt.HasOption("html")) {
       SETBIT(defFlags, kHtmlBit);
       if (defFlags != fDrawFlags) {
         fOptionsChanged = kTRUE;
@@ -170,17 +257,44 @@ namespace Hal {
     } else {
       CLRBIT(defFlags, kHtmlBit);
     }
-    if (Hal::Std::FindParam(option, "canvas", kTRUE)) {
+    if (opt.HasOption("canvas")) {
       fOptionsChanged = kTRUE;
-      SETBIT(defFlags, kCanvas);
-      CLRBIT(defFlags, kPad);
+      SETBIT(defFlags, kCanvasBit);
+      CLRBIT(defFlags, kPadBit);
+      CLRBIT(defFlags, kSameBit);
     }
-    if (Hal::Std::FindParam(option, "pad", kTRUE)) {
+    auto margin = opt.GetLabeledArray("margin");
+    if (margin.values.size() == 4) {
+      if (!fPadStyle) {
+        Hal::PadStyle style(margin.values[0], margin.values[1], margin.values[2], margin.values[3]);
+        SetGlobalPadStyle(style);
+      } else {
+        fPadStyle->SetLeftMargin(margin.values[0]);
+        fPadStyle->SetBottomMargin(margin.values[1]);
+        fPadStyle->SetRightMargin(margin.values[2]);
+        fPadStyle->SetTopMargin(margin.values[3]);
+      }
+    }
+    if (opt.HasOption("pad")) {
       fOptionsChanged = kTRUE;
-      SETBIT(defFlags, kPad);
-      CLRBIT(defFlags, kCanvas);
+      SETBIT(defFlags, kPadBit);
+      CLRBIT(defFlags, kCanvasBit);
+      CLRBIT(defFlags, kSameBit);
     }
-    auto newOpt = SetOptionInternal(option, defFlags);
+    if (opt.HasOption("same")) {
+      fOptionsChanged = kTRUE;
+      CLRBIT(defFlags, kPadBit);
+      CLRBIT(defFlags, kCanvasBit);
+      SETBIT(defFlags, kSameBit);
+    }
+    if (opt.HasOption("browser")) {
+      CLRBIT(defFlags, kPadBit);
+      CLRBIT(defFlags, kCanvasBit);
+      CLRBIT(defFlags, kSameBit);
+      CLRBIT(defFlags, kHtmlBit);
+      SETBIT(defFlags, kBrowserBit);
+    }
+    auto newOpt = SetOptionInternal(opt, defFlags);
     if (newOpt != fDrawFlags) {
       fOptionsChanged = kTRUE;
       fDrawFlags      = newOpt;
@@ -188,12 +302,12 @@ namespace Hal {
   }
 
   Bool_t Painter::HasParent() const {
-    if (fParent) return kTRUE;
+    if (fCommonData.fParent != this) return kTRUE;
     return kFALSE;
   }
 
   Bool_t Painter::GetPatterns(TString opt, TString flag, std::vector<double>& vals) const {
-    auto vec = Hal::Std::ExplodeString(opt, ',');
+    auto vec = Hal::Std::String::ExplodeString(opt, ',');
     if (vec.size() == 0) return kFALSE;
     TString match = Form("%s=", flag.Data());
     if (!vec[0].Contains(match)) return kFALSE;
@@ -205,10 +319,10 @@ namespace Hal {
     return kTRUE;
   }
 
-  void Painter::ContitionalPattern(TString& option, TString pattern, ULong64_t& drawOpt, Int_t bit, Bool_t remove) const {
-    Int_t flag = Hal::Std::FindParam2(option, pattern, remove);
-    if (flag == 1) SETBIT(drawOpt, bit);
-    if (flag == -1) CLRBIT(drawOpt, bit);
+  void
+  Painter::ContitionalPattern(const Options& option, TString pattern, ULong64_t& drawOpt, Int_t bit, Bool_t /*remove*/) const {
+    if (option.HasOption(pattern)) SETBIT(drawOpt, bit);
+    if (option.HasNotOption(pattern)) CLRBIT(drawOpt, bit);
   }
 
   void Painter::LockPad() { fTempPad = gPad; }
@@ -232,20 +346,20 @@ namespace Hal {
     return (*fCommonData.fPads)[canvasNo][index];
   }
 
-  Painter* Painter::GetAncestor() const {
-    if (HasParent()) { return GetParent(); }
-    return GetAncestor();
+  Painter* Painter::GetAncestor() {
+    if (HasParent()) { return GetParent()->GetAncestor(); }
+    return this;
   }
 
   void Painter::SetGlobalPadStyle(Hal::PadStyle& pad) { fPadStyle = new Hal::PadStyle(pad); }
 
   Bool_t Painter::CanvasExist(Int_t canvasNo) const {
-    if (fCommonData.fCanvases->size() > canvasNo) return kTRUE;
+    if ((int) fCommonData.fCanvases->size() > canvasNo) return kTRUE;
     return kFALSE;
   }
 
   void Painter::CleanCommonData() {
-    if (!fOwnPad) return;
+    if (HasParent()) return;
     if (fCommonData.fCanvases) {
       for (auto canv : *fCommonData.fCanvases)
         delete canv;
@@ -258,12 +372,16 @@ namespace Hal {
     }
   }
 
-
   void Painter::ResetFewBits(ULong64_t& flag, std::initializer_list<Int_t> bits, Int_t set) const {
     for (auto ibit : bits)
       CLRBIT(flag, ibit);
     if (set >= 0) SETBIT(flag, set);
   }
 
+  void SimplePainter::MakePadsAndCanvases() { MakeCanvasPads(1, 1, 0); }
+
+  void Painter::ApplyGlobalPadStyle() const {
+    if (gPad && fPadStyle) fPadStyle->Apply(gPad);
+  }
 
 } /* namespace Hal */

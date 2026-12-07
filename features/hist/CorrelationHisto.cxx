@@ -44,16 +44,16 @@ namespace Hal {
 
   CorrelationHisto::CorrelationHisto(std::initializer_list<std::initializer_list<Double_t>> vals,
                                      std::initializer_list<TString> names) {
-    auto ranges = Hal::Std::GetVector(vals);
-    auto namess = Hal::Std::GetVector(names);
+    auto ranges = Hal::Std::Core::GetVector(vals);
+    auto namess = Hal::Std::Core::GetVector(names);
     if (ranges.size() > namess.size()) {
-      for (int i = namess.size(); i < ranges.size(); i++) {
+      for (unsigned int i = namess.size(); i < ranges.size(); i++) {
         namess.push_back(Form("Par_%i", i));
       }
     }
     fNParams = ranges.size();
     for (int i = 0; i < fNParams; i++) {
-      auto vec = Hal::Std::GetVector(ranges[i]);
+      auto vec = Hal::Std::Core::GetVector(ranges[i]);
       fAxesConf.push_back(Hal::HistogramAxisConf(namess[i], vec[0], vec[1], vec[2]));
     }
     fNTest    = -1;
@@ -61,11 +61,11 @@ namespace Hal {
   }
 
   void CorrelationHisto::Fill(std::vector<Double_t> params) {
-    if (params.size() != fNParams) return;
+    if ((int) params.size() != fNParams) return;
     //    HalCoutDebug();
     if (fAutoFill) {
       //      HalCoutDebug();
-      if (fTestValues.size() < fNTest) {
+      if ((int) fTestValues.size() < fNTest) {
 
         fTestValues.push_back(params);
         return;
@@ -91,11 +91,11 @@ namespace Hal {
   }
 
   void CorrelationHisto::Fill(std::vector<Double_t> params, Double_t weight) {
-    if (params.size() != fNParams) return;
+    if ((int) params.size() != fNParams) return;
     //    HalCoutDebug();
     if (fAutoFill) {
       //      HalCoutDebug();
-      if (fTestValues.size() < fNTest) {
+      if ((int) fTestValues.size() < fNTest) {
 
         fTestValues.push_back(params);
         return;
@@ -159,7 +159,7 @@ namespace Hal {
     for (int par = 0; par < fNParams; par++) {
       double mini = 1E+9, maxi = 1E-9, av, sum = 0;
       double n = fNTest;
-      for (unsigned int ent = 0; ent < fNTest; ent++) {
+      for (int ent = 0; ent < fNTest; ent++) {
         double j = fTestValues[ent][par];
         sum += j;
         mini = TMath::Min(mini, j);
@@ -167,7 +167,7 @@ namespace Hal {
       }
       av         = sum / n;
       double rms = 0;
-      for (unsigned int ent = 0; ent < fNTest; ent++) {
+      for (int ent = 0; ent < fNTest; ent++) {
         double j = fTestValues[ent][par];
         rms += (av - j) * (av - j);
       }
@@ -212,36 +212,6 @@ namespace Hal {
     }
   }
 
-  void CorrelationHisto::Draw(Option_t* opt) {
-    TString option   = opt;
-    Bool_t logx      = Hal::Std::FindParam(option, "logx", kTRUE);
-    Bool_t logy      = Hal::Std::FindParam(option, "logy", kTRUE);
-    Bool_t logz      = Hal::Std::FindParam(option, "logz", kTRUE);
-    Bool_t gridx     = Hal::Std::FindParam(option, "gridx", kTRUE);
-    Bool_t gridy     = Hal::Std::FindParam(option, "gridy", kTRUE);
-    TString otherOpt = option;
-    auto pads        = Hal::Std::GetGridPad(fNParams, fNParams, 0.124, 0.124);
-    int count        = 0;
-    for (int i = 0; i < fNParams; i++) {
-      for (int j = i; j < fNParams; j++) {
-        pads[i][j]->cd();
-        if (otherOpt.Length() == 0)
-          fHistograms[count++]->Draw("col");
-        else
-          fHistograms[count++]->Draw(otherOpt);
-        if (logx) gPad->SetLogx();
-        if (i != j) {
-          if (logy) gPad->SetLogy();
-          if (logz) gPad->SetLogz();
-        } else {
-          if (logz) gPad->SetLogy();
-        }
-        if (gridx) gPad->SetGridx();
-        if (gridy) gPad->SetGridy();
-      }
-    }
-  }
-
   CorrelationHisto::~CorrelationHisto() {
     if (fHistograms.size()) {
       for (int i = 0; i < fNHistograms; i++) {
@@ -249,6 +219,8 @@ namespace Hal {
       }
     }
   }
+
+  void CorrelationHisto::MakePainter(TString /*opt*/) { fPainter = new CorrelationHistoPainter(this); }
 
   Bool_t CorrelationHisto::CanBeTableElement() const { return kFALSE; }
 
@@ -273,7 +245,7 @@ namespace Hal {
     gROOT->SetBatch(kTRUE);
     if (fNParams < 5) {
       TCanvas* c1 = new TCanvas("canvas", "canvas", 0, 0, 1000, 1500);
-      auto pads   = Hal::Std::GetGridPad(fNParams, fNParams, 0.124, 0.124);
+      auto pads   = Hal::Std::Hist::GetGridPad(fNParams, fNParams, 0.124, 0.124);
       int count   = 0;
       for (int i = 0; i < fNParams; i++) {
         for (int j = i; j < fNParams; j++) {
@@ -365,6 +337,34 @@ namespace Hal {
     for (int i = 0; i < fNHistograms; i++) {
       fHistograms[i]->Add(copy->fHistograms[i]);
     }
+  }
+
+  void CorrelationHistoPainter::MakeHistograms() {
+    for (int i = 0; i < fHisto->GetNParams(); i++) {
+      for (int j = i; j < fHisto->GetNParams(); j++) {
+        fPads[i][j]->cd();
+        fHisto->GetCorrelationHisto(i, j)->Draw("colz");
+        ApplyGlobalPadStyle();
+      }
+    }
+  }
+
+  void CorrelationHistoPainter::MakePadsAndCanvases() {
+    MakeCanvasPads(fHisto->GetNParams(), fHisto->GetNParams(), 1);
+    GetCanvas(0)->cd();
+  }
+
+  void CorrelationHistoPainter::OwnCanvasDivide(TCanvas* c, Int_t /*x*/, Int_t /*y*/, Int_t /*canvasNo*/) {
+    c->cd();
+    fPads = Hal::Std::Hist::GetGridPad(fHisto->GetNParams(), fHisto->GetNParams(), 0.124, 0.124);
+  }
+
+  void CorrelationHistoPainter::InnerRepaint() { std::cout << fHisto->ClassName() << " does not support redraw" << std::endl; }
+
+
+  void CorrelationHistoPainter::InnerPaint() {
+    MakePadsAndCanvases();
+    MakeHistograms();
   }
 
 }  // namespace Hal

@@ -9,13 +9,14 @@
 
 #include "Femto1DCF.h"
 
-#include "CorrFit1DCF.h"
+#include "CorrFitBaseFunc.h"
 #include "Cout.h"
 #include "Femto1DCFPainter.h"
 #include "FemtoPair.h"
 #include "FemtoSerializationInterface1D.h"
 #include "HtmlCore.h"
 #include "Std.h"
+#include "StdHist.h"
 
 #include <Rtypes.h>
 #include <RtypesCore.h>
@@ -84,7 +85,6 @@ namespace Hal {
   Femto1DCF::Femto1DCF(const Femto1DCF& other) : DividedHisto1D(other), fFrame(other.fFrame) {}
 
   Femto1DCF::~Femto1DCF() {
-    if (fPainter) delete fPainter;
     // TODO Auto-generated destructor stub
   }
 
@@ -147,7 +147,7 @@ namespace Hal {
   void Femto1DCF::Browse(TBrowser* b) {
     gPad->Clear();
     TVirtualPad* c1 = gPad;
-    Draw("all");
+    Draw("all+browser");
     gPad = c1;
     b->Add(fNum);
     b->Add(fDen);
@@ -159,9 +159,9 @@ namespace Hal {
     Cout::Text(text, "L", kWhite);
   }
 
-  void Femto1DCF::Fit(CorrFit1DCF* fit) { fit->Fit(this); }
+  void Femto1DCF::Fit(CorrFitBaseFunc* fit) { fit->Fit(this); }
 
-  void Femto1DCF::FitDummy(CorrFit1DCF* fit) { fit->FitDummy(this); }
+  void Femto1DCF::FitDummy(CorrFitBaseFunc* fit) { fit->FitDummy(this); }
 
   TObject* Femto1DCF::GetSpecial(TString opt) const {
     if (opt == "serialization") return new FemtoSerializationInterface1D();
@@ -169,16 +169,68 @@ namespace Hal {
     return nullptr;
   }
 
-  void Femto1DCF::Draw(Option_t* option) {
-    TString options = option;
-    if (fPainter) {
-      fPainter->SetOption(option);
-      fPainter->Paint();
-    } else {
-      fPainter = new Hal::Femto1DCFPainter(this);
-      fPainter->SetOption(option);
-      fPainter->Paint();
+  void Femto1DCF::ApplyPurityCorrection(const TH1& h, Double_t normalization) {
+    Double_t mu = 0;
+    if (!Hal::Std::Hist::AreSimilar(fNum, &h, false)) {
+      Cout::PrintInfo("Femto1DCF::ApplyPurityCorrection not compatible histograms!", EInfo::kWarning);
+      return;
+    }
+    if (normalization < 0) {
+      mu = fScale;
+      if (mu == 0) mu = 1.0 / CalculateRawRatio(fNormMin[0], fNormMax[0], false);
+    } else
+      mu = 1.0 / normalization;
+    for (int i = 1; i <= fNum->GetNbinsX(); i++) {
+      const Double_t purity = h.GetBinContent(i);
+      const Double_t Dm     = fDen->GetBinContent(i);
+      const Double_t Nm     = fNum->GetBinContent(i);
+      const Double_t Dg     = Dm * purity;
+      const Double_t Ng     = Nm + (1.0 - 1.0 / purity) * purity * Dm / mu;
+      const Double_t Nbe    = fNum->GetBinError(i);
+      const Double_t Dbe    = fDen->GetBinError(i);
+      fDen->SetBinContent(i, Dg);
+      if (!TMath::IsNaN(Ng)) {
+        fNum->SetBinContent(i, Ng);
+        fNum->SetBinError(i, Nbe * purity);
+      } else {
+        fNum->SetBinContent(i, 0);
+      }
+      fDen->SetBinError(i, Dbe * purity);
     }
   }
+
+  void Femto1DCF::ApplyResidualCorrection(const TH1& residual, const TH1& fraction, Double_t normalization) {
+    Double_t mu = 0;
+    if (!Hal::Std::Hist::AreSimilar(fNum, &residual, false) || !Hal::Std::Hist::AreSimilar(fNum, &fraction, false)) {
+      Cout::PrintInfo("Femto1DCF::ApplyResidualCorrection not compatible histograms!", EInfo::kWarning);
+      return;
+    }
+    if (normalization < 0) {
+      mu = fScale;
+      if (mu == 0) mu = 1.0 / CalculateRawRatio(fNormMin[0], fNormMax[0], false);
+    } else
+      mu = 1.0 / normalization;
+    for (int i = 1; i <= fNum->GetNbinsX(); i++) {
+      const Double_t purity  = 1.0 - fraction.GetBinContent(i);
+      const Double_t lambda  = residual.GetBinContent(i);
+      const Double_t Dm      = fDen->GetBinContent(i);
+      const Double_t Nm      = fNum->GetBinContent(i);
+      const Double_t Dg      = Dm * purity;
+      const Double_t Ng      = Nm - lambda * (1.0 - purity) * Dm / mu;
+      const Double_t sigmaNm = fNum->GetBinError(i);
+      const Double_t sigmaDm = fDen->GetBinError(i);
+      const Double_t Nbe2    = sigmaNm * sigmaNm + sigmaDm * sigmaDm * TMath::Power(lambda * (1.0 - purity) / mu, 2);
+      const Double_t Nbe     = TMath::Sqrt(Nbe2);
+      const Double_t Dbe     = fDen->GetBinError(i);
+      //  std::cout << i << " " << Nm << "-" << lambda << "*" << (1.0 - purity) << "*" << Dm << "/" << mu << std::endl;
+
+      fDen->SetBinContent(i, Dg);
+      fNum->SetBinContent(i, Ng);
+      fDen->SetBinError(i, Dbe * purity);
+      fNum->SetBinError(i, Nbe);
+    }
+  }
+
+  void Femto1DCF::MakePainter(TString /*opt*/) { fPainter = new Hal::Femto1DCFPainter(this); }
 
 }  // namespace Hal

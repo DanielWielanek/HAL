@@ -620,7 +620,7 @@ ClassImp(FemtoWeightGeneratorLednicky)
 #endif
   }
 
-  Bool_t FemtoWeightGeneratorLednicky::Init(Int_t task_id, FemtoPair * /*pair*/) {
+  Bool_t FemtoWeightGeneratorLednicky::Init(Int_t task_id, FemtoPair* /*pair*/) {
     FsiInit();
     fTaskID = task_id;
     return kTRUE;
@@ -806,7 +806,7 @@ ClassImp(FemtoWeightGeneratorLednicky)
     return Femto::EPairType::kUnknown;
   }
 
-  void FemtoWeightGeneratorLednicky::Print(Option_t * /*option*/) const {
+  void FemtoWeightGeneratorLednicky::Print(Option_t* /*option*/) const {
     Cout::Text(ClassName(), "L");
     Cout::Text(Femto::PairTypeToString(fPairType), "L");
     if (fIqs == 1) {
@@ -877,6 +877,21 @@ ClassImp(FemtoWeightGeneratorLednicky)
 #endif
     ltran12();
     fsiw(1, fWeif, fWei, fWein);
+  }
+
+  Bool_t FemtoWeightGeneratorLednicky::IsQuantumOn() const {
+    if (fIqs == 1) return true;
+    return false;
+  }
+
+  Bool_t FemtoWeightGeneratorLednicky::IsStrongOn() const {
+    if (fIch == 1) return true;
+    return false;
+  }
+
+  Bool_t FemtoWeightGeneratorLednicky::IsCoulOn() const {
+    if (fIsi == 1) return true;
+    return false;
   }
 
 }  // namespace Hal

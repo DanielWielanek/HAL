@@ -27,43 +27,43 @@ namespace Hal {
     /**
      * Type of the pair for which the calculation is done
      */
-    Femto::EPairType fPairType;
+    Femto::EPairType fPairType = {Femto::EPairType::kUnknown};
     /**
      * id of task that own this weight
      */
-    Int_t fTaskID;
+    Int_t fTaskID = {0};
     /**
      * relative momentum out component in PRF
      */
-    Double_t fKStarOut;
+    Double_t fKStarOut = {0};
     /**
      * relative momentum side component in PRF
      */
-    Double_t fKStarSide;
+    Double_t fKStarSide = {0};
     /**
      * relative momentum long component in PRF
      */
-    Double_t fKStarLong;
+    Double_t fKStarLong = {0};
     /**
      * relative momentum magnitude
      */
-    Double_t fKStar;
+    Double_t fKStar = {0};
     /**
      * elative separation out component in PRF
      */
-    Double_t fRStarOut;
+    Double_t fRStarOut = {0};
     /**
      * relative separation side component in PRF
      */
-    Double_t fRStarSide;
+    Double_t fRStarSide = {0};
     /**
      * relative separation long component in PRF
      */
-    Double_t fRStarLong;
+    Double_t fRStarLong = {0};
     /**
      *  relative separation magnitude
      */
-    Double_t fRStar;
+    Double_t fRStar = {0};
     /**
      * calculate prf variables r* is in fm/c
      * @param pair
@@ -90,13 +90,13 @@ namespace Hal {
      * @param aModel object to copy
      * @return new copy of class
      */
-    virtual FemtoWeightGenerator& operator=(const FemtoWeightGenerator& aModel);
+    FemtoWeightGenerator& operator=(const FemtoWeightGenerator& aModel);
     /**
      * return weight of pair
      * @param pair pair used for calculating weights
      * @return calculated weight
      */
-    virtual Double_t GenerateWeight(FemtoPair* pair);
+    virtual Double_t GenerateWeight(FemtoPair* /*pair*/) { return 1.; };
     /**
      * set pair type
      * @param aPairType pair type
@@ -184,6 +184,21 @@ namespace Hal {
      */
     virtual Bool_t IsPairSupported(Femto::EPairType /*type*/) const { return kFALSE; };
     virtual void Print(Option_t* option = "") const;
+    /**
+     *
+     * @return true if quantum statistic is enabled
+     */
+    virtual Bool_t IsQuantumOn() const { return false; }
+    /**
+     *
+     * @return  true if quantum strong FSI is enabled
+     */
+    virtual Bool_t IsStrongOn() const { return false; }
+    /**
+     *
+     * @return  true coulomb FSI is enabled
+     */
+    virtual Bool_t IsCoulOn() const { return false; }
     virtual Package* Report() const;
     virtual ~FemtoWeightGenerator();
 

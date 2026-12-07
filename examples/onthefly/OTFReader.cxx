@@ -53,7 +53,7 @@ namespace HalOTF {
           return Hal::Task::EInitFlag::kERROR;
         } else {
           fHalMcEvent = new HalOTF::McEvent();
-          mng->Register("HalEvent.", "HalEvents", fHalMcEvent, kFALSE);
+          mng->Register(Hal::Const::DefaultBranchName(), "HalEvents", fHalMcEvent, kFALSE);
           fTranslateInterface = fHalMcEvent->CreateInterface();
         }
       } break;
@@ -62,7 +62,7 @@ namespace HalOTF {
           return Hal::Task::EInitFlag::kERROR;
         } else {
           fHalRecoEvent = new HalOTF::RecoEvent();
-          mng->Register("HalEvent.", "HalEvents", fHalRecoEvent, kFALSE);
+          mng->Register(Hal::Const::DefaultBranchName(), "HalEvents", fHalRecoEvent, kFALSE);
           fTranslateInterface = fHalRecoEvent->CreateInterface();
         }
       } break;
@@ -71,7 +71,7 @@ namespace HalOTF {
           return Hal::Task::EInitFlag::kERROR;
         } else {
           fHalComplexEvent = new HalOTF::ComplexEvent();
-          mng->Register("HalEvent.", "HalEvents", fHalComplexEvent, kFALSE);
+          mng->Register(Hal::Const::DefaultBranchName(), "HalEvents", fHalComplexEvent, kFALSE);
           fTranslateInterface = fHalComplexEvent->CreateInterface();
         }
       } break;
@@ -101,8 +101,8 @@ namespace HalOTF {
 
   void Reader::Translate(TString opt) {
     Int_t flag = 0;
-    if (Hal::Std::FindParam(opt, "sim")) { flag = 1; }
-    if (Hal::Std::FindParam(opt, "reco")) { flag += 2; }
+    if (Hal::Std::String::FindParam(opt, "sim")) { flag = 1; }
+    if (Hal::Std::String::FindParam(opt, "reco")) { flag += 2; }
     switch (flag) {
       case 1: fTranslate = Hal::EFormatType::kSim; break;
       case 2: fTranslate = Hal::EFormatType::kReco; break;

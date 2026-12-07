@@ -12,6 +12,7 @@
 #include "ComplexEvent.h"
 #include "ComplexTrack.h"
 #include "CutMonitor.h"
+#include "DataFormatManager.h"
 #include "Package.h"
 #include "Parameter.h"
 #include "TwoTrack.h"
@@ -48,11 +49,12 @@ namespace Hal {
     return report;
   }
 
-  void ComplexMonitor::Update(Bool_t passed, TObject* obj) {}
+  void ComplexMonitor::Update(Bool_t /*passed*/, TObject* /*obj*/) {}
 
   Bool_t ComplexMonitor::Init(Int_t task_id) {
+    auto event = Hal::DataFormatManager::Instance()->GetFormat(task_id);
+    if (!dynamic_cast<const Hal::ComplexEvent*>(event)) return kFALSE;
     fMonitor->SetCollectionID(fCollectionID);
-
     return fMonitor->Init(task_id);
   }
 
@@ -89,7 +91,9 @@ namespace Hal {
     fMonitor->Update(passed, event);
   }
 
-  Hal::CutMonitor* EventCutMonitorImaginary::MakeCopy(TString opt) const { return new EventCutMonitorImaginary(*this); }
+  Hal::CutMonitor* EventCutMonitorImaginary::MakeCopy(const CutOptions& /*opt*/) const {
+    return new EventCutMonitorImaginary(*this);
+  }
 
   //======================================================
 
@@ -99,7 +103,9 @@ namespace Hal {
     fMonitor->Update(passed, track);
   }
 
-  Hal::CutMonitor* TrackCutMonitorImaginary::MakeCopy(TString opt) const { return new TrackCutMonitorImaginary(*this); }
+  Hal::CutMonitor* TrackCutMonitorImaginary::MakeCopy(const CutOptions& /*opt*/) const {
+    return new TrackCutMonitorImaginary(*this);
+  }
 
   //======================================================
 
@@ -108,7 +114,9 @@ namespace Hal {
     fMonitor->Update(passed, &fPair);
   }
 
-  Hal::CutMonitor* TwoTrackCutMonitorImaginary::MakeCopy(TString opt) const { return new TwoTrackCutMonitorImaginary(*this); }
+  Hal::CutMonitor* TwoTrackCutMonitorImaginary::MakeCopy(const CutOptions& /*opt*/) const {
+    return new TwoTrackCutMonitorImaginary(*this);
+  }
 
   //======================================================
 
@@ -117,7 +125,7 @@ namespace Hal {
     fMonitor->Update(passed, event);
   }
 
-  Hal::CutMonitor* EventCutMonitorReal::MakeCopy(TString opt) const { return new EventCutMonitorReal(*this); }
+  Hal::CutMonitor* EventCutMonitorReal::MakeCopy(const CutOptions& /*opt*/) const { return new EventCutMonitorReal(*this); }
 
   //======================================================
 
@@ -126,7 +134,7 @@ namespace Hal {
     fMonitor->Update(passed, track);
   }
 
-  Hal::CutMonitor* TrackCutMonitorReal::MakeCopy(TString opt) const { return new TrackCutMonitorReal(*this); }
+  Hal::CutMonitor* TrackCutMonitorReal::MakeCopy(const CutOptions& /*opt*/) const { return new TrackCutMonitorReal(*this); }
 
   //======================================================
 
@@ -135,7 +143,7 @@ namespace Hal {
     fMonitor->Update(passed, &fPair);
   }
 
-  Hal::CutMonitor* TwoTrackCutMonitorReal::MakeCopy(TString opt) const { return new TwoTrackCutMonitorReal(*this); }
+  Hal::CutMonitor* TwoTrackCutMonitorReal::MakeCopy(const CutOptions& /*opt*/) const { return new TwoTrackCutMonitorReal(*this); }
 
   Bool_t ComplexMonitor::AreSimilar(const Hal::CutMonitor& other) const {
     TString classThis  = ClassName();
@@ -147,7 +155,7 @@ namespace Hal {
     return kFALSE;
   }
 
-  void ComplexMonitor::MakeComplexAxes(TString opt) {
+  void ComplexMonitor::MakeComplexAxes(const CutOptions& opt) {
     if (fMonitor) fMonitor->MakeComplexAxes(opt);
   }
 

@@ -12,6 +12,10 @@
 #include "McEvent.h"
 #include "McTrack.h"
 
+namespace OTF {
+  class McTrack;
+}  // namespace OTF
+
 namespace HalOTF {
   class McEvent : public Hal::McEvent {
   public:
@@ -25,8 +29,13 @@ namespace HalOTF {
   };
 
   class McTrack : public Hal::McTrack {
+    Int_t fGeneratorId = {-1};
+
   public:
     McTrack() {};
+    McTrack& operator=(const OTF::McTrack& other);
+    Int_t GetGeneratorId() const { return fGeneratorId; }
+    void SetGeneratorId(Int_t id) { fGeneratorId = id; }
     virtual ~McTrack() {};
     ClassDef(McTrack, 1)
   };

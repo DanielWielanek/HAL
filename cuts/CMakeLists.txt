@@ -4,21 +4,9 @@ ${HAL_DATA}
 ${HAL_CUTS}
 )
 
-Set(SYSTEM_INCLUDE_DIRECTORIES
- ${ROOT_INCLUDE_DIR} 
- ${BASE_INCLUDE_DIRECTORIES}
-)
-
-Set(LINK_DIRECTORIES
-  ${ROOT_LIBRARY_DIR}
-  ${GSL_LIBRARY_DIRS} 
-)
-
-Include_Directories(${INCLUDE_DIRECTORIES})
-Include_Directories(SYSTEM ${SYSTEM_INCLUDE_DIRECTORIES})
-
- 
-Link_Directories( ${LINK_DIRECTORIES})
+if(WARNING_FLAGS)
+    add_compile_options( ${MY_WARNINGS})
+endif()
 
 set(SRCS
 
@@ -59,6 +47,7 @@ trackcuts/detector/TrackDCAPipeCut.cxx
 trackcuts/detector/TrackTpcToFThresholdlessCut.cxx
 trackcuts/detector/TrackChi2Cut.cxx
 
+trackcuts/kinematics/TrackBasicKinematicsCut.cxx
 trackcuts/kinematics/TrackBetaCut.cxx
 trackcuts/kinematics/TrackEtaCut.cxx
 trackcuts/kinematics/TrackMassCut.cxx
@@ -76,12 +65,14 @@ trackcuts/kinematics/TrackKinematicsCutAndMonitor.cxx
 trackcuts/monprop/DCAPropertyMonitor.cxx
 trackcuts/monprop/TofPropertyMonitor.cxx
 
-trackcuts/mc/TrackBasicMCCut.cxx
+trackcuts/mc/TrackBasicMcCut.cxx
 trackcuts/mc/TrackFreezeoutCut.cxx
-trackcuts/mc/TrackMCCut.cxx
+trackcuts/mc/TrackMcCut.cxx
 trackcuts/mc/TrackPdgCut.cxx
 trackcuts/mc/TrackStartPositionCut.cxx
 trackcuts/mc/TrackPdgBinCut.cxx
+trackcuts/mc/TrackMcParentCut.cxx
+trackcuts/mc/TrackAncestorPdgBinCut.cxx
 
 trackcuts/resolution/TrackDeltaMomCut.cxx
 trackcuts/resolution/TrackDeltaMomentumCut.cxx
@@ -122,6 +113,8 @@ twotrackcuts/TwoTrackDebugCut.cxx
 twotrackcuts/mc/TwoTrackFemtoPRFCut.cxx
 twotrackcuts/mc/PdgBinPairCut.cxx
 twotrackcuts/mc/SameMotherMcCut.cxx
+twotrackcuts/mc/TwoTrackAncestorPdgBinCut.cxx
+twotrackcuts/mc/TwoTrackMcCut.cxx
 twotrackcuts/TwoTrackVirtualCut.cxx
 #CUT MONITORS
 cutmonitors/CutMonitorFieldIdTranslator.cxx
@@ -141,8 +134,6 @@ cutmonitors/customized/TrackFlagMonitor.cxx
 cutmonitors/CutMonitorComplex.cxx
 )
 
-Set(HEADERS )
-Set(LINKDEF HalCutLinkDef.h)
 Set(LIBRARY_NAME HalCut)
 Set(DEPENDENCIES HalData)
 

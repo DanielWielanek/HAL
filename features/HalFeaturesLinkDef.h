@@ -7,6 +7,14 @@
 
 #pragma link C++ namespace Hal;
 #pragma link C++ namespace Hal::Std;
+#pragma link C++ namespace Hal::Units;
+#pragma link C++ namespace Hal::Simd;
+#pragma link C++ namespace Hal::Std::Hist;
+#pragma link C++ namespace Hal::Std::Math;
+#pragma link C++ namespace Hal::Std::String;
+#pragma link C++ namespace Hal::Std::LorentzGenerator;
+#pragma link C++ namespace Hal::Std::OpenMP;
+#pragma link C++ namespace Hal::Std::PredefinedStyle;
 #ifdef __MAKECINT__
 #endif
 
@@ -28,12 +36,12 @@
 #pragma link C++ enum Hal::EFormatDepth;
 #pragma link C++ enum Hal::EFormatType;
 #pragma link C++ enum Hal::HtmlTableRowClass;
-#pragma link C++ class Hal::OptionArray + ;
+#pragma link C++ class Hal::Options + ;
 #pragma link C++ class Hal::UniqueOptions + ;
-#pragma link C++ class Hal::OptionConverter + ;
 #pragma link C++ class Hal::MainOption + ;
 #pragma link C++ class Hal::PackageSql + ;
 #pragma link C++ class Hal::Object + ;
+#pragma link C++ class Hal::DrawableObject + ;
 #pragma link C++ class Hal::MultiGraph + ;
 #pragma link C++ class Hal::Cout + ;
 #pragma link C++ class Hal::Pointer < TObject> + ;
@@ -41,7 +49,10 @@
 
 #pragma link C++ class Hal::Link + ;
 #pragma link C++ class Hal::Const + ;
-#pragma link C++ class Hal::Jobs + ;
+#pragma link C++ class Hal::JobQueue + ;
+#pragma link C++ class Hal::JobTorque + ;
+#pragma link C++ class Hal::JobSbatch + ;
+
 
 #pragma link C++ class Hal::HtmlCore + ;
 #pragma link C++ class Hal::HtmlDiv + ;
@@ -56,6 +67,8 @@
 #pragma link C++ class Hal::DividedHisto1D + ;
 #pragma link C++ class Hal::DividedHisto2D + ;
 #pragma link C++ class Hal::DividedHisto3D + ;
+#pragma link C++ class Hal::HistoPainter + ;
+#pragma link C++ class Hal::DividedHistoPainter + ;
 
 #pragma link C++ class Hal::ChiSqMap2D + ;
 
@@ -106,21 +119,42 @@
 #pragma link C++ class Hal::FastHist2D + ;
 #pragma link C++ class Hal::FastHist3D + ;
 #pragma link C++ class Hal::Style + ;
+#pragma link C++ class Hal::Styles + ;
 #pragma link C++ class Hal::PadStyle + ;
 #pragma link C++ class Hal::MarkerStyle + ;
 #pragma link C++ class Hal::LineStyle + ;
 #pragma link C++ class Hal::FillStyle + ;
 #pragma link C++ class Hal::AxisStyle + ;
 #pragma link C++ class Hal::HistoStyle + ;
+#pragma link C++ class Hal::PaveStyle + ;
 #pragma link C++ class Hal::LegendStyle + ;
+#pragma link C++ class Hal::TextStyle + ;
 #pragma link C++ class Hal::CorrelationHisto + ;
+#pragma link C++ class Hal::CorrelationHistoPainter + ;
 #pragma link C++ class Hal::Painter + ;
+#pragma link C++ class Hal::SimplePainter + ;
+
+#pragma link C++ class Hal::ManyPolynomialsX + ;
+#pragma link C++ class Hal::PeakFitterX + ;
+#pragma link C++ class Hal::Sh::Indexes + ;
+#pragma link C++ class Hal::Sh::IndexesShort + ;
+#pragma link C++ class Hal::Sh::YlmMath + ;
+#pragma link C++ class Hal::Sh::GridDecomposerBase + ;
+#pragma link C++ class Hal::Sh::GridDecomposerScalar + ;
+#pragma link C++ class Hal::Sh::GridDecomposerSimd + ;
+
+#pragma link C++ class Hal::Math::Function3D + ;
+#pragma link C++ class Hal::Math::SimdFunctionF3D + ;
 
 #pragma link C++ class Hal::ErrorCalc + ;
 #pragma link C++ class Hal::FastAxisCalc + ;
 #pragma link C++ class Hal::ProfileAna2D + ;
 #pragma link C++ class Hal::SmearAlgo + ;
 #pragma link C++ class Hal::SmearAlgoMatrix + ;
+#pragma link C++ class Hal::LorentzSmearing + ;
+#pragma link C++ class Hal::LorentzSmearingTF1 + ;
+#pragma link C++ class Hal::LorentzSmearingTH2 + ;
+#pragma link C++ class Hal::LorentzSmearingPercent + ;
 
 //=============================
 #pragma link C++ class Hal::ObjectMatrix_1 + ;
@@ -162,7 +196,6 @@
 #pragma link C++ class Hal::XMLNode + ;
 #pragma link C++ class Hal::XMLFile + ;
 
-
 #pragma link C++ class Hal::Minimizer + ;
 #pragma link C++ class Hal::MultiDimFile + ;
 #pragma link C++ class Hal::FitParam + ;
@@ -187,6 +220,11 @@
 #pragma link C++ class Hal::Std::Triplet < Float_t> + ;
 #pragma link C++ class Hal::PackageTable + ;
 #pragma link C++ class std::unordered_map < int, int>;
+
+
+// #pragma link C++ class Hal::Simd::FComplex_v < Hal::Simd::Vec < float>> + ;
+// #pragma link C++ class Hal::Simd::DComplex_v < Hal::Simd::Vec < double>> + ;
+
 // #pragma link C++ class HalParameter+;
 
 #endif

@@ -10,10 +10,9 @@
 
 #include <Rtypes.h>
 #include <RtypesCore.h>
+#include <TObject.h>
 #include <TString.h>
 #include <vector>
-
-#include "Object.h"
 
 class TFile;
 class TTree;
@@ -23,10 +22,11 @@ namespace Hal {
   /**
    * class for storing/reading files with multidimensional data
    */
-  class MultiDimFile : public Object {
+  class MultiDimFile : public TObject {
     TFile* fFile;
     TTree* fTree;
-    std::vector<Float_t>* fValues     = {nullptr};
+    std::vector<Float_t>* fValues = {nullptr};
+    std::vector<Int_t> fMultiOffsets;
     MultiDimDataManager* fDataManager = {nullptr};
     Int_t fMode                       = {0};
     Bool_t Read() const { return (fMode == -1) ? kTRUE : kFALSE; };
@@ -71,6 +71,11 @@ namespace Hal {
      * @return configuration of file
      */
     MultiDimDataManager* GetConfig() const { return fDataManager; }
+    /**
+     *
+     * @return offsets to calculate entry number
+     */
+    std::vector<Int_t> GetMultiOffsets() const { return fMultiOffsets; }
     virtual ~MultiDimFile();
     ClassDef(MultiDimFile, 1)
   };

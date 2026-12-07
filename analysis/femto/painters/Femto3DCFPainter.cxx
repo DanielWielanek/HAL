@@ -9,6 +9,8 @@
 
 #include "Cout.h"
 #include "Femto3DCF.h"
+#include "HistoStyle.h"
+#include "Options.h"
 #include "Std.h"
 #include "StdHist.h"
 #include "StdString.h"
@@ -16,50 +18,52 @@
 #include <TH3D.h>
 #include <TVirtualPad.h>
 
+
 namespace Hal {
-  const int Femto3DCFPainter::kRgbBit        = 16;
-  const int Femto3DCFPainter::kRawBit        = 17;
-  const int Femto3DCFPainter::kDiag1Bit      = 18;
-  const int Femto3DCFPainter::kDiag2Bit      = 19;
-  const int Femto3DCFPainter::kTwoDimBit     = 20;
-  const int Femto3DCFPainter::kTwoDimPlusBit = 21;
-  const int Femto3DCFPainter::kAngles        = 22;
-  ULong64_t Femto3DCFPainter::SetOptionInternal(TString opt, ULong64_t newFlags) {
+  const int Femto3DCFPainter::kRgbBit        = FemtoCFPainter::LastBitPainter() + 1;
+  const int Femto3DCFPainter::kRawBit        = FemtoCFPainter::LastBitPainter() + 2;
+  const int Femto3DCFPainter::kDiag1Bit      = FemtoCFPainter::LastBitPainter() + 3;
+  const int Femto3DCFPainter::kDiag2Bit      = FemtoCFPainter::LastBitPainter() + 4;
+  const int Femto3DCFPainter::kTwoDimBit     = FemtoCFPainter::LastBitPainter() + 5;
+  const int Femto3DCFPainter::kTwoDimPlusBit = FemtoCFPainter::LastBitPainter() + 6;
+  const int Femto3DCFPainter::kAngles        = FemtoCFPainter::LastBitPainter() + 7;
+
+  ULong64_t Femto3DCFPainter::SetOptionInternal(const Options& opt, ULong64_t newFlags) {
     newFlags        = FemtoCFPainter::SetOptionInternal(opt, newFlags);
     auto cleanFlags = [&](int setbit) { ResetFewBits(newFlags, {kDiag1Bit, kDiag2Bit, kTwoDimBit, kTwoDimPlusBit}, setbit); };
-    if (Hal::Std::FindParam(opt, "diag1")) {
+    if (opt.HasOption("diag1")) {
       cleanFlags(kDiag1Bit);
       fDefDrawFlag = "SAME+P";
     };
-    if (Hal::Std::FindParam(opt, "diag2")) {
+    if (opt.HasOption("diag2")) {
       cleanFlags(kDiag2Bit);
       fDefDrawFlag = "SAME+P";
     };
-    if (Hal::Std::FindParam(opt, "2d")) {
+    if (opt.HasOption("2d")) {
       cleanFlags(kTwoDimBit);
       fDefDrawFlag = "SAME+colz";
     };
-    if (Hal::Std::FindParam(opt, "3d")) {
+    if (opt.HasOption("3d")) {
       cleanFlags(kTwoDimPlusBit);
       fDefDrawFlag = "SAME+surf1";
-      auto bra     = Hal::Std::FindBrackets(opt, kTRUE, kTRUE);
-      for (auto pat : bra) {
-        std::vector<Double_t> vals;
-        if (GetPatterns(pat, "ang", vals)) {
-          SETBIT(newFlags, kAngles);
-          if (vals.size() == 2) {
-            fThetaPad = vals[0];
-            fPhiPad   = vals[0];
-          }
-        }
+      if (auto angles = opt.GetLabeledArray("ang"); angles.values.size() == 2) {
+        fThetaPad = angles.values[0];
+        fPhiPad   = angles.values[0];
       }
     };
 
-    ContitionalPattern(opt, "hidetitles", newFlags, kHideTitles);
+    ContitionalPattern(opt, "hidetitles", newFlags, kHideTitlesBit);
     return newFlags;
   }
 
   void Femto3DCFPainter::MakeHistograms() {
+    auto copyMarkerSize = [](TH1* cf, std::vector<std::vector<TH1*>>& arr) {
+      for (auto& i : arr) {
+        for (auto& j : i) {
+          j->SetMarkerSize(cf->GetMarkerSize());
+        }
+      }
+    };
     TH3* h     = nullptr;
     bool clean = false;
     if (CheckOpt(kNumBit)) {
@@ -67,22 +71,28 @@ namespace Hal {
     } else if (CheckOpt(kDenBit)) {
       h = (TH3*) fCF->GetDen()->Clone();
     } else {  // cf
-      h     = (TH3*) fCF->GetHist(kFALSE);
+      h     = (TH3*) fCF->GetHist(CheckOpt(kScaleBit));
       clean = true;
     }
     if (CheckOpt(kDiag1Bit)) {
       PrepareDiagonal1(h);
+      copyMarkerSize(fCF->GetNum(), fHistograms);
     } else if (CheckOpt(kDiag2Bit)) {
       PrepareDiagonal2(h);
+      copyMarkerSize(fCF->GetNum(), fHistograms);
     } else if (CheckOpt(kHtmlBit)) {
       PrepareHtml(h);
+      copyMarkerSize(fCF->GetNum(), fHistograms);
     } else if (CheckOpt(kTwoDimBit) || CheckOpt(kTwoDimPlusBit)) {
+      fDrawDim = 2;
       PrepareTwoDim(h);
     } else {  // standard
       if (AreSimiliar(GetDrawFlags(), PrepBitTemplate({kNumBit, kDenBit, kCFBit}))) {
         Prepare3DFull(h);
+        copyMarkerSize(fCF->GetNum(), fHistograms);
       } else {
         Prepare3D(h);
+        copyMarkerSize(fCF->GetNum(), fHistograms);
       }
     }
     if (clean) delete h;
@@ -126,23 +136,18 @@ namespace Hal {
       int optId      = padId % 3;
       int flagDir    = (padId - optId) / 3;
       TString optLoc = titles[optId] + "+" + dirs[flagDir] + "+scale+bins";
-      TH1* hx        = nullptr;
-      switch (optId) {
-        case 0: hx = h; break;
-        case 1: hx = fCF->GetNum(); break;
-        case 2: hx = fCF->GetDen(); break;
-        default: break;
-      }
-      auto histo = GetProjection1D(h, mxxLow[flagDir], mxxHi[flagDir], myyLow[flagDir], myyHi[flagDir], optLoc);
+      auto histo     = GetProjection1D(h, mxxLow[flagDir], mxxHi[flagDir], myyLow[flagDir], myyHi[flagDir], optLoc);
       histo->SetTitle(Form("%s %s", names[flagDir].Data(), titles[optId].Data()));
       histo->SetMinimum(0);
-      if (fRangeY[0] != fRangeY[1]) {
+      if (fRangeY[0] != fRangeY[1] && optId == 0) {
         histo->SetMaximum(fRangeY[1]);
         histo->SetMinimum(fRangeY[0]);
       }
       if (fRangeX[0] != fRangeX[1]) { histo->GetXaxis()->SetRangeUser(fRangeX[0], fRangeX[1]); }
       std::vector<TH1*> histVec;
       histVec.push_back(histo);
+      Hal::Std::Hist::CopyAxisProp(fCF->GetNum()->GetXaxis(), histo->GetYaxis(), "!tit");
+      if (GetHistoStyle()) GetHistoStyle()->Apply(*histo);
       fHistograms.push_back(histVec);
     }
   }
@@ -150,7 +155,7 @@ namespace Hal {
   TH1D*
   Femto3DCFPainter::GetProjection1D(TH1* h, Double_t min1, Double_t max1, Double_t min2, Double_t max2, Option_t* opt) const {
     TString option = opt;
-    TH1D* num1d    = Hal::Std::GetProjection1D((TH3*) h, min1, max1, min2, max2, option);
+    TH1D* num1d    = Hal::Std::Hist::GetProjection1D((TH3*) h, min1, max1, min2, max2, option);
     return num1d;
   }
 
@@ -181,46 +186,50 @@ namespace Hal {
     for (int i = 0; i < 3; i++) {
       auto histo = GetProjection1D(h, mxxLow[i], mxxHi[i], myyLow[i], myyHi[i], dirs[i] + "+scale+bins");
       histo->SetTitle(names[i]);
-      if (fRangeY[0] != fRangeY[1]) {
-        histo->SetMaximum(fRangeY[1]);
-        histo->SetMinimum(fRangeY[0]);
-      }
       TString titleY = "";
       if (CheckOpt(kNumBit) || CheckOpt(kDenBit)) {
         titleY = "dN_{pairs}/d%s";
       } else {
         titleY = "CF(%s)";
+        if (fRangeY[0] != fRangeY[1]) {
+          histo->SetMaximum(fRangeY[1]);
+          histo->SetMinimum(fRangeY[0]);
+        }
       }
       TString axisTitle = Femto::KinematicsToAxisLabel(fCF->GetFrame(), i, 3);
-      axisTitle         = Hal::Std::RemoveUnits(axisTitle);
+      axisTitle         = Hal::Std::String::RemoveUnits(axisTitle);
       axisTitle.ReplaceAll(" ", "");
       titleY = Form(titleY.Data(), axisTitle.Data());
       histo->GetYaxis()->SetTitle(titleY);
       std::vector<TH1*> histVec;
       histVec.push_back(histo);
+      Hal::Std::Hist::CopyAxisProp(fCF->GetNum()->GetXaxis(), histo->GetYaxis(), "!tit");
+      if (GetHistoStyle()) GetHistoStyle()->Apply(*histo);
+      if (fRangeX[0] != fRangeX[1]) { histo->GetXaxis()->SetRangeUser(fRangeX[0], fRangeX[1]); }
       fHistograms.push_back(histVec);
     }
   }
 
   void Femto3DCFPainter::PrepareDiagonal1(TH1* h) {
-    TString options[7] = {"x", "y", "z", "xy++", "yz++", "xz++", "xyz+++"};
+    TString options[7] = {"x", "y", "z", "xy++", "xz++", "yz++", "xyz+++"};
     TString titles[7]  = {
       "out",
       "side",
       "long",
       "out+side+",
-      "side+long+",
       "out+long+",
+      "side+long+",
       "out+side+long+",
     };
     for (int i = 0; i < 7; i++) {
-      auto hist = Hal::Std::GetDiagonalProjection1D((TH3*) h, options[i], 0, 0);
+      auto hist = Hal::Std::Hist::GetDiagonalProjection1D((TH3*) h, options[i], 0, 0);
       hist->SetTitle(titles[i]);
       hist->SetStats(0);
       TString xTitle = hist->GetXaxis()->GetTitle();
       xTitle         = xTitle.ReplaceAll("[GeV/c]", "");
       hist->SetYTitle(Form("C(%s)", xTitle.Data()));
       hist->SetXTitle(Form("%s [GeV/c]", xTitle.Data()));
+      if (GetHistoStyle()) GetHistoStyle()->Apply(*hist);
       std::vector<TH1*> histVec;
       histVec.push_back(hist);
       if (fRangeY[0] != fRangeY[1]) {
@@ -257,13 +266,14 @@ namespace Hal {
       if (options[i] == "") {
         histVec.push_back(nullptr);
       } else {
-        auto histo = Hal::Std::GetDiagonalProjection1D((TH3*) h, options[i], 0, 0);
+        auto histo = Hal::Std::Hist::GetDiagonalProjection1D((TH3*) h, options[i], 0, 0);
         histo->SetTitle(titles[i]);
         histo->SetStats(0);
         TString xTitle = histo->GetXaxis()->GetTitle();
         xTitle         = xTitle.ReplaceAll("[GeV/c]", "");
         histo->SetYTitle(Form("C(%s)", xTitle.Data()));
         histo->SetXTitle(Form("%s [GeV/c]", xTitle.Data()));
+        if (GetHistoStyle()) GetHistoStyle()->Apply(*histo);
         if (fRangeY[0] != fRangeY[1]) {
           histo->SetMaximum(fRangeY[1]);
           histo->SetMinimum(fRangeY[0]);
@@ -279,11 +289,14 @@ namespace Hal {
 
     TString opts[] = {"xy", "xz", "yz"};
     for (int i = 0; i < 3; i++) {
-      auto out_side = Hal::Std::GetProjection2D((TH3*) h, 0, 0, opts[i]);
-      if (fRangeY[0] != fRangeY[1]) {
-        out_side->SetMaximum(fRangeY[1]);
-        out_side->SetMinimum(fRangeY[0]);
+      auto out_side = Hal::Std::Hist::GetProjection2D((TH3*) h, 0, 0, opts[i]);
+      if (fRangeX[0] != fRangeX[1]) { out_side->GetXaxis()->SetRangeUser(fRangeX[0], fRangeX[1]); }
+      if (fRangeY[0] != fRangeY[1]) { out_side->GetYaxis()->SetRangeUser(fRangeY[0], fRangeY[1]); }
+      if (fRangeZ[0] != fRangeZ[1]) {
+        out_side->SetMaximum(fRangeZ[1]);
+        out_side->SetMinimum(fRangeZ[0]);
       }
+      if (GetHistoStyle()) GetHistoStyle()->Apply(*out_side);
       std::vector<TH1*> histVec;
       histVec.push_back(out_side);
       fHistograms.push_back(histVec);
@@ -344,9 +357,9 @@ namespace Hal {
       histoNum->SetTitle("Numerator" + names[i]);
       auto histoDen = GetProjection1D(fCF->GetDen(), mxxLow[i], mxxHi[i], myyLow[i], myyHi[i], dirs[i]);
       histoDen->SetTitle("Numerator" + names[i]);
-      Hal::Std::SetColor(*histoNum, kGreen);
-      Hal::Std::SetColor(*histoDen, kRed);
-      Hal::Std::SetColor(*histo, kBlue);
+      Hal::Std::Hist::SetColor(*histoNum, kGreen);
+      Hal::Std::Hist::SetColor(*histoDen, kRed);
+      Hal::Std::Hist::SetColor(*histo, kBlue);
       std::vector<TH1*> histVec1;
       histVec1.push_back(histo);
       std::vector<TH1*> histVec2;
@@ -375,12 +388,22 @@ namespace Hal {
 
   void Femto3DCFPainter::ScaleHistograms() {
     FemtoCFPainter::ScaleHistograms();
-    if (fRangeY[0] != fRangeY[1])
+    Double_t minDraw, maxDraw;
+    if (fDrawDim == 1) {
+      minDraw = fRangeY[0];
+      maxDraw = fRangeY[1];
+    }
+    if (fDrawDim == 2) {
+      minDraw = fRangeZ[0];
+      maxDraw = fRangeZ[1];
+    }
+
+    if (minDraw != maxDraw)
       for (auto& x : fHistograms) {
         for (auto y : x) {
           if (y) {
-            y->SetMinimum(fRangeY[0]);
-            y->SetMaximum(fRangeY[1]);
+            y->SetMinimum(minDraw);
+            y->SetMaximum(maxDraw);
           }
         }
       }

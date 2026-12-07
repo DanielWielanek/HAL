@@ -176,47 +176,29 @@ namespace Hal {
     Cout::Text(Form("Failed %llu", GetFailed()), "M");
   }
 
-  Cut* Cut::MakeCopy(TString opt) const {
-    Cut* res           = nullptr;
-    Bool_t acceptNulls = Hal::Std::FindParam(opt, "null");
-    if (Hal::Std::FindParam(opt, "re")) {
-      switch (fUpdateRatio) {
-        case ECutUpdate::kEvent: {
-          res = new EventRealCut(static_cast<const EventCut&>(*this));
-        } break;
-        case ECutUpdate::kTrack: {
-          res = new TrackRealCut(static_cast<const TrackCut&>(*this));
-        } break;
-        case ECutUpdate::kTwoTrack: {
-          res = new TwoTrackRealCut(static_cast<const TwoTrackCut&>(*this));
-        } break;
-        case ECutUpdate::kTwoTrackBackground: {
-          res = new TwoTrackRealCut(static_cast<const TwoTrackCut&>(*this));
-        } break;
-        default: return nullptr; break;
-      }
+  Cut* Cut::MakeCopy(const CutOptions& opt) const {
+    Cut* res = nullptr;
+    if (opt.IsRe()) {
+      if (auto* cut = dynamic_cast<const EventCut*>(this)) { res = new EventRealCut(*cut); }
+      if (auto* cut = dynamic_cast<const TrackCut*>(this)) { res = new TrackRealCut(*cut); }
+      if (auto* cut = dynamic_cast<const TwoTrackCut*>(this)) { res = new TwoTrackRealCut(*cut); }
+      if (!res) { Hal::Cout::PrintInfo(Form("%s Make Copy problem", ClassName()), Hal::EInfo::kError); }
       return res;
     }
-    if (Hal::Std::FindParam(opt, "im")) {
-      switch (fUpdateRatio) {
-        case ECutUpdate::kEvent: {
-          res = new EventImaginaryCut(static_cast<const EventCut&>(*this));
-          if (acceptNulls) static_cast<EventImaginaryCut*>(res)->AcceptNulls(kTRUE);
-        } break;
-        case ECutUpdate::kTrack: {
-          res = new TrackImaginaryCut(static_cast<const TrackCut&>(*this));
-          if (acceptNulls) static_cast<TrackImaginaryCut*>(res)->AcceptNulls(kTRUE);
-        } break;
-        case ECutUpdate::kTwoTrack: {
-          res = new TwoTrackImaginaryCut(static_cast<const TwoTrackCut&>(*this));
-          if (acceptNulls) static_cast<TwoTrackImaginaryCut*>(res)->AcceptNulls(kTRUE);
-        } break;
-        case ECutUpdate::kTwoTrackBackground: {
-          res = new TwoTrackImaginaryCut(static_cast<const TwoTrackCut&>(*this));
-          if (acceptNulls) static_cast<TwoTrackImaginaryCut*>(res)->AcceptNulls(kTRUE);
-        } break;
-        default: return nullptr; break;
+    if (opt.IsIm()) {
+      if (auto* cut = dynamic_cast<const EventCut*>(this)) {
+        res = new EventImaginaryCut(*cut);
+        if (opt.IsNull()) static_cast<EventImaginaryCut*>(res)->AcceptNulls(opt.IsNull());
       }
+      if (auto* cut = dynamic_cast<const TrackCut*>(this)) {
+        res = new TrackImaginaryCut(*cut);
+        if (opt.IsNull()) static_cast<TrackImaginaryCut*>(res)->AcceptNulls(opt.IsNull());
+      }
+      if (auto* cut = dynamic_cast<const TwoTrackCut*>(this)) {
+        res = new TwoTrackImaginaryCut(*cut);
+        if (opt.IsNull()) static_cast<TwoTrackImaginaryCut*>(res)->AcceptNulls(opt.IsNull());
+      }
+      if (!res) { Hal::Cout::PrintInfo(Form("%s Make Copy problem", ClassName()), Hal::EInfo::kError); }
       return res;
     }
     return (Cut*) MakeInnerCopy();
@@ -267,11 +249,11 @@ namespace Hal {
   }
 
   TString Cut::CutName(Option_t* opt) const {
-    TString option = opt;
+    CutOptions option(opt);
     TString name;
     TString className = ClassName();
     if (fLabel >= 0) className = Form("%s_%i", className.Data(), fLabel);
-    if (option.EqualTo("re")) {
+    if (option.IsRe()) {
       if (InheritsFrom("Hal::EventCut")) {
         name = Form("Hal::EventRealCut(%s)", className.Data());
       } else if (InheritsFrom("Hal::TrackCut")) {
@@ -279,7 +261,7 @@ namespace Hal {
       } else if (InheritsFrom("Hal::TwoTrackCut")) {
         name = Form("Hal::TwoTrackRealCut(%s)", className.Data());
       }
-    } else if (option.EqualTo("im")) {
+    } else if (option.IsIm()) {
       if (InheritsFrom("Hal::EventCut")) {
         name = Form("Hal::EventImaginaryCut(%s)", className.Data());
       } else if (InheritsFrom("Hal::TrackCut")) {
@@ -298,8 +280,23 @@ namespace Hal {
     return kTRUE;
   }
 
-  std::vector<std::pair<TString, Double_t>> Cut::GetBinLabels(Int_t /*int1*/) const {
-    std::vector<std::pair<TString, Double_t>> x;
+  EFormatType Cut::GetFormatType(Int_t taskId) const {
+    EFormatDepth depth = EFormatDepth::kNonBuffered;
+    if (GetUpdateRatio() == ECutUpdate::kTwoTrack || GetUpdateRatio() == ECutUpdate::kTwoTrackBackground) {
+      depth = EFormatDepth::kBuffered;
+    }
+    auto event = Hal::DataFormatManager::Instance()->GetFormat(taskId, depth);
+    if (!event) { return EFormatType::kUnknown; }
+    return event->GetFormatType();
+  }
+
+  std::vector<std::pair<TString, Double_t>> Cut::GetBinLabels(Int_t /*par*/) const {
+    std::vector<std::pair<TString, Double_t>> res;
+    return res;
+  }
+
+  std::vector<TString> Cut::GetAxisBinLabels(Int_t /*int1*/) const {
+    std::vector<TString> x;
     return x;
   }
 
@@ -317,7 +314,18 @@ namespace Hal {
 
   void CutBackdoor::SetValue(Cut& cut, Double_t value, Int_t index) const { cut.SetValue(value, index); }
 
-
   void CutBackdoor::SetUnitName(Cut& cut, TString unitName, Int_t index) const { cut.SetUnitName(unitName, index); }
+
+  Hal::Std::Triplet<Double_t> Cut::GetRecomenedAxisPar(Int_t par) const {
+    auto res = GetAxisBinLabels(par);
+    Hal::Std::Triplet<Double_t> trio;
+    if (res.size() <= 1) return trio;
+    Double_t low  = -0.5;
+    Double_t high = -0.5 + res.size();
+    trio.x        = res.size();
+    trio.y        = low;
+    trio.z        = high;
+    return trio;
+  }
 
 }  // namespace Hal

@@ -10,10 +10,12 @@
 #ifndef _HALCUT_H_
 #define _HALCUT_H_
 
+#include "CutOptions.h"
 #include "SubCut.h"
 
 #include <TNamed.h>
 #include <TString.h>
+
 
 #include <vector>
 
@@ -67,6 +69,7 @@ namespace Hal {
     friend class TwoTrackRealCut;
 
     friend class CutBackdoor;
+
 
   private:
     /**
@@ -188,6 +191,12 @@ namespace Hal {
      * @param i parameter no
      */
     inline void SetUnitName(TString name, Int_t i = 0) { fSubCut.SetUnitName(name, i); };
+    /**
+     * try to get format type
+     * @param taskId
+     * @return
+     */
+    EFormatType GetFormatType(Int_t taskId) const;
 
   public:
     /** default constructor
@@ -339,7 +348,7 @@ namespace Hal {
      * @param opt - option of making cut, can be re or im
      * @return copy of this cut
      */
-    virtual Cut* MakeCopy(TString opt = "") const;
+    virtual Cut* MakeCopy(const CutOptions& opt = CutOptions()) const;
     /**
      *
      * @return report about this cut
@@ -385,7 +394,28 @@ namespace Hal {
      * @param paremeter number
      * @return vector of names used in cut histogram first parameter is name of bin, second is value of bin center
      */
-    virtual std::vector<std::pair<TString, Double_t>> GetBinLabels(Int_t par = 0) const;
+    [[deprecated]] virtual std::vector<std::pair<TString, Double_t>> GetBinLabels(Int_t par = 0) const;
+    /**
+     * optional function used to set names of bin in non-standard histograms, labels are set to report histogram. Now
+     * Now labels are numbered from 0 to N (e.g. 0, 1,2, therefore double values should not be provided (this is due to
+     * introducting fast histograms)
+     * @see PdgBinPairCut as an example
+     * @param paremeter number
+     * @return vector of names used in cut histogram first parameter is name of bin, second is value of bin center
+     */
+    virtual std::vector<TString> GetAxisBinLabels(Int_t par = 0) const;
+    /**
+     *
+     * @param par parameter id
+     * @return true if parameter have some recommended axis settings
+     */
+    Bool_t HasRecomendedAxisPar(Int_t par) const { return !GetAxisBinLabels(par).empty(); }
+    /**
+     * @param par parameter id
+     * @return recommended parameters for axis of cut monitor (bins, low, up range) works correctly for most "flag like
+     * parameters"
+     */
+    virtual Hal::Std::Triplet<Double_t> GetRecomenedAxisPar(Int_t par) const;
     virtual ~Cut() {};
     ClassDef(Cut, 1)
   };

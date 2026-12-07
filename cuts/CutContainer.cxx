@@ -104,8 +104,8 @@ namespace Hal {
     };
     std::vector<ECutUpdate> upds;
     if (cut.GetUpdateRatio() == ECutUpdate::kTwoTrack || cut.GetUpdateRatio() == ECutUpdate::kTwoTrackBackground) {
-      if (opts.Sig()) upds.push_back(ECutUpdate::kTwoTrack);
-      if (opts.Bckg()) upds.push_back(ECutUpdate::kTwoTrackBackground);
+      if (opts.IsSig()) upds.push_back(ECutUpdate::kTwoTrack);
+      if (opts.IsBckg()) upds.push_back(ECutUpdate::kTwoTrackBackground);
     } else {
       upds.push_back(cut.GetUpdateRatio());
     }
@@ -121,20 +121,19 @@ namespace Hal {
     auto monitor_copy = std::unique_ptr<Hal::CutMonitor>(monitor.MakeCopy());
     std::vector<ECutUpdate> upds;
     if (monitor.GetUpdateRatio() == ECutUpdate::kTwoTrack || monitor.GetUpdateRatio() == ECutUpdate::kTwoTrackBackground) {
-      if (opts.Sig()) upds.push_back(ECutUpdate::kTwoTrack);
-      if (opts.Bckg()) upds.push_back(ECutUpdate::kTwoTrackBackground);
+      if (opts.IsSig()) upds.push_back(ECutUpdate::kTwoTrack);
+      if (opts.IsBckg()) upds.push_back(ECutUpdate::kTwoTrackBackground);
     } else {
       upds.push_back(monitor.GetUpdateRatio());
     }
-    TString option     = opt;
-    TString target_opt = "";
-    if (Hal::Std::FindParam(option, "re") && Hal::Std::FindParam(option, "im")) {
+    Hal::CutOptions target_opt;
+    if (opts.IsRe() && opts.IsIm()) {
       Cout::PrintInfo(
         "CutContainer: You add cut monitor with both im and re flags, this is not supported now, only re flag will be used",
         EInfo::kLowWarning);
     }
-    if (Hal::Std::FindParam(option, "re")) target_opt = "re";
-    if (Hal::Std::FindParam(option, "im")) target_opt = "im";
+    target_opt.SetRe(opts.IsRe());
+    target_opt.SetIm(opts.IsIm());
     for (auto upd : upds) {
       if (fSize <= static_cast<Int_t>(upd)) {
         Cout::PrintInfo("CutContainer: can't hold this cut because it's update ratio is too big, check fTries or call "
@@ -147,6 +146,9 @@ namespace Hal {
         auto copy = monitor_copy->MakeCopy(target_opt);
         copy->SetCollectionID(colId);
         fTempCutMonitors[static_cast<Int_t>(upd)]->AddLast(copy);
+      }
+      if (collections.size() == 0) {
+        Hal::Cout::PrintInfo("Cut Container size of collection for monitors is zero !", EInfo::kLowWarning);
       }
     }
   }
@@ -256,13 +258,9 @@ namespace Hal {
           }
         }
       }
-#ifdef HAL_DEBUG
       Cout::PrintInfo("Initializing cut collection", EInfo::kDebugInfo);
-#endif
       for (int i = 0; i < fCutContainers[k]->GetEntriesFast(); i++) {
-#ifdef HAL_DEBUG
         Cout::PrintInfo(Form("Initializing cut collection at %i", k), EInfo::kDebugInfo);
-#endif
         ((CutCollection*) (fCutContainers[k]->UncheckedAt(i)))->Init(task_id);
       }
     }

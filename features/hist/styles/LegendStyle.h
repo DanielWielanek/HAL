@@ -13,6 +13,7 @@
 
 #include "FillStyle.h"
 #include "LineStyle.h"
+#include "TextStyle.h"
 
 class TLegend;
 
@@ -21,21 +22,23 @@ namespace Hal {
   class LegendStyle : public Style {
     FillStyle fFill;
     LineStyle fLine;
-    static const unsigned short int kFontSize;
-    static const unsigned short int kFontStyle;
+    TextStyle fText;
 
   public:
+    enum class EBitFlag : Int_t { kTitle, kMin, kMax };
+    /**
+     * set legend style
+     * @param style allowed style "apollo", "black" "05" and "06"
+     */
     LegendStyle(TString style = "");
-    void SetFontSize(Float_t size);
-    void SetFont(Int_t style);
     void Import(const TLegend& x);
-    Float_t GetFontSize() const;
-    Int_t GetFont() const;
     FillStyle& GetFillStyle() { return fFill; }
     LineStyle& GetLineStyle() { return fLine; }
+    TextStyle& GetTextStyle() { return fText; }
     void Apply(TLegend& leg) const;
-    void ExportToXML(XMLNode* node) const;
-    void ImportFromXML(XMLNode* node);
+    void ExportToXML(XMLNode& node) const;
+    void ImportFromXML(const XMLNode& node);
+    virtual void SetGlobal(TString opt = "") const;
     virtual ~LegendStyle() {};
     ClassDef(LegendStyle, 0);
   };

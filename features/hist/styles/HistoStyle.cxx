@@ -17,6 +17,7 @@
 #include "Cout.h"
 #include "MultiGraph.h"
 #include "StdHist.h"
+#include "StdHistExt.h"
 #include "StdString.h"
 #include "Style.h"
 #include "XMLNode.h"
@@ -24,11 +25,8 @@
 #include <type_traits>
 
 namespace Hal {
-  const unsigned short int HistoStyle::kTitle = 0;
-  const unsigned short int HistoStyle::kMin   = 1;
-  const unsigned short int HistoStyle::kMax   = 2;
   void HistoStyle::SetTitle(TString title) {
-    SetI(kTitle, 0);
+    SetI(EBitFlag::kTitle, 0);
     fTitle = title;
   }
 
@@ -38,39 +36,45 @@ namespace Hal {
     return fXAxis;
   }
 
-  void HistoStyle::ExportToXML(XMLNode* node) const {
-    if (Find(kTitle)) node->AddAttrib(new Hal::XMLAttrib("Title", fTitle));
-    if (Find(kMin)) node->AddAttrib(new Hal::XMLAttrib("Min", Form("%4.4f", GetF(kMin))));
-    if (Find(kMax)) node->AddAttrib(new Hal::XMLAttrib("Max", Form("%4.4f", GetF(kMax))));
-    XMLNode* xAxis  = new XMLNode("XAxis");
-    XMLNode* yAxis  = new XMLNode("YAxis");
-    XMLNode* zAxis  = new XMLNode("ZAxis");
-    XMLNode* fill   = new XMLNode("Fill");
-    XMLNode* marker = new XMLNode("Marker");
-    XMLNode* line   = new XMLNode("Line");
+  AxisStyle HistoStyle::GetAxisStyle(Char_t x) const {
+    if (x == 'y' || x == 'Y') return fYAxis;
+    if (x == 'z' || x == 'Z') return fZAxis;
+    return fXAxis;
+  }
+
+  void HistoStyle::ExportToXML(XMLNode& node) const {
+    if (Find(EBitFlag::kTitle)) node.AddAttrib("Title", fTitle);
+    if (Find(EBitFlag::kMin)) node.AddAttrib("Min", Form("%4.4f", GetF(EBitFlag::kMin)));
+    if (Find(EBitFlag::kMax)) node.AddAttrib("Max", Form("%4.4f", GetF(EBitFlag::kMax)));
+    XMLNode xAxis("XAxis");
+    XMLNode yAxis("YAxis");
+    XMLNode zAxis("ZAxis");
+    XMLNode fill("Fill");
+    XMLNode marker("Marker");
+    XMLNode line("Line");
     fXAxis.ExportToXML(xAxis);
     fYAxis.ExportToXML(yAxis);
     fZAxis.ExportToXML(zAxis);
     fMarker.ExportToXML(marker);
     fLine.ExportToXML(line);
     fFill.ExportToXML(fill);
-    node->AddChild(xAxis);
-    node->AddChild(yAxis);
-    node->AddChild(zAxis);
-    node->AddChild(fill);
-    node->AddChild(marker);
-    node->AddChild(line);
+    node.AddChild(xAxis);
+    node.AddChild(yAxis);
+    node.AddChild(zAxis);
+    node.AddChild(fill);
+    node.AddChild(marker);
+    node.AddChild(line);
   }
 
   HistoStyle HistoStyle::GetStyle(TString style) {
     HistoStyle res;
-    if (Hal::Std::FindParam(style, "circle", kTRUE)) res.GetMarkerStyle().SetStyle(kFullCircle);
-    if (Hal::Std::FindParam(style, "center", kTRUE)) {
+    if (Hal::Std::String::FindParam(style, "circle", kTRUE)) res.GetMarkerStyle().SetStyle(kFullCircle);
+    if (Hal::Std::String::FindParam(style, "center", kTRUE)) {
       res.CenterTitle(kTRUE, 'x');
       res.CenterTitle(kTRUE, 'y');
       res.CenterTitle(kTRUE, 'z');
     }
-    if (Hal::Std::FindParam(style, "apollo", kTRUE)) {
+    if (Hal::Std::String::FindParam(style, "apollo", kTRUE)) {
       char opt[] = {'x', 'y', 'z'};
       for (int i = 0; i < 3; i++) {
         res.GetAxisStyle(opt[i]).SetLabelSize(0.04);
@@ -81,23 +85,23 @@ namespace Hal {
       }
       res.SetColor(kBlack);
     }
-    if (Hal::Std::FindParam(style, "05", kTRUE)) {
+    if (Hal::Std::String::FindParam(style, "05", kTRUE)) {
       res.SetAxis(0.05, 0.8, 0.05, 0.005, 'x');
       res.SetAxis(0.05, 0.8, 0.05, 0.005, 'y');
       res.SetAxis(0.05, 0.8, 0.05, 0.005, 'z');
     }
-    if (Hal::Std::FindParam(style, "06", kTRUE)) {
+    if (Hal::Std::String::FindParam(style, "06", kTRUE)) {
       res.SetAxis(0.06, 0.86, 0.06, 0.005, 'x');
       res.SetAxis(0.06, 0.8, 0.06, 0.005, 'y');
       res.SetAxis(0.06, 0.8, 0.06, 0.005, 'z');
     }
-    if (Hal::Std::FindParam(style, "color", kTRUE)) res.SetColor(kRed);
+    if (Hal::Std::String::FindParam(style, "color", kTRUE)) res.SetColor(kRed);
     return res;
   }
 
-  void HistoStyle::SetMin(Double_t val) { SetF(kMin, val); }
+  void HistoStyle::SetMin(Double_t val) { SetF(EBitFlag::kMin, val); }
 
-  void HistoStyle::SetMax(Double_t val) { SetF(kMax, val); }
+  void HistoStyle::SetMax(Double_t val) { SetF(EBitFlag::kMax, val); }
 
   void HistoStyle::SetMinMax(Double_t minVal, Double_t maxVal) {
     SetMin(minVal);
@@ -180,10 +184,10 @@ namespace Hal {
     if (h.InheritsFrom("TGraph")) { ApplyInternal(dynamic_cast<TGraph&>(h)); }
   }
 
-  void HistoStyle::SetAntiColor(Bool_t safe) {
-    Int_t i;
+  void HistoStyle::SetAntiColor(Bool_t /*safe*/) {
+    Int_t i     = GetMarkerStyle().GetColor();
     auto GetCol = [&](Int_t col) {
-      col = Hal::Std::GetAntiColor(col);
+      col = Hal::Std::Hist::GetAntiColor(col);
       return col;
     };
     fMarker.SetColor(GetCol(i));
@@ -193,9 +197,9 @@ namespace Hal {
   template<class T>
   void Hal::HistoStyle::ApplyInternal(T& object) const {
 
-    if (Find(kTitle)) object.SetTitle(fTitle);
-    if (Find(kMin)) object.SetMinimum(GetF(kMin));
-    if (Find(kMax)) object.SetMaximum(GetF(kMax));
+    if (Find(EBitFlag::kTitle)) object.SetTitle(fTitle);
+    if (Find(EBitFlag::kMin)) object.SetMinimum(GetF(EBitFlag::kMin));
+    if (Find(EBitFlag::kMax)) object.SetMaximum(GetF(EBitFlag::kMax));
 
     fMarker.Apply(object);
     fLine.Apply(object);
@@ -204,27 +208,31 @@ namespace Hal {
     if (xax) fXAxis.Apply(*xax);
     auto yax = object.GetYaxis();
     if (yax) fYAxis.Apply(*yax);
+    if constexpr (!std::is_same_v<T, TGraphAsymmErrors> && !std::is_same_v<T, TGraph>) {
+      auto zax = object.GetZaxis();
+      if (zax) fZAxis.Apply(*zax);
+    }
   }
 
-  void HistoStyle::ImportFromXML(XMLNode* node) {
-    if (auto atr = node->GetAttrib("Title")) {
-      TString x = atr->GetValue();
+  void HistoStyle::ImportFromXML(const XMLNode& node) {
+    if (auto& atr = node.GetAttrib("Title"); !atr.IsNull()) {
+      TString x = atr.GetValue();
       SetTitle(x);
     }
-    if (auto atr = node->GetAttrib("Min")) {
-      float x = atr->GetValue().Atof();
+    if (auto& atr = node.GetAttrib("Min")) {
+      float x = atr.GetValue().Atof();
       SetMin(x);
     }
-    if (auto atr = node->GetAttrib("Max")) {
-      float x = atr->GetValue().Atof();
+    if (auto& atr = node.GetAttrib("Max")) {
+      float x = atr.GetValue().Atof();
       SetMax(x);
     }
-    if (auto xAxis = node->GetChild("XAxis")) { fXAxis.ImportFromXML(xAxis); }
-    if (auto yAxis = node->GetChild("YAxis")) { fYAxis.ImportFromXML(yAxis); }
-    if (auto zAxis = node->GetChild("ZAxis")) { fZAxis.ImportFromXML(zAxis); }
-    if (auto xAxis = node->GetChild("Fill")) { fFill.ImportFromXML(xAxis); }
-    if (auto xAxis = node->GetChild("Marker")) { fMarker.ImportFromXML(xAxis); }
-    if (auto line = node->GetChild("Line")) { fLine.ImportFromXML(line); }
+    if (auto xAxis = node.GetChild("XAxis")) { fXAxis.ImportFromXML(xAxis); }
+    if (auto yAxis = node.GetChild("YAxis")) { fYAxis.ImportFromXML(yAxis); }
+    if (auto zAxis = node.GetChild("ZAxis")) { fZAxis.ImportFromXML(zAxis); }
+    if (auto xAxis = node.GetChild("Fill")) { fFill.ImportFromXML(xAxis); }
+    if (auto xAxis = node.GetChild("Marker")) { fMarker.ImportFromXML(xAxis); }
+    if (auto line = node.GetChild("Line")) { fLine.ImportFromXML(line); }
   }
 
   void HistoStyle::Import(const TObject& obj) {
@@ -240,41 +248,22 @@ namespace Hal {
     }
   }
 
-  HistoStyle::HistoStyle(TString style) {
+  HistoStyle::HistoStyle(TString style) :
+    Style(style), fXAxis(style), fYAxis(style), fZAxis(style), fMarker(style), fLine(style) {
     if (style.Length() == 0) return;
-    if (Hal::Std::FindParam(style, "circle", kTRUE)) GetMarkerStyle().SetStyle(kFullCircle);
-    if (Hal::Std::FindParam(style, "center", kTRUE)) {
-      CenterTitle(kTRUE, 'x');
-      CenterTitle(kTRUE, 'y');
-      CenterTitle(kTRUE, 'z');
-    }
-    if (Hal::Std::FindParam(style, "apollo", kTRUE)) {
-      char opt[] = {'x', 'y', 'z'};
-      for (int i = 0; i < 3; i++) {
-        GetAxisStyle(opt[i]).SetLabelSize(0.04);
-        GetAxisStyle(opt[i]).SetCenterTitle(kTRUE);
-        GetAxisStyle(opt[i]).SetTitleFont(82);
-        GetAxisStyle(opt[i]).SetLabelFont(82);
-        GetAxisStyle(opt[i]).SetNdivisions(505, kTRUE);
-      }
-      SetColor(kBlack);
-    }
-    if (Hal::Std::FindParam(style, "05", kTRUE)) {
-      SetAxis(0.05, 0.8, 0.05, 0.005, 'x');
-      SetAxis(0.05, 0.8, 0.05, 0.005, 'y');
-      SetAxis(0.05, 0.8, 0.05, 0.005, 'z');
-    }
-    if (Hal::Std::FindParam(style, "06", kTRUE)) {
-      SetAxis(0.06, 0.86, 0.06, 0.005, 'x');
-      SetAxis(0.06, 0.8, 0.06, 0.005, 'y');
-      SetAxis(0.06, 0.8, 0.06, 0.005, 'z');
-    }
-    if (Hal::Std::FindParam(style, "07", kTRUE)) {
-      SetAxis(0.06, 0.9, 0.07, 0.005, 'x');
-      SetAxis(0.06, 0.8, 0.07, 0.005, 'y');
-      SetAxis(0.06, 0.8, 0.07, 0.005, 'z');
-    }
-    if (Hal::Std::FindParam(style, "color", kTRUE)) SetColor(kRed);
+    if (Hal::Std::String::FindParam(style, Std::PredefinedStyle::Default())) { SetColor(kBlack); }
+    if (Hal::Std::String::FindParam(style, "circle", kTRUE)) GetMarkerStyle().SetStyle(kFullCircle);
+    if (Hal::Std::String::FindParam(style, "color", kTRUE)) SetColor(kRed);
+  }
+
+  void HistoStyle::CopyAxisProperties(Char_t from, Char_t to) { GetAxisStyle(to) = GetAxisStyle(from); }
+
+  void HistoStyle::SetGlobal(TString /*opt*/) const {
+    GetAxisStyle('x').SetGlobal("X");
+    GetAxisStyle('y').SetGlobal("Y");
+    GetAxisStyle('z').SetGlobal("Z");
+    GetFillStyle().SetGlobal("hist");
+    GetMarkerStyle().SetGlobal("hist");
   }
 
 } /* namespace Hal */

@@ -81,4 +81,14 @@ namespace Hal {
     if (fArray) delete fArray;
   }
 
+  DividedHisto1D* FemtoCorrFunc::GetCFSum(Int_t i) const {
+    int ent = GetEntries();
+    if (ent < 0) return nullptr;
+    auto h = (DividedHisto1D*) GetCF(0)->Clone();
+    for (int i = 1; i < ent; i++) {
+      h->Add(GetCF(i));
+    }
+    return h;
+  }
+
 }  // namespace Hal

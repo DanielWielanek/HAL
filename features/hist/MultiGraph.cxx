@@ -62,16 +62,15 @@ namespace Hal {
     int old_entries = 0;
     if (fMultiGraph->GetListOfGraphs()) old_entries = fMultiGraph->GetListOfGraphs()->GetEntries();
 
-    for (int i = old_entries; i < fGraphErrors.size(); i++) {
+    for (unsigned int i = old_entries; i < fGraphErrors.size(); i++) {
       fMultiGraph->Add(fGraphErrors[i], fAddingOptions[i]);
     }
     TString option = opt;
     if (option.Contains("A") == kFALSE) option = "A" + option;
     fMultiGraph->Draw(option);
-    if (fXaxis) Hal::Std::CopyAxisProp(fXaxis, fMultiGraph->GetXaxis());
-    if (fYaxis) Hal::Std::CopyAxisProp(fYaxis, fMultiGraph->GetYaxis());
+    if (fXaxis) Hal::Std::Hist::CopyAxisProp(fXaxis, fMultiGraph->GetXaxis());
+    if (fYaxis) Hal::Std::Hist::CopyAxisProp(fYaxis, fMultiGraph->GetYaxis());
     if (fMin[0] != fMax[0]) {
-
       fMultiGraph->GetXaxis()->SetLimits(fMin[0], fMax[0]);  // why?
       fMultiGraph->GetXaxis()->SetRangeUser(fMin[0], fMax[0]);
     }
@@ -167,12 +166,18 @@ namespace Hal {
   TAxis* MultiGraph::GetXaxis() {
     if (fXaxis) return fXaxis;
     fXaxis = new TAxis();
+    fXaxis->SetAxisColor(kBlack);
+    fXaxis->SetLabelColor(kBlack);
+    fXaxis->SetTitleColor(kBlack);
     return fXaxis;
   }
 
   TAxis* MultiGraph::GetYaxis() {
     if (fYaxis) return fYaxis;
     fYaxis = new TAxis();
+    fYaxis->SetAxisColor(kBlack);
+    fYaxis->SetLabelColor(kBlack);
+    fYaxis->SetTitleColor(kBlack);
     return fYaxis;
   }
 
@@ -200,7 +205,7 @@ namespace Hal {
   }
 
   void MultiGraph::MakeStatSys(TString optStat, TString optSys) {
-    for (int i = 0; i < fGraphErrors.size(); i++) {
+    for (unsigned int i = 0; i < fGraphErrors.size(); i++) {
       if (i % 2 == 0) {  // sys
         if (optSys.Length() != 0)
           fAddingOptions[i] = optSys;
@@ -220,7 +225,7 @@ namespace Hal {
                                    Double_t y,
                                    std::vector<Double_t> errYStat,
                                    std::vector<Double_t> errYsys) {
-    if (fGraphErrors.size() < pairGraph * 2) return;
+    if ((int) fGraphErrors.size() < pairGraph * 2) return;
     auto grSys  = fGraphErrors[pairGraph * 2];
     auto grStat = fGraphErrors[pairGraph * 2 + 1];
     Double_t xLowStat, xLowSys, xHighStat, xHighSys;
@@ -293,7 +298,7 @@ namespace Hal {
       } break;
       default: {
         if (no < 0) return callVector;
-        if (no < fGraphErrors.size()) callVector.push_back(fGraphErrors[no]);
+        if (no < (int) fGraphErrors.size()) callVector.push_back(fGraphErrors[no]);
       } break;
     }
     return callVector;
@@ -301,11 +306,11 @@ namespace Hal {
 
   void MultiGraph::SetStatSysStyles(TString opt) {
     int n                 = GetNGraphs();
-    Bool_t copyLineColor  = Hal::Std::FindParam(opt, "line");
-    Bool_t copyFillColor  = Hal::Std::FindParam(opt, "fill");
-    Bool_t clearFillStyle = Hal::Std::FindParam(opt, "clear");
+    Bool_t copyLineColor  = Hal::Std::String::FindParam(opt, "line");
+    Bool_t copyFillColor  = Hal::Std::String::FindParam(opt, "fill");
+    Bool_t clearFillStyle = Hal::Std::String::FindParam(opt, "clear");
     Int_t fillStyle       = -1;
-    auto bracket          = Hal::Std::FindBrackets(opt);
+    auto bracket          = Hal::Std::String::FindBrackets(opt);
     if (bracket.size()) {
       auto bra  = bracket[0];
       fillStyle = bra.Atoi();
@@ -321,7 +326,7 @@ namespace Hal {
   }
 
   void MultiGraph::SetDrawOption(Int_t no, Option_t* opt) {
-    if (no < fAddingOptions.size()) { fAddingOptions[no] = opt; }
+    if (no < (int) fAddingOptions.size()) { fAddingOptions[no] = opt; }
   }
 
 }  // namespace Hal

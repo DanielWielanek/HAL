@@ -17,24 +17,27 @@ namespace Hal {
    * contains information about pad style
    */
   class PadStyle : public Style {
-
   public:
-    static const unsigned short int kBottomMargin;
-    static const unsigned short int kLeftMargin;
-    static const unsigned short int kTopMargin;
-    static const unsigned short int kRightMargin;
-    static const unsigned short int kLogx;
-    static const unsigned short int kLogy;
-    static const unsigned short int kLogz;
-    static const unsigned short int kGridx;
-    static const unsigned short int kGridy;
-    static const unsigned short int kGridz;
-    static const unsigned short int kTickX;
-    static const unsigned short int kTickY;
-
-    PadStyle();
+    enum class EBitFlag : Int_t {
+      kBottomMargin,
+      kLeftMargin,
+      kTopMargin,
+      kRightMargin,
+      kLogx,
+      kLogy,
+      kLogz,
+      kGridx,
+      kGridy,
+      kGridz,
+      kTickX,
+      kTickY,
+      kFillColor,
+      kLineColor,
+      kFrameLineColor
+    };
+    PadStyle(TString style = "");
     PadStyle(const PadStyle& other) = default;
-    PadStyle(Double_t x1, Double_t y1, Double_t x2, Double_t y2);
+    PadStyle(Double_t x1, Double_t y1, Double_t x2, Double_t y2, TString style = "");
     /**
      * apply setting to pad if pad is null apply to gPad
      */
@@ -62,6 +65,12 @@ namespace Hal {
 
     void SetTicky(Int_t val);
 
+    void SetLineColor(Int_t col);
+
+    void SetFillColor(Int_t col);
+
+    void SetFrameLineColor(Int_t col);
+
     Float_t GetBottomMargin() const;
 
     Float_t GetLeftMargin() const;
@@ -70,26 +79,33 @@ namespace Hal {
 
     Float_t GetRightMargin() const;
 
-    Int_t GetLogx(Int_t val) const;
+    Int_t GetLogx() const;
 
-    Int_t GetLogy(Int_t val) const;
+    Int_t GetLogy() const;
 
-    Int_t GetLogz(Int_t val) const;
+    Int_t GetLogz() const;
 
-    Int_t GetGridx(Int_t val) const;
+    Int_t GetGridx() const;
 
-    Int_t GetGridy(Int_t val) const;
+    Int_t GetGridy() const;
 
-    Int_t GetGridz(Int_t val) const;
+    Int_t GetGridz() const;
 
-    Int_t GetTickx(Int_t val) const;
+    Int_t GetTickx() const;
 
-    Int_t GetTicky(Int_t val) const;
+    Int_t GetTicky() const;
 
-    void ExportToXML(XMLNode* node) const;
-    void ImportFromXML(XMLNode* node);
+    Int_t GetLineColor() const;
+
+    Int_t GetFillColor() const;
+
+    Int_t GetFrameLineColor() const;
+
+    void ExportToXML(XMLNode& node) const;
+    void ImportFromXML(const XMLNode& node);
     void Import(TVirtualPad& pad);
     void Apply(TVirtualPad* pad = nullptr);
+    void SetGlobal(TString opt = "") const;
     virtual ~PadStyle() {}
     ClassDef(PadStyle, 1);
   };

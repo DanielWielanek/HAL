@@ -18,7 +18,7 @@
 namespace Hal {
 
   MultiDimFile::MultiDimFile(TString file, TString option, Bool_t writeParams) {
-    if (Hal::Std::FindParam(option, "create") || Hal::Std::FindParam(option, "recreate")) {
+    if (Hal::Std::String::FindParam(option, "create") || Hal::Std::String::FindParam(option, "recreate")) {
       fMode        = 1;
       fFile        = new TFile(file, "recreate");
       fTree        = new TTree("data", "data");
@@ -36,7 +36,9 @@ namespace Hal {
       fDataManager = (MultiDimDataManager*) fFile->Get("info");
       fTree->SetBranchAddress("vec", &fValues);
       fTree->GetEntry(0);
-      if (fValues->size() != fDataManager->GetParametersNo() + 1) {
+      fMultiOffsets = fDataManager->GetMultiFactors();
+
+      if ((int) fValues->size() != fDataManager->GetParametersNo() + 1) {
         Hal::Cout::PrintInfo(Form("Ooops, incompatible sizes in MultiDimFile expected %i found %i",
                                   fDataManager->GetParametersNo(),
                                   (int) fValues->size()),

@@ -13,13 +13,9 @@
 
 #include <initializer_list>
 
-#ifdef __CIA__
-#include "CorrFitMaskSH.h"
-#endif
 #include "Array.h"
 #include "DividedHisto.h"
-#include "FemtoYlmIndexes.h"
-#include "FemtoYlmMath.h"
+#include "ShMath.h"
 #include "Style.h"
 
 #include <TMath.h>
@@ -31,9 +27,7 @@
  */
 
 namespace Hal {
-#ifdef __CIA__
-  class CorrFitSHCF;
-#endif
+  class CorrFitBaseFunc;
   class FemtoSHSlice;
   class FemtoYlmSolver;
   class FemtoCFPainter;
@@ -42,9 +36,7 @@ namespace Hal {
    * class for storing sphercial harmonics correlation functions
    */
   class FemtoSHCF : public DividedHisto1D {
-#ifdef __CIA__
-    friend class CorrFitSCHF;
-#endif
+    friend class CorrFitBaseFunc;
     friend class FemtoSerializationInterfaceSH;
     friend class FemtoSHSlice;
     friend class FemtoYlmSolver;
@@ -61,16 +53,16 @@ namespace Hal {
     Array_3<Double_t> fCovNum;
     Array_3<Double_t> fCovDen;
     Array_3<Double_t> fCovCf;
-    Double_t fNormPurity;                  //
-    Double_t fNormRadius;                  //
-    Double_t fNormBohr;                    //
-    TH3D* fCfcov             = {nullptr};  //
-    FemtoCFPainter* fPainter = {nullptr};  //!
-    FemtoYlmIndexes fLmVals;
-    FemtoYlmMath fLmMath;
-    Bool_t fColzSet = {kFALSE};
-    Color_t fColRe  = {kBlue};
-    Color_t fColIm  = {kRed};
+    Double_t fNormPurity;      //
+    Double_t fNormRadius;      //
+    Double_t fNormBohr;        //
+    TH3D* fCfcov = {nullptr};  //
+    Sh::Indexes fLmVals;
+    Sh::YlmMath fLmMath;  //!
+    Bool_t fColzSet     = {kFALSE};
+    Color_t fColRe      = {kBlue};
+    Color_t fColIm      = {kRed};
+    Int_t fDisableRecal = {0};  // disable recalc true if greater than zero
 
     Double_t Sqr(Double_t val1, Double_t val2) const;
     TH1D* Histo(int ilm, int em, Option_t* opt, Double_t scale) const;
@@ -98,6 +90,7 @@ namespace Hal {
      */
     virtual void FastAdd(const FemtoSHCF* obj);
     virtual void ApplyStyle(const Hal::HistoStyle& h);
+    virtual void MakePainter(TString option = "");
 
   public:
     /** default constructor for streamer
@@ -118,6 +111,12 @@ namespace Hal {
      * @param other
      */
     FemtoSHCF(const FemtoSHCF& other);
+    /**
+     * another copy constructor but with cut on lmax
+     * @param other
+     * @param lMaxCut
+     */
+    FemtoSHCF(const FemtoSHCF& other, Int_t lMax);
     void SetCFColz(Color_t re, Color_t im) {
       fColRe   = re;
       fColIm   = im;
@@ -125,7 +124,7 @@ namespace Hal {
     }
     virtual void FillNumObj(TObject* obj);
     virtual void FillDenObj(TObject* obj);
-    FemtoYlmIndexes GetYlmIndexes() const { return fLmVals; }
+    Sh::Indexes GetYlmIndexes() const { return fLmVals; }
     /**
      * primitive constructor to conver angular Femto3DCF into SH CF
      * @param cf
@@ -166,10 +165,11 @@ namespace Hal {
      * recalculate correlation function, should be used if numerator/denominator
      * was changed
      * @param number of bin to debu i negative do not debug
-     * @param sumw - use GetEffective entries when calculate the number of entries,
+     * @param sumw - use GetEffective entries when calculate the number of entries
+     * @param forced_scale - set normalization to 1
      * use for ROCO method
      */
-    void RecalculateCF(Int_t debugBin = -1, Bool_t suwm = kFALSE);
+    void RecalculateCF(Int_t debugBin = -1, Bool_t suwm = kFALSE, Bool_t forced_scale = kFALSE);
     /**
      * add real numerators
      * @param histograms array of numerators
@@ -199,8 +199,17 @@ namespace Hal {
      */
     void SetDenIm(TH1D** histograms, Bool_t clone = kTRUE);
     /**
-     * see @see #Hal::FemtoSHCFPainter#SetOptionInternal @see #Hal::FemtoCFPainter#SetOptionInternal
-     * @param option
+     * see @see #Hal::Options
+     * @param option of drawing, additional options (to divided histo):
+     * options:
+     * fit - draw optimized to fit (no numerators, no denominators)
+     * cf - draw CF (no numerators, no denominators)
+     * sep - draw separate imaginary/real parts
+     * short - draw without multiplying imaginary/real parts
+     * arrays:
+     * y - note in this case following convention is used:
+     * first two y describe min-max on Y axis of C00
+     * next two y describe min-max on Y axis of other components
      */
     void Draw(Option_t* opt = "");
     /**
@@ -221,18 +230,16 @@ namespace Hal {
      * @param b
      */
     void Browse(TBrowser* b);
-#ifdef __CIA__
     /**
      * fit this function
      */
-    void Fit(CorrFitSHCF* fit);
+    void Fit(CorrFitBaseFunc* fit);
     /**
      * make "dummy fit" (allows to draw function)
      * does not perform any fit
      * @param fit
      */
-    void FitDummy(CorrFitSHCF* fit);
-#endif
+    void FitDummy(CorrFitBaseFunc* fit);
     /**
      * fast direct acess to real CF
      * @param pos
@@ -245,6 +252,14 @@ namespace Hal {
      * @return
      */
     TH1D* GetRawCFIm(int pos) const { return fCFImag[pos]; };
+    /**
+     * return histogram
+     * @param flag "num" for numerator, "den" for denominator, "re" - real, "im" imag
+     * @param el
+     * @param em
+     * @return
+     */
+    TH1D* GetTHDByFlag(TString flag, int el, int em) const;
     /**
      * return computed correlation function
      * @param el
@@ -306,38 +321,29 @@ namespace Hal {
     Int_t GetLMax() const { return TMath::Sqrt(fMaxJM - 1); };
     void Rebin(Int_t ngroup, Option_t* opt = "");
     TH2D* GetMaskDraw() const;
-#ifdef __CIA__
-    /**
-     *
-     * @return empty mask for fitting
-     */
-    CorrFitMaskSH MakeEmptyMask() const;
-#endif
     Array_1<Float_t>* ExportToFlatNum() const;
     void ExportIntoToFlatNum(Array_1<Float_t>* output) const;
     void ExportIntoToFlatNumValkyria(Array_1<Float_t>* output) const;
-#ifdef __CIA__
     /**
      * import into this CF a flat array
      * @param array
      * @param bin
      */
-
-#endif
     virtual void ImportSlice(Array_1<Float_t>* array, Int_t bin);
     virtual void Add(const Object* pack);
     virtual Long64_t Merge(TCollection* collection);
     void MakeDummyCov();
-    Array_3<Double_t> GetCovNum() { return fCovNum; }
+    /**
+     * disables recalcuation
+     * @param if true - recalculation of CF is disabld when called Recalculate
+     */
+    void DisableRecalc(Bool_t disable);
+    [[nodiscard]] Array_3<Double_t>& GetCovNum() { return fCovNum; }
+    [[nodiscard]] Array_3<Double_t>& GetCovDen() { return fCovDen; }
     virtual TString HTMLExtract(Int_t counter = 0, TString dir = " ") const;
     virtual TObject* GetSpecial(TString opt) const;
-    /**
-     *
-     * @return painter (if exists)
-     */
-    FemtoCFPainter* GetPainter() const { return fPainter; }  // KURWA
     virtual ~FemtoSHCF();
-    ClassDef(FemtoSHCF, 6)
+    ClassDef(FemtoSHCF, 7)
   };
 }  // namespace Hal
 #endif /* HALFEMTOSHCF_H_ */

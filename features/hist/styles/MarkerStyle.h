@@ -15,15 +15,10 @@ namespace Hal {
    * constains informations about marker style
    */
   class MarkerStyle : public Style {
-
-
   public:
-    static const unsigned short int kColor;
-    static const unsigned short int kStyle;
-    static const unsigned short int kLineWidth;
-    static const unsigned short int kSize;
+    enum class EBitFlag : Int_t { kColor, kStyle, kLineWidth, kSize };
 
-    MarkerStyle() {};
+    MarkerStyle(TString style = "");
 
     void SetColor(Int_t val);
 
@@ -31,7 +26,7 @@ namespace Hal {
 
     //  void SetLineWidth(Int_t val);
 
-    void SetSize(Int_t val);
+    void SetSize(Double_t val);
 
     Int_t GetColor() const;
 
@@ -39,11 +34,11 @@ namespace Hal {
 
     // Int_t GetLineWidth() const;
 
-    Int_t GetSize() const;
+    Double_t GetSize() const;
 
-    void ExportToXML(XMLNode* node) const;
+    void ExportToXML(XMLNode& node) const;
 
-    void ImportFromXML(XMLNode* node);
+    void ImportFromXML(const XMLNode& node);
 
     template<class T>
     void Apply(T& obj) const;
@@ -51,6 +46,7 @@ namespace Hal {
     template<class T>
     void Import(const T& obj);
 
+    virtual void SetGlobal(TString opt = "") const;
     virtual ~MarkerStyle() {};
     ClassDef(MarkerStyle, 1)
   };
@@ -59,10 +55,10 @@ namespace Hal {
 
 template<class T>
 inline void Hal::MarkerStyle::Apply(T& obj) const {
-  if (Find(kColor)) obj.SetMarkerColor(GetI(kColor));
-  if (Find(kSize)) obj.SetMarkerSize(GetI(kSize));
-  // if (Find(kLineWidth)) obj.SetMarkerLineWidth(GetI(kLineWidth));
-  if (Find(kStyle)) obj.SetMarkerStyle(GetI(kStyle));
+  if (Find(EBitFlag::kColor)) obj.SetMarkerColor(GetI(EBitFlag::kColor));
+  if (Find(EBitFlag::kSize)) obj.SetMarkerSize(GetF(EBitFlag::kSize));
+  // if (Find(EBitFlag::kLineWidth)) obj.SetMarkerLineWidth(GetI(EBitFlag::kLineWidth));
+  if (Find(EBitFlag::kStyle)) obj.SetMarkerStyle(GetI(EBitFlag::kStyle));
 }
 
 template<class T>

@@ -12,7 +12,7 @@
 #include "FemtoWeightGenerator.h"
 
 /**
- * class for setting weight with supression factor (1-lambda)
+ * class for setting weight with supression factor (1-lambda) by randomized skipping hbt weights
  */
 namespace Hal {
   class FemtoWeightGeneratorSupressed : public FemtoWeightGenerator {
@@ -38,6 +38,9 @@ namespace Hal {
     void SetSupressionFactor(Double_t factor);
     virtual Bool_t Init(Int_t task_id, FemtoPair* pair);
     virtual Double_t GenerateWeight(FemtoPair* pair);
+    virtual Bool_t IsQuantumOn() const { return fWeightGenerator->IsQuantumOn(); }
+    virtual Bool_t IsStrongOn() const { return fWeightGenerator->IsStrongOn(); }
+    virtual Bool_t IsCoulOn() const { return fWeightGenerator->IsCoulOn(); }
     FemtoWeightGeneratorSupressed& operator=(const FemtoWeightGeneratorSupressed& other);
     virtual FemtoWeightGeneratorSupressed* MakeCopy() const { return new FemtoWeightGeneratorSupressed(*this); };
     virtual Package* Report() const;

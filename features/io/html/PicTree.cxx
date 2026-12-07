@@ -64,7 +64,7 @@ namespace Hal {
       int maxLev   = fPoints[i].size();
       double depth = (double) i;
       double maxNo = (double) maxLev;
-      for (int j = 0; j < fPoints[i].size(); j++) {
+      for (unsigned int j = 0; j < fPoints[i].size(); j++) {
         double collection    = j;
         Double_t Y_step      = fWindowHeight / maxNo;
         Double_t X_step      = fWindowWidth / (double) fDepthMax;
@@ -93,10 +93,10 @@ namespace Hal {
   PicTree::link::link(std::initializer_list<Int_t> depths, std::initializer_list<Int_t> ids, Int_t style) {
     {
       sStyles     = style;
-      auto vec    = Hal::Std::GetVector(depths);
+      auto vec    = Hal::Std::Core::GetVector(depths);
       sFromDepth  = vec[0];
       sToDepth    = vec[1];
-      auto vec2   = Hal::Std::GetVector(ids);
+      auto vec2   = Hal::Std::Core::GetVector(ids);
       sFromNumber = vec2[0];
       sToNumber   = vec2[1];
     }

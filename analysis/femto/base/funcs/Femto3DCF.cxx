@@ -30,7 +30,7 @@
 #include <TSystem.h>
 #include <iostream>
 
-#include "CorrFit3DCF.h"
+#include "CorrFitBaseFunc.h"
 #include "Femto3DCFPainter.h"
 #include "StdString.h"
 
@@ -120,30 +120,18 @@ namespace Hal {
     DividedHisto3D::AddDen(h, opt);
   }
 
-  void Femto3DCF::Fit(CorrFit3DCF* fit) { fit->Fit(this); }
+  void Femto3DCF::Fit(CorrFitBaseFunc* fit) { fit->Fit(this); }
 
-  void Femto3DCF::FitDummy(CorrFit3DCF* fit) { fit->FitDummy(this); }
+  void Femto3DCF::FitDummy(CorrFitBaseFunc* fit) { fit->FitDummy(this); }
 
   void Femto3DCF::Browse(TBrowser* b) {
     TVirtualPad* c1 = gPad;
     if (gPad == nullptr) { new TCanvas(); }
     gPad->Clear();
-    Draw("all");
+    Draw("browser+all");
     gPad = c1;
     b->Add(fNum);
     b->Add(fDen);
-  }
-
-  void Femto3DCF::Draw(Option_t* opt) {
-    TString options = opt;
-    if (fPainter) {
-      fPainter->SetOption(options);
-      fPainter->Paint();
-    } else {
-      fPainter = new Hal::Femto3DCFPainter(this);
-      fPainter->SetOption(options);
-      fPainter->Paint();
-    }
   }
 
   void Femto3DCF::DrawScaled(Double_t /*scale*/, Option_t* opt) {
@@ -256,16 +244,16 @@ namespace Hal {
 
   TH1D** Femto3DCF::GetDiagProj(Option_t* opt, Bool_t normalized) const {
     TString option = opt;
-    if (Hal::Std::FindParam(option, "cf", kTRUE)) {
+    if (Hal::Std::String::FindParam(option, "cf", kTRUE)) {
       TH3D* h            = (TH3D*) GetHist(normalized);
       TString options[3] = {"x", "y", "z"};
       TString titles[3]  = {"out", "side", "long"};
       TH1D** array       = new TH1D*[3];
       Bool_t rgb         = kFALSE;
       Color_t colors[3]  = {kRed, kBlue, kGreen};
-      if (Hal::Std::FindParam(option, "rgb", kTRUE)) rgb = kTRUE;
+      if (Hal::Std::String::FindParam(option, "rgb", kTRUE)) rgb = kTRUE;
       for (int i = 0; i < 3; i++) {
-        array[i] = Hal::Std::GetDiagonalProjection1D(h, options[i], 0, 0);
+        array[i] = Hal::Std::Hist::GetDiagonalProjection1D(h, options[i], 0, 0);
         array[i]->SetTitle(titles[i]);
         array[i]->SetStats(0);
         TString xTitle = array[i]->GetXaxis()->GetTitle();
@@ -293,7 +281,7 @@ namespace Hal {
       };
       TH1D** array = new TH1D*[7];
       for (int i = 0; i < 7; i++) {
-        array[i] = Hal::Std::GetDiagonalProjection1D(h, options[i], 0, 0);
+        array[i] = Hal::Std::Hist::GetDiagonalProjection1D(h, options[i], 0, 0);
         array[i]->SetTitle(titles[i]);
         array[i]->SetStats(0);
         TString xTitle = array[i]->GetXaxis()->GetTitle();
@@ -324,7 +312,7 @@ namespace Hal {
                             "out+side+long-"};
       TH1D** array       = new TH1D*[13];
       for (int i = 0; i < 13; i++) {
-        array[i] = Hal::Std::GetDiagonalProjection1D(h, options[i], 0, 0);
+        array[i] = Hal::Std::Hist::GetDiagonalProjection1D(h, options[i], 0, 0);
         array[i]->SetTitle(titles[i]);
         array[i]->SetStats(0);
         TString xTitle = array[i]->GetXaxis()->GetTitle();
@@ -343,5 +331,7 @@ namespace Hal {
     if (opt == "painter") return fPainter;
     return nullptr;
   }
+
+  void Femto3DCF::MakePainter(TString /*opt*/) { fPainter = new Hal::Femto3DCFPainter(this); }
 
 }  // namespace Hal

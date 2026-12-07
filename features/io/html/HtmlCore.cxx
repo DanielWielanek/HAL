@@ -31,7 +31,7 @@ namespace Hal {
   Bool_t HtmlCore::fgOnline      = kFALSE;
 
   void HtmlCore::CopyCss(TString path, TString css_name) {
-    TString workdir    = Hal::Std::GetHalrootPlus();
+    TString workdir    = Hal::Std::Core::GetHalrootPlus();
     TString filetocopy = Form("%s/html/%s", workdir.Data(), css_name.Data());
     TString outPath    = Form("%s/table.css", path.Data());
     if (path.Length() == 0) outPath = "table.css";  // to copy into this dir
@@ -39,7 +39,7 @@ namespace Hal {
   }
 
   void HtmlCore::CopyJs(TString path) {
-    TString workdir    = Hal::Std::GetHalrootPlus();
+    TString workdir    = Hal::Std::Core::GetHalrootPlus();
     TString filetocopy = Form("%s/html/hal_js.js", workdir.Data());
     if (path.Length() != 0) {
       gSystem->CopyFile(filetocopy, Form("%s/hal_js.js", path.Data()), kTRUE);
@@ -48,24 +48,24 @@ namespace Hal {
     }
 
     if (fgOnline) return;
-    filetocopy                 = Hal::Std::GetJsRoot();
+    filetocopy                 = Hal::Std::Core::GetJsRoot();
     std::vector<TString> paths = {"img", "scripts", "style"};
     auto filetcopystr          = filetocopy.Data();
-    if (Hal::Std::GetJsRootVer() >= 7) paths.push_back("modules");
+    if (Hal::Std::Core::GetJsRootVer() >= 7) paths.push_back("modules");
     if (path.Length() != 0) {
       auto pathstr = path.Data();
       gSystem->mkdir(Form("%s/hal_js", pathstr));
       for (auto subdir : paths) {
         auto substr = subdir.Data();
         gSystem->mkdir(Form("%s/hal_js/%s", pathstr, substr));
-        Hal::Std::CopyFiles(Form("%s/%s", filetcopystr, substr), Form("%s/hal_js/%s", pathstr, substr), kFALSE);
+        Hal::Std::Core::CopyFiles(Form("%s/%s", filetcopystr, substr), Form("%s/hal_js/%s", pathstr, substr), kFALSE);
       }
     } else {
       gSystem->mkdir("hal_js");
       for (auto subdir : paths) {
         auto substr = subdir.Data();
         gSystem->mkdir(Form("hal_js/%s", substr));
-        Hal::Std::CopyFiles(Form("%s/%s", filetcopystr, substr), Form("hal_js/%s", substr), kFALSE);
+        Hal::Std::Core::CopyFiles(Form("%s/%s", filetcopystr, substr), Form("hal_js/%s", substr), kFALSE);
       }
     }
   }
@@ -191,7 +191,7 @@ namespace Hal {
 
     if (temp.EndsWith("/")) { temp.Remove(temp.Length() - 1); }
 
-    std::vector<TString> vec = Hal::Std::ExplodeString(temp, '/');
+    std::vector<TString> vec = Hal::Std::String::ExplodeString(temp, '/');
 
     if (vec.size() == 0) return "";
     for (unsigned int i = 0; i < vec.size() - 1; i++) {
@@ -227,7 +227,7 @@ namespace Hal {
 
   TString HtmlCore::GetJsDiv(TString path, TString root_file, TString object_name, TString draw_opt, TString draw_div_name) {
     TString res;
-    if (Hal::Std::GetJsRootVer() == 5) {
+    if (Hal::Std::Core::GetJsRootVer() == 5) {
       res = "<script type='text/javascript'>\n";
       res = res + Form("var filename = \"%s\";\n", root_file.Data());
       res = res + " JSROOT.OpenFile(filename, function(file) {\n";
@@ -236,7 +236,7 @@ namespace Hal {
       res = res + Form("JSROOT.draw(\"%s\", obj, \"%s\");\n;", draw_div_name.Data(), draw_opt.Data());
       res = res + "});\n;});\n";
       res = res + "</script>\n<div id=\"" + draw_div_name + "\" style=\"width:90%;height:900px\"></div>\n";
-    } else if (Hal::Std::GetJsRootVer() == 6) {  // JSROOT ver 6
+    } else if (Hal::Std::Core::GetJsRootVer() == 6) {  // JSROOT ver 6
       res = "<script type='module'>\n";
       res = res + Form("var filename = \"%s\";\n", root_file.Data());
       res = res + "JSROOT.settings.Palette= 50;\n";
@@ -311,8 +311,8 @@ namespace Hal {
   }
 
   TString HtmlCore::GetLinkVector(TVector2* vect) {
-    TString stringA = Hal::Std::RoundToString(vect->Px(), 1);
-    TString stringB = Hal::Std::RoundToString(vect->Py(), 1);
+    TString stringA = Hal::Std::String::RoundToString(vect->Px(), 1);
+    TString stringB = Hal::Std::String::RoundToString(vect->Py(), 1);
     stringA         = stringA + " ";
     return stringA + stringB;
   }
@@ -398,7 +398,7 @@ namespace Hal {
       TString name           = object->ClassName();
       TString oryginal_class = object->GetName();
       HtmlRow row2("", Hal::HtmlTableRowClass::DefStyle(), "");
-      table.AddContent(HtmlCell(Hal::Std::RoundToString(i)));
+      table.AddContent(HtmlCell(Hal::Std::String::RoundToString(i)));
       table.AddContent(HtmlCell(object->ClassName()));
 
       table.AddContent(HtmlCell(addToUrl(list_dir, HTMLExtract(object, i, path))));

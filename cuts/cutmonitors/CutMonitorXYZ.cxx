@@ -9,8 +9,6 @@
 
 
 #include <TAxis.h>
-#include <TH1.h>
-#include <TH3.h>
 #include <TString.h>
 
 #include "Cut.h"
@@ -40,9 +38,9 @@ namespace Hal {
                                Int_t par_C,
                                std::initializer_list<Double_t> zAxis) :
     CutMonitorXYZ(cut_A, par_A, cut_B, par_B, cut_C, par_C) {
-    auto vecX = Hal::Std::GetVector(xAxis);
-    auto vecY = Hal::Std::GetVector(yAxis);
-    auto vecZ = Hal::Std::GetVector(zAxis);
+    auto vecX = Hal::Std::Core::GetVector(xAxis);
+    auto vecY = Hal::Std::Core::GetVector(yAxis);
+    auto vecZ = Hal::Std::Core::GetVector(zAxis);
     if (vecX.size() == 3) { SetXaxis(vecX[0], vecX[1], vecX[2]); }
     if (vecY.size() == 3) { SetYaxis(vecY[0], vecY[1], vecY[2]); }
     if (vecZ.size() == 3) { SetZaxis(vecZ[0], vecZ[1], vecZ[2]); }
@@ -71,13 +69,7 @@ namespace Hal {
         ->Fill(fCut[0]->GetValue(fOptionAxis[0]), fCut[1]->GetValue(fOptionAxis[1]), fCut[2]->GetValue(fOptionAxis[2]), weight);
     }
 #endif
-    if (pass) {
-      ((TH3D*) fHistoPassed)
-        ->Fill(fCut[0]->GetValue(fOptionAxis[0]), fCut[1]->GetValue(fOptionAxis[1]), fCut[2]->GetValue(fOptionAxis[2]));
-    } else {
-      ((TH3D*) fHistoFailed)
-        ->Fill(fCut[0]->GetValue(fOptionAxis[0]), fCut[1]->GetValue(fOptionAxis[1]), fCut[2]->GetValue(fOptionAxis[2]));
-    }
+    ManualFill3D(fCut[0]->GetValue(fOptionAxis[0]), fCut[1]->GetValue(fOptionAxis[1]), fCut[2]->GetValue(fOptionAxis[2]), pass);
   }
 
   void CutMonitorXYZ::Update(Bool_t pass, TObject* /*obj*/) {
@@ -102,31 +94,32 @@ namespace Hal {
     if ((fCut[0] == fCut[1]) && fCut[0] == fCut[2]) { fWeightFlag = 1; }
 #endif
     TString title = Form("%s vs %s vs %s",
-                         Hal::Std::RemoveUnits(fCut[2]->GetUnit(fOptionAxis[2])).Data(),
-                         Hal::Std::RemoveUnits(fCut[1]->GetUnit(fOptionAxis[1])).Data(),
-                         Hal::Std::RemoveUnits(fCut[0]->GetUnit(fOptionAxis[0])).Data());
+                         Hal::Std::String::RemoveUnits(fCut[2]->GetUnit(fOptionAxis[2])).Data(),
+                         Hal::Std::String::RemoveUnits(fCut[1]->GetUnit(fOptionAxis[1])).Data(),
+                         Hal::Std::String::RemoveUnits(fCut[0]->GetUnit(fOptionAxis[0])).Data());
     TString
       name;  // = Form("%s_vs_%s_vs_%s",
              // fCut[0]->GetUnit(fOptionAxis[0]).Data(),fCut[1]->GetUnit(fOptionAxis[1]).Data(),fCut[2]->GetUnit(fOptionAxis[2]).Data());
     name = "Passed";
     // title = title + Form(" ** %s %s %s
     // ",fCut[0]->ClassName(),fCut[1]->ClassName(),fCut[2]->ClassName());
-    fHistoPassed = new TH3D(name,
-                            title,
-                            fAxisBins[0],
-                            fAxisMin[0],
-                            fAxisMax[0],
-                            fAxisBins[1],
-                            fAxisMin[1],
-                            fAxisMax[1],
-                            fAxisBins[2],
-                            fAxisMin[2],
-                            fAxisMax[2]);
-    fHistoPassed->GetXaxis()->SetTitle(fCut[0]->GetUnit(fOptionAxis[0]));
-    fHistoPassed->GetYaxis()->SetTitle(fCut[1]->GetUnit(fOptionAxis[1]));
-    fHistoPassed->GetZaxis()->SetTitle(fCut[2]->GetUnit(fOptionAxis[2]));
+
+    fHistoPassed = new FastHist3D(name,
+                                  title,
+                                  fAxisBins[0],
+                                  fAxisMin[0],
+                                  fAxisMax[0],
+                                  fAxisBins[1],
+                                  fAxisMin[1],
+                                  fAxisMax[1],
+                                  fAxisBins[2],
+                                  fAxisMin[2],
+                                  fAxisMax[2]);
+    fHistoPassed->SetXaxisName(fCut[0]->GetUnit(fOptionAxis[0]));
+    fHistoPassed->SetYaxisName(fCut[1]->GetUnit(fOptionAxis[1]));
+    fHistoPassed->SetZaxisName(fCut[2]->GetUnit(fOptionAxis[2]));
     name         = "Failed";
-    fHistoFailed = (TH3D*) fHistoPassed->Clone(name);
+    fHistoFailed = (FastHist3D*) fHistoPassed->Clone(name);
     MarkAsInitialized();
   }
 

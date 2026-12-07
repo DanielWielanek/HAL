@@ -62,7 +62,7 @@ namespace Hal {
       status = gsl_multiroot_test_residual(solver->f, 1e-7);
     } while (status == GSL_CONTINUE && iter < 100);
 
-    if (Hal::Std::FindParam(opt, "print")) {
+    if (Hal::Std::String::FindParam(opt, "print")) {
       std::cout << "Status: " << gsl_strerror(status) << "\n";
       std::cout << "Found parameters:\n";
       for (size_t i = 0; i < n_params; ++i) {
@@ -92,7 +92,7 @@ namespace Hal {
     if (fX.size() != fY.size()) {
       Hal::Cout::PrintInfo(Form("ParameterSolver different x, y size in ct-or"), Hal::EInfo::kWarning);
     }
-    if (fX.size() != fFunc->GetNpar()) {
+    if ((int) fX.size() != fFunc->GetNpar()) {
       Hal::Cout::PrintInfo(Form("ParameterSolver size of x is different than number of parameters in function!"),
                            Hal::EInfo::kWarning);
     }

@@ -17,7 +17,7 @@
 
 namespace Hal {
   VirtualIOManager::VirtualIOManager(VirtualSource* source, Int_t events) :
-    Hal::IOManager(new Hal::InputDataInfo("/dev/null")),
+    Hal::IOManager(Hal::InputDataInfo("/dev/null")),
     fInFileName("/dev/null"),
     fOutTreeName("HalTree"),
     fEntries(events),
@@ -39,7 +39,7 @@ namespace Hal {
 
   Int_t VirtualIOManager::GetEntries() const { return fEntries; }
 
-  void VirtualIOManager::RegisterInternal(TString name, TString folderName, TObject* obj, Bool_t toFile) {
+  void VirtualIOManager::RegisterInternal(TString name, TString /*folderName*/, TObject* obj, Bool_t toFile) {
     if (toFile) { fOutTree->Branch(name, obj); }
   }
 

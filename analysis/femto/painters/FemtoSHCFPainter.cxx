@@ -19,36 +19,36 @@
 #include "Cout.h"
 #include "FemtoSHCF.h"
 #include "HistoStyle.h"
+#include "Options.h"
 #include "PadStyle.h"
 #include "Std.h"
 #include "StdHist.h"
 #include "StdString.h"
 
 namespace Hal {
-  const int FemtoSHCFPainter::kReBit    = 16;
-  const int FemtoSHCFPainter::kImBit    = 17;
-  const int FemtoSHCFPainter::kShortBit = 18;
-  const int FemtoSHCFPainter::kSepBit   = 19;
+  const int FemtoSHCFPainter::kReBit    = FemtoCFPainter::LastBitPainter() + 1;
+  const int FemtoSHCFPainter::kImBit    = FemtoCFPainter::LastBitPainter() + 2;
+  const int FemtoSHCFPainter::kShortBit = FemtoCFPainter::LastBitPainter() + 3;
+  const int FemtoSHCFPainter::kSepBit   = FemtoCFPainter::LastBitPainter() + 4;
 
-  ULong64_t FemtoSHCFPainter::SetOptionInternal(TString opts, ULong64_t newFlags) {
+  ULong64_t FemtoSHCFPainter::SetOptionInternal(const Options& opts, ULong64_t newFlags) {
     newFlags = FemtoCFPainter::SetOptionInternal(opts, newFlags);
     ContitionalPattern(opts, "re", newFlags, kReBit, kTRUE);
     ContitionalPattern(opts, "im", newFlags, kImBit, kTRUE);
-    std::vector<double> yrange;
-    GetPatterns(opts, "y", yrange);
-    fRangesYY = yrange;
+    if (auto ylabel = opts.GetLabeledArray("y"); ylabel.values.size() > 0) fRangesYY = ylabel.values;
+
     if (!TESTBIT(newFlags, kNumBit) && TESTBIT(newFlags, kDenBit)) { SETBIT(newFlags, kCFBit); }
-    if (Hal::Std::FindParam(opts, "fit", kTRUE)) {
+    if (opts.HasOption("fit")) {
       SETBIT(newFlags, kCFBit);
       CLRBIT(newFlags, kDenBit);
       CLRBIT(newFlags, kNumBit);
     }
-    if (Hal::Std::FindParam(opts, "sep", kTRUE)) SETBIT(newFlags, kSepBit);
+    if (opts.HasOption("sep")) SETBIT(newFlags, kSepBit);
     if (!CheckOpt(kReBit) && !CheckOpt(kImBit)) {
       SETBIT(newFlags, kReBit);
       SETBIT(newFlags, kImBit);
     }
-    if (Hal::Std::FindParam(opts, "short", kTRUE)) SETBIT(newFlags, kShortBit);
+    if (opts.HasOption("short")) SETBIT(newFlags, kShortBit);
     return newFlags;
   }
 
@@ -59,52 +59,41 @@ namespace Hal {
 
   std::pair<TH1*, TH1*> FemtoSHCFPainter::GetNewHistPair(Int_t l, Int_t m) {
     std::pair<TH1*, TH1*> res(nullptr, nullptr);
-    if (CheckOpt(kNumBit)) {                        // return numerators
-      if (CheckOpt(kImBit) && !CheckOpt(kReBit)) {  // only imag
-        res.first = fSHCF->GetNumIm(l, m);
-      } else if (!CheckOpt(kImBit) && CheckOpt(kReBit)) {  // only real
-        res.first = fSHCF->GetNumRe(l, m);
-      } else {  // im + real
-        res.first  = fSHCF->GetNumRe(l, m);
-        res.second = fSHCF->GetNumIm(l, m);
-      }
-    } else if (CheckOpt(kDenBit)) {                 // return denominators
-      if (CheckOpt(kImBit) && !CheckOpt(kReBit)) {  // only imag
-        res.first = fSHCF->GetDenIm(l, m);
-      } else if (!CheckOpt(kImBit) && CheckOpt(kReBit)) {  // only real
-        res.first = fSHCF->GetDenRe(l, m);
-      } else {  // im + real
-        res.first  = fSHCF->GetDenRe(l, m);
-        res.second = fSHCF->GetDenIm(l, m);
-      }
-    } else {                                        // return cf's
-      if (CheckOpt(kImBit) && !CheckOpt(kReBit)) {  // only imag
-        res.first = fSHCF->GetCFIm(l, m);
-      } else if (!CheckOpt(kImBit) && CheckOpt(kReBit)) {  // only real
-        res.first = fSHCF->GetCFRe(l, m);
-      } else {  // im + real
-        res.first  = fSHCF->GetCFRe(l, m);
-        res.second = fSHCF->GetCFIm(l, m);
-      }
+    TString flag;
+    if (CheckOpt(kNumBit)) {
+      flag = "num";
+    } else if (CheckOpt(kDenBit)) {
+      flag = "den";
     }
+    if (CheckOpt(kImBit) && !CheckOpt(kReBit)) {
+      res.first = fSHCF->GetTHDByFlag(flag + "+im", l, m);
+    } else if (!CheckOpt(kImBit) && CheckOpt(kReBit)) {
+      res.first = fSHCF->GetTHDByFlag(flag + "+re", l, m);
+    } else {
+      res.first  = fSHCF->GetTHDByFlag(flag + "+re", l, m);
+      res.second = fSHCF->GetTHDByFlag(flag + "+im", l, m);
+    }
+
     if (res.first) {
       res.first = CloneHist(res.first);
-      Hal::Std::CopyHistProp(*fSHCF->GetNum(), *res.first, "!tit");
+      Hal::Std::Hist::CopyHistProp(*fSHCF->GetNum(), *res.first, "!tit");
+      if (GetHistoStyle()) { GetHistoStyle()->Apply(*res.first); }
       if (res.first) SetHistRanges(res.first, l);
     }
     if (res.second) {
       res.second = CloneHist(res.second);
-      Hal::Std::CopyHistProp(*fSHCF->GetNum(), *res.second, "!tit");
+      Hal::Std::Hist::CopyHistProp(*fSHCF->GetNum(), *res.second, "!tit");
+      if (GetHistoStyle()) { GetHistoStyle()->Apply(*res.second); }
       if (res.second) SetHistRanges(res.second, l);
     }
     // fix colors
     if (CheckOpt(kImBit) && !CheckOpt(kReBit)) {  // only imag
-      Hal::Std::SetColor(*res.first, fColorIm);
+      Hal::Std::Hist::SetColor(*res.first, fColorIm);
     } else if (!CheckOpt(kImBit) && CheckOpt(kReBit)) {  // only real
-      Hal::Std::SetColor(*res.first, fColorRe);
+      Hal::Std::Hist::SetColor(*res.first, fColorRe);
     } else {  // im + real
-      Hal::Std::SetColor(*res.second, fColorIm);
-      Hal::Std::SetColor(*res.first, fColorRe);
+      Hal::Std::Hist::SetColor(*res.second, fColorIm);
+      Hal::Std::Hist::SetColor(*res.first, fColorRe);
     }
 
     return res;
@@ -137,7 +126,7 @@ namespace Hal {
     fColorIm = fSHCF->fColIm;
     fColorRe = fSHCF->fColRe;
     int lx   = fSHCF->GetLMax();
-    Hal::Std::ResizeVector2D(fHistograms, (lx + 1) * (lx + 1), 2);
+    Hal::Std::Core::ResizeVector2D(fHistograms, (lx + 1) * (lx + 1), 2);
     for (auto x : fHistograms)
       for (auto& y : x)
         y = nullptr;
@@ -183,7 +172,7 @@ namespace Hal {
 
   Bool_t FemtoSHCFPainter::CheckPads() const {
     Int_t padsNo = GetPadsNo();
-    Int_t req    = (fSHCF->GetLMax() + 1) * (fSHCF->GetLMax() + 1);
+    Int_t req    = (fSHCF->GetLMax() + 1) * (fSHCF->GetLMax() + 1) + 1;
     if (padsNo != req) return kFALSE;
     return kTRUE;
   }

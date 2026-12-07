@@ -37,7 +37,8 @@ namespace Hal {
     TLorentzVector fP;
     Int_t fID;
     Int_t fStatus;
-    Int_t fHiddenInfo;
+    Int_t fHiddenInfoIndex;
+    Int_t fHiddenInfoType;
     Int_t fMotherID;
     Int_t fThisID;
     UInt_t fType;
@@ -51,7 +52,8 @@ namespace Hal {
       kV0Daughters = 5,  // set if v0 and daughters are known
       kXiDaughters = 6,  // set if xi and daughters are known
       kBackground  = 7,  // set if background particle
-      kEmbedded    = 8   // set if embedded particle
+      kEmbedded    = 8,  // set if embedded particle
+      kPileUp      = 9   // set if particle is from different event/pile up event
     };
     /**
      * returns v0 value if vo is not null
@@ -59,6 +61,7 @@ namespace Hal {
      * @return
      */
     Float_t GetV0IfPossible(Int_t fieldId) const;
+    HiddenTrackInfo* GetHiddenInfo() const;
 
   public:
     Track();
@@ -93,7 +96,7 @@ namespace Hal {
      * return position of hiddend data
      * @return
      */
-    inline Int_t GetHiddenInfoIndex() const { return fHiddenInfo; };
+    inline Int_t GetHiddenInfoIndex() const { return fHiddenInfoIndex; };
     /**
      *
      * @return track Px
@@ -153,12 +156,16 @@ namespace Hal {
      */
     inline void SetMomentum(Double_t px, Double_t py, Double_t pz, Double_t e) { fP.SetPxPyPzE(px, py, pz, e); }
     /**
+     * set momentum
+     * @param mom
+     */
+    inline void SetMomentum(const TLorentzVector& mom) { fP = mom; }
+    /**
      *
      * @param v0 if true mark particle as V0, otherwise mark as normal particle
      * @param daughters  - true if daughters ID's are known
      */
     void EnableV0(Bool_t v0, Bool_t daughters = kTRUE);
-
     /**
      *
      * @param xi if true mark particle as Xi, otherwise mark as normal particle
@@ -166,14 +173,40 @@ namespace Hal {
      */
     void EnableXi(Bool_t xi, Bool_t daughters = kTRUE);
     /**
-     * set particle mother index
-     * @param index
+     * mark track as embedded
+     * @param embedded mark as embeded if true
      */
-    inline void SetMotherIndex(Int_t index) {
-      CLRBIT(fType, kPrimary);
-      if (index >= 0) SETBIT(fType, kMotherKnown);
-      fMotherID = index;
-    };
+    void SetEmbedded(Bool_t embeded = kTRUE) {
+      if (embeded)
+        SETBIT(fType, kEmbedded);
+      else
+        CLRBIT(fType, kEmbedded);
+    }
+    /**
+     * mark track as background track
+     * @param embeded mark as background if true
+     */
+    void SetBackground(Bool_t embeded = kTRUE) {
+      if (embeded)
+        SETBIT(fType, kBackground);
+      else
+        CLRBIT(fType, kBackground);
+    }
+    /**
+     * set if particle is pile up
+     * @param pile_up
+     */
+    void SetPileUp(Bool_t pile_up = kTRUE) {
+      if (pile_up)
+        SETBIT(fType, kPileUp);
+      else
+        CLRBIT(fType, kPileUp);
+    }
+    /**
+     * set particle mother index
+     * @param index if -1 set as primary if <-1 mother is unknown
+     */
+    void SetMotherIndex(Int_t index);
     /**
      *
      * @return mass of track
@@ -184,11 +217,6 @@ namespace Hal {
      * @return charge of track
      */
     inline Double_t GetCharge() const { return fCharge; };
-    /**
-     *
-     * @return id of hidden info
-     */
-    inline Int_t GetHiddenInfoId() const { return fHiddenInfo; };
     /**
      *
      * @return track id
@@ -240,6 +268,11 @@ namespace Hal {
      * @return true if track is embedded
      */
     inline Bool_t IsEmbedded() const { return TESTBIT(fType, kEmbedded); }
+    /**
+     *
+     * @return true if particle is pile up track
+     */
+    inline Bool_t IsPileUp() const { return TESTBIT(fType, kPileUp); }
     /**
      *
      * @return pointer to standard hidden info
@@ -341,7 +374,7 @@ namespace Hal {
      *
      * @param vec indexes of needed other tracks
      */
-    virtual void SetLinks(std::vector<int>& vec);
+    // virtual void SetLinks(std::vector<int>& vec);
     /**
      * set event for this track
      * @param event

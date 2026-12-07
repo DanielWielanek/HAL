@@ -52,7 +52,9 @@ namespace Hal {
       if (Find(EBitFlag::kStyle)) gStyle->SetFrameFillStyle(GetI(EBitFlag::kStyle));
     } else if (Hal::Std::String::FindParam(opt, "leg")) {
       if (Find(EBitFlag::kColor)) gStyle->SetLegendFillColor(GetI(EBitFlag::kColor));
+#if ROOT_VERSION_CODE < ROOT_VERSION(6, 32, 0)
       if (Find(EBitFlag::kStyle)) gStyle->SetLegendFillStyle(GetI(EBitFlag::kStyle));
+#endif
     } else {
       if (Find(EBitFlag::kColor)) gStyle->SetFillColor(GetI(EBitFlag::kColor));
       if (Find(EBitFlag::kStyle)) gStyle->SetFillStyle(GetI(EBitFlag::kStyle));

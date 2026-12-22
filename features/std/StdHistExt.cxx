@@ -212,22 +212,16 @@ namespace Hal {
           }
         }
 
-        if (option.Contains("REV") || option.Contains("rev")) {
-          YME = AM * XME;  // TODO approximation !
-          AM.Invert();
-          YM = AM * XM;
-          for (int i = 0; i < N; i++) {
-            cloned->SetBinContent(i, YM[i][0]);
-            cloned->SetBinError(i, YME[i][0]);
+        if (option.Contains("REV") || option.Contains("rev")) { AM.Invert(); }
+        YM = AM * XM;
+        for (int i = 0; i < N; i++) {
+          double variance = 0;
+          for (int j = 0; j < N; j++) {
+            const double err = AM[i][j] * XME[j][0];
+            variance += err * err;
           }
-        } else {
-          YM            = AM * XM;
-          YME           = AM * XME;
-          TMatrixD YME2 = AME * XM;
-          for (int i = 0; i < N; i++) {
-            cloned->SetBinContent(i, YM[i][0]);
-            cloned->SetBinError(i, YME[i][0]);
-          }
+          cloned->SetBinContent(i, YM[i][0]);
+          cloned->SetBinError(i, std::sqrt(variance));
         }
         if (bad_map) delete smear_matrix;
         //		delete norm_matrix;

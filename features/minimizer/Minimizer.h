@@ -15,6 +15,7 @@
 
 #include "Math/Minimizer.h"
 
+#include <TMatrixDSym.h>
 #include <vector>
 /**
  * class for minizing function with psedudodiscrete parameter
@@ -32,7 +33,7 @@ namespace Hal {
   class Minimizer : public ROOT::Math::Minimizer {
 
   protected:
-    enum eMinimizeType { kScan, kAnt };
+    enum eMinimizeType { kScan, kAnt, kNedlerMead };
 
   private:
     static Minimizer* fgInstance;
@@ -53,12 +54,15 @@ namespace Hal {
     Bool_t fMapSet;
     Double_t fGlobMin;
     Double_t fNDF;
-    Bool_t fDump = {kFALSE};
+    Bool_t fDump            = {kFALSE};
+    Bool_t fCovarianceValid = {kFALSE};
+    Bool_t fUseCov          = {kFALSE};
     TString fDumpFileName;
     double* fQuantumFits;  //[fNo]
     double* fSmoothFits;   //[fNo]
     double* fErrors;       //[fNo]
     double* fTempParams;   //[fNo]
+    TMatrixDSym fCovariance;
     void InitFit();
     void FinishFit();
     void EstimateErrors();
@@ -71,6 +75,7 @@ namespace Hal {
     void EstimateError(Int_t par, Double_t& min, Double_t& quantumMin, Double_t& error);
     Bool_t LoopOverParameter(Int_t param);
     Bool_t IsFixed(Int_t i) const;
+    Bool_t EstimateCovariance();
     Double_t GetChi2();
     Int_t GetNParams() const { return fParameters.size(); };
     Int_t GetNFree() const { return fNonConstMap.size(); };
@@ -136,14 +141,15 @@ namespace Hal {
     virtual bool Minimize();
     virtual void Reset();
     virtual void SetParamConf(const MinimizerStepConf& conf, Bool_t overwrite);
-    virtual double MinValue() const { return 0; };
+    virtual double MinValue() const { return fGlobMin; };
     virtual const double* X() const;
     virtual const double* Errors() const { return fErrors; }
     virtual double Edm() const { return -1; }
     virtual const double* MinGradient() const { return NULL; }
-    virtual unsigned int NCalls() const { return 0; };
+    virtual unsigned int NCalls() const { return fNCalls; };
     virtual unsigned int NIterations() const { return NCalls(); }
     virtual unsigned int NDim() const { return fParameters.size(); };
+    void RealisticErrorEstim(bool real) { fUseCov = real; };
     void SetFunction(const ROOT::Math::IMultiGenFunction& func);
     void SetMinimizerType(TString opt);
     FitParam GetParConf(Int_t idx) const { return fParameters[idx]; }

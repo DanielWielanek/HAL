@@ -13,13 +13,18 @@
 #include <Math/IFunctionfwd.h>
 #include <Rtypes.h>
 #include <RtypesCore.h>
+#include <TDecompChol.h>
 #include <TMath.h>
 #include <TMathBase.h>
 #include <TString.h>
 #include <algorithm>
 #include <cfloat>
+#include <cmath>
 #include <iostream>
+#include <limits>
+#include <map>
 #include <string>
+#include <vector>
 
 #include "Cout.h"
 #include "MultiDimDataManager.h"
@@ -71,10 +76,9 @@ namespace Hal {
     fParameters[ivar].SetParName(name);
     fParameters[ivar].SetRange(lower, upper);
     fParameters[ivar].SetStartVal(val);
-    fParameters[ivar].SetMapRange(lower, upper, TMath::Nint((upper - lower) / step + 1));
     if (!IsMapSet()) fParameters[ivar].SetMapRange(lower, upper, TMath::Nint((upper - lower) / step + 1));
     fParameters[ivar].SetIsFixed(kFALSE);
-    return false;
+    return true;
   }
 
   // recalc methods
@@ -93,7 +97,6 @@ namespace Hal {
     for (unsigned int i = 0; i < fParameters.size(); i++) {
       if (!fParameters[i].IsFixed()) {
         fNonConstMap.push_back(i);
-      } else {
         fFreePars++;
       }
     }
@@ -190,6 +193,9 @@ namespace Hal {
         std::cout << "Scan minimizer" << std::endl;
         MinimizeScan();
       } break;
+      case eMinimizeType::kNedlerMead: {
+        MinimizeNelderMead();
+      }
     }
     FinishFit();
     if (fDumpFile) {
@@ -258,16 +264,9 @@ namespace Hal {
       } else {
         Double_t par, err, parQ;
         EstimateError(i, par, parQ, err);
-
-        if (fParameters[i].IsDiscrete()) {
-          fQuantumFits[i] = fParamsMin[i];
-          fSmoothFits[i]  = fParamsMin[i];
-        } else {
-          fQuantumFits[i] = parQ;
-          fSmoothFits[i]  = par;
-        }
-
-        fErrors[i] = err;
+        fQuantumFits[i] = parQ;
+        fSmoothFits[i]  = par;
+        fErrors[i]      = err;
       }
     }
   }
@@ -303,8 +302,8 @@ namespace Hal {
     fTempParams[par] = fParamsMin[par];
     Double_t a, b, c;
     Hal::Std::Math::FitParabola(x1, x2, x3, y1, y2, y3, a, b, c);
-    Double_t X1, X2;
-    Hal::Std::Math::SolveParabola(a, b, c - 0.9 * fGlobMin / fNDF, X1, X2);
+    // Double_t X1, X2;
+    // Hal::Std::Math::SolveParabola(a, b, c - 0.9 * fGlobMin / fNDF, X1, X2);
     Double_t min_Fit = -b / (2.0 * a);
 
 
@@ -312,9 +311,9 @@ namespace Hal {
 
     quantumMin = fParamsMin[par];
     min        = min_Fit;
-    error      = TMath::Max(TMath::Abs(min_Fit - X1), TMath::Abs(min_Fit - X2));
-    // hessian-like method
-    error = TMath::Sqrt(1.0 / a) * y2;
+    // error      = TMath::Max(TMath::Abs(min_Fit - X1), TMath::Abs(min_Fit - X2));
+    //  hessian-like method
+    error = TMath::Sqrt(1.0 / (a * fNDF));
     return;
     /*
       // SolveEquation(x1, x2, x3, y1, y2, y3, par);
@@ -351,7 +350,15 @@ namespace Hal {
     for (int i = 0; i < GetNParams(); i++) {
       fParamsMin[i] = fAllowedValues[i][fStateVectorMin[i]];
     }
-    EstimateErrors();
+    if (fUseCov) {
+      bool good = EstimateCovariance();
+      if (!good) {
+        std::cout << "Cannot use covariances" << std::endl;
+        EstimateErrors();
+      }
+    } else {
+      EstimateErrors();
+    }
     delete[] fTempParams;
     fTempParams = nullptr;
   }
@@ -366,78 +373,43 @@ namespace Hal {
   }
 
   void Minimizer::MinimizeAnt() {
-    std::vector<std::vector<int>> directionIndex;
-    for (int i = 0; i < GetNFree(); i++) {
-      std::vector<int> poz;
-      for (int j = 0; j < GetNFree(); j++) {
-        poz.push_back(0);
-      }
-      poz[i] = 1;
-      directionIndex.push_back(poz);
-    }
-    for (int i = 0; i < GetNFree(); i++) {
-      std::vector<int> poz;
-      for (int j = 0; j < GetNFree(); j++) {
-        poz.push_back(0);
-      }
-      poz[i] = -1;
-      directionIndex.push_back(poz);
-    }
-    int direction = 0;
-    int freePars  = GetNFree();
-    std::vector<int> tmpVec(freePars, 0);
-    Bool_t cont = kTRUE;
+    const int freePars   = GetNFree();
+    const int directions = 2 * freePars;
+    int direction        = 0;
+    int bad              = 0;
+    fGlobMin             = GetChi2();
+    fStateVectorMin      = fStateVector;
+    if (freePars == 0) return;
+    while (bad < directions && fNCalls < 1000000) {
+      const int par    = fNonConstMap[direction % freePars];
+      const int dir    = direction < freePars ? 1 : -1;
+      const int oldBin = fStateVector[par];
+      const int newBin = oldBin + dir;
 
-    auto applyVector = [&]() {
-      for (int p = 0; p < freePars; p++) {
-        int constToPar = fNonConstMap[p];
-        tmpVec[constToPar] += directionIndex[direction][p];
-        if (tmpVec[constToPar] < 0 || tmpVec[constToPar] > fParameters[constToPar].GetNPoints()) { return kFALSE; }
-      }
-      /*
-      std::cout << "VEC ";
-      for (auto i : directionIndex[direction]) {
-        std::cout << i << " ";
-      }
-      std::cout << std::endl;
-      std::cout << "STATE ";
-      for (auto i : fStateVector) {
-        std::cout << i << " ";
-      }
-      std::cout << std::endl;*/
-      for (int p = 0; p < freePars; p++) {
-        fStateVector[fNonConstMap[p]] = tmpVec[p];
+      if (newBin < 0 || newBin >= (int) fAllowedValues[par].size()) {
+        direction = (direction + 1) % directions;
+        bad++;
+        continue;
       }
 
-      return kTRUE;
-    };
-    double old_chi = 1E+9;
-    int bad        = 0;
-    while (cont) {
-      cont = applyVector();
-      if (cont) {
-        double chi = GetChi2();
-        if (chi > old_chi) {  // larger chi, change direction
-          direction = (direction + 1) % freePars;
-          bad++;
-        }
-        if (chi < fGlobMin) {  // smaller chi
-          fGlobMin        = chi;
-          fStateVectorMin = fStateVector;
-          bad             = 0;
-          old_chi         = chi;
-        }
-      } else {  // out of bounds, whatever increase bad attemps counter
-        direction = (direction + 1) % freePars;
+      // try jump
+      fStateVector[par] = newBin;
+
+      const double chi = GetChi2();
+
+      if (chi < fGlobMin) {
+        // good jump keep going
+        fGlobMin        = chi;
+        fStateVectorMin = fStateVector;
+        bad             = 0;
+      } else {
+        // bad jump, reverse
+        fStateVector[par] = oldBin;
+        direction         = (direction + 1) % directions;
         bad++;
       }
-      fNCalls++;
-      if (bad == freePars) {  // to many bad attempts
-        // std::cout << "Cannot find better minimum" << std::endl;
-        break;
-      }
-      if (fNCalls > 1E+6) break;  // to many call
     }
+    SetTempParams();
   }
 
   void Minimizer::MinimizeScan() {
@@ -456,103 +428,260 @@ namespace Hal {
       fQuantumFits[i] = fParamsMin[i];
     }
   }
-
-  void Minimizer::MinimizeNelderMead() {
-    InitFit();
-    // meat
-    Hal::Array_2<Double_t> vertices;
-    vertices.MakeBigger(fFreePars + 1, fFreePars);
-    Hal::Array_1<Double_t> chiMap;
-    chiMap.MakeBigger(fFreePars + 1);
-    Hal::Array_1<Double_t> centroid, futurePar, worstPar;
-    centroid.MakeBigger(fFreePars);
-    futurePar.MakeBigger(fFreePars);
-    worstPar.MakeBigger(fFreePars);
-    for (int i = 0; i < fFreePars; i++) {
-      for (int j = 0; j < fFreePars; j++) {
-        vertices[i][j] = fParameters[fNonConstMap[i]].GetMin();
-      }
-    }
-    for (int j = 0; j < fFreePars; j++) {
-      vertices[fFreePars][j] = fParameters[fNonConstMap[0]].GetMax();
-    }
-
-    auto copyPars = [&](const Hal::Array_1<Double_t>& /*val*/) {
+  /*
+    void Minimizer::MinimizeNelderMead() {
+      InitFit();
+      // meat
+      Hal::Array_2<Double_t> vertices;
+      vertices.MakeBigger(fFreePars + 1, fFreePars);
+      Hal::Array_1<Double_t> chiMap;
+      chiMap.MakeBigger(fFreePars + 1);
+      Hal::Array_1<Double_t> centroid, futurePar, worstPar;
+      centroid.MakeBigger(fFreePars);
+      futurePar.MakeBigger(fFreePars);
+      worstPar.MakeBigger(fFreePars);
       for (int i = 0; i < fFreePars; i++) {
-        //    fTempParams[fNonConstMap[i]] = fParameters[i].FindClosest(val[i]);
-      }
-    };
-
-    // calcualte first vertices
-    for (int i = 0; i < fFreePars + 1; i++) {
-      for (int j = 0; j < fFreePars; j++) {
-        copyPars(vertices[i]);
-      }
-      chiMap[i] = (*fFunc)(fTempParams);
-    }
-
-    Bool_t found = kTRUE;
-    while (found) {
-      int largest_chi, lowest_chi;
-      double max_chi = chiMap.FindMax(largest_chi);
-      double min_chi = chiMap.FindMin(lowest_chi);
-      // find worse vertice
-      double almost_max_chi = 0;
-      for (int i = 0; i < fFreePars + 1; i++) {
-        if (chiMap[i] > almost_max_chi && chiMap[i] != max_chi) { almost_max_chi = chiMap[i]; }
-      }
-      worstPar = vertices[largest_chi];
-
-      // double calc centroid
-
-      for (int i = 0; i < fFreePars; i++) {
-        centroid[i] = 0;
-        for (int j = 0; j < fFreePars + 1; j++) {
-          if (j == largest_chi) continue;
-          centroid += vertices[i];
+        for (int j = 0; j < fFreePars; j++) {
+          vertices[i][j] = fParameters[fNonConstMap[i]].GetMin();
         }
-        centroid = centroid / double(fFreePars);
       }
-      // do reflection
+      for (int j = 0; j < fFreePars; j++) {
+        vertices[fFreePars][j] = fParameters[fNonConstMap[0]].GetMax();
+      }
+
+      auto copyPars = [&](const Hal::Array_1<Double_t>& val) {
+        for (int i = 0; i < fFreePars; i++){
+          //    fTempParams[fNonConstMap[i]] = fParameters[i].FindClosest(val[i]);
+        }
+      };
+
+      // calcualte first vertices
+      for (int i = 0; i < fFreePars + 1; i++) {
+        for (int j = 0; j < fFreePars; j++) {
+          copyPars(vertices[i]);
+        }
+        chiMap[i] = (*fFunc)(fTempParams);
+      }
+
+      Bool_t found = kTRUE;
+      while (found) {
+        int largest_chi, lowest_chi;
+        double max_chi = chiMap.FindMax(largest_chi);
+        double min_chi = chiMap.FindMin(lowest_chi);
+        // find worse vertice
+        double almost_max_chi = 0;
+        for (int i = 0; i < fFreePars + 1; i++) {
+          if (chiMap[i] > almost_max_chi && chiMap[i] != max_chi) { almost_max_chi = chiMap[i]; }
+        }
+        worstPar = vertices[largest_chi];
+
+        // double calc centroid
+
+        for (int i = 0; i < fFreePars; i++) {
+          centroid[i] = 0;
+          for (int j = 0; j < fFreePars + 1; j++) {
+            if (j == largest_chi) continue;
+            centroid += vertices[i];
+          }
+          centroid = centroid / double(fFreePars);
+        }
+        // do reflection
+        futurePar = centroid + (centroid - worstPar);
+        copyPars(futurePar);
+        double chi_r = (*fFunc)(fTempParams);
+
+        if (chi_r < almost_max_chi && chi_r > min_chi) {
+          vertices[largest_chi] = futurePar;
+          continue;
+        }
+        if (chi_r <= min_chi) {  // expand
+        }
+
+        // double second_worst_chi = 0; //ntot used warning
+        for (int i = 0; i < fFreePars; i++) {
+          centroid[i] = 0;
+          for (int j = 0; j < fFreePars + 1; j++) {
+            if (j == largest_chi) continue;
+            centroid += vertices[i];
+            centroid += vertices[i];
+          }
+          centroid = centroid / double(fFreePars);
+        }
+      }
+
       futurePar = centroid + (centroid - worstPar);
       copyPars(futurePar);
-      double chi_r = (*fFunc)(fTempParams);
+      // double chi_r = (*fFunc)(fTempParams); not used warning
+      // TO DO complete this https://codesachin.wordpress.com/2016/01/16/nelder-mead-optimization/
 
-      if (chi_r < almost_max_chi && chi_r > min_chi) {
-        vertices[largest_chi] = futurePar;
+      EstimateErrors();
+      FinishFit();
+    }*/
+
+  void Minimizer::MinimizeNelderMead() {
+
+    // Pomijamy parametry ustalone oraz osie z jednym punktem.
+    std::vector<int> active;
+
+    for (int par : fNonConstMap) {
+      if (fAllowedValues[par].size() > 1) active.push_back(par);
+    }
+
+    const int n = active.size();
+
+    if (n == 0) {
+      fGlobMin        = GetChi2();
+      fStateVectorMin = fStateVector;
+      return;
+    }
+
+    using Point = std::vector<double>;
+
+    struct Vertex {
+      Point pos;
+      double chi;
+    };
+
+    const int maxCalls      = 1000000;
+    const int maxIterations = 10000;
+    const double infinity   = std::numeric_limits<double>::infinity();
+    std::map<std::vector<int>, double> cache;
+
+    // evalution of chi2 on grid
+
+    auto evaluate = [&](Point pos) -> Vertex {
+      std::vector<int> indexes(n);
+      for (int i = 0; i < n; i++) {
+        const int par  = active[i];
+        const int size = fAllowedValues[par].size();
+        pos[i]         = std::clamp(pos[i], 0.0, double(size - 1));
+        indexes[i]     = std::lround(pos[i]);
+      }
+      auto found = cache.find(indexes);
+      if (found != cache.end()) return {pos, found->second};
+      if (fNCalls >= maxCalls) return {pos, infinity};
+      for (int i = 0; i < n; i++) {
+        fStateVector[active[i]] = indexes[i];
+      }
+      double chi = GetChi2();
+      if (!std::isfinite(chi)) chi = infinity;
+      cache.emplace(indexes, chi);
+      if (chi < fGlobMin) {
+        fGlobMin        = chi;
+        fStateVectorMin = fStateVector;
+      }
+      return {pos, chi};
+    };
+
+    // staring point
+
+    Point start(n);
+    for (int i = 0; i < n; i++) {
+      const int par      = active[i];
+      const auto& values = fAllowedValues[par];
+      const double val   = fParameters[par].GetStartVal();
+      auto it =
+        std::min_element(values.begin(), values.end(), [&](double a, double b) { return std::abs(a - val) < std::abs(b - val); });
+      start[i] = it - values.begin();
+    }
+
+    // build first simplex
+
+    std::vector<Vertex> simplex;
+    simplex.push_back(evaluate(start));
+    for (int i = 0; i < n; i++) {
+      Point pos         = start;
+      const double last = fAllowedValues[active[i]].size() - 1;
+      const double step = std::max(1.0, std::round(last / 4.0));
+      if (pos[i] < last / 2.0)
+        pos[i] += step;
+      else
+        pos[i] -= step;
+      simplex.push_back(evaluate(pos));
+    }
+
+    // main loop
+
+    for (int iter = 0; iter < maxIterations && fNCalls < maxCalls; iter++) {
+      // sort from best to worst
+      std::sort(simplex.begin(), simplex.end(), [](const Vertex& a, const Vertex& b) { return a.chi < b.chi; });
+      // check simplex size
+      double diameter = 0;
+      for (int i = 1; i <= n; i++) {
+        for (int j = 0; j < n; j++) {
+          diameter = std::max(diameter, std::abs(simplex[i].pos[j] - simplex[0].pos[j]));
+        }
+      }
+      // simplex much smaller than grid step
+      if (diameter < 0.25) break;
+      // mass center without worst vertex
+      Point centroid(n, 0.0);
+      for (int i = 0; i < n; i++) {
+        for (int j = 0; j < n; j++) {
+          centroid[j] += simplex[i].pos[j];
+        }
+      }
+      for (double& x : centroid)
+        x /= n;
+      // making new point
+      auto trial = [&](double factor) {
+        Point pos(n);
+        for (int i = 0; i < n; i++) {
+          pos[i] = centroid[i] + factor * (centroid[i] - simplex[n].pos[i]);
+        }
+        return evaluate(pos);
+      };
+
+      // 1. reflectoin
+
+      Vertex reflected = trial(1.0);
+      // 2. expansion.
+      if (reflected.chi < simplex[0].chi) {
+        Vertex expanded = trial(2.0);
+        simplex[n]      = expanded.chi < reflected.chi ? expanded : reflected;
         continue;
       }
-      if (chi_r <= min_chi) {  // expand
+      // mirror is good enogh
+      if (reflected.chi < simplex[n - 1].chi) {
+        simplex[n] = reflected;
+        continue;
       }
 
-      // double second_worst_chi = 0; //ntot used warning
-      for (int i = 0; i < fFreePars; i++) {
-        centroid[i] = 0;
-        for (int j = 0; j < fFreePars + 1; j++) {
-          if (j == largest_chi) continue;
-          centroid += vertices[i];
-          centroid += vertices[i];
+      // ========================================================
+      // 3. contraction
+
+      if (reflected.chi < simplex[n].chi) {
+        // outer
+        Vertex contracted = trial(0.5);
+        if (contracted.chi <= reflected.chi) {
+          simplex[n] = contracted;
+          continue;
         }
-        centroid = centroid / double(fFreePars);
+      } else {
+        // inner
+        Vertex contracted = trial(-0.5);
+        if (contracted.chi < simplex[n].chi) {
+          simplex[n] = contracted;
+          continue;
+        }
+      }
+      // 4. Kurczenie całego simpleksu.
+
+      const Point best = simplex[0].pos;
+      for (int i = 1; i <= n; i++) {
+        Point pos(n);
+        for (int j = 0; j < n; j++) {
+          pos[j] = best[j] + 0.5 * (simplex[i].pos[j] - best[j]);
+        }
+        simplex[i] = evaluate(pos);
       }
     }
 
-    futurePar = centroid + (centroid - worstPar);
-    copyPars(futurePar);
-    // double chi_r = (*fFunc)(fTempParams); not used warning
-    // TO DO complete this https://codesachin.wordpress.com/2016/01/16/nelder-mead-optimization/
-
-    EstimateErrors();
-    FinishFit();
+    fStateVector = fStateVectorMin;
+    SetTempParams();
   }
 
-  void Minimizer::ChangeStateVector(std::vector<Int_t>& vec) {
-    std::vector<Int_t> temp = vec;
-    for (unsigned int i = 0; i < vec.size(); i++) {
-      vec[i + 1] = temp[i];
-    }
-    vec[0] = temp[temp.size() - 1];
-  }
+  void Minimizer::ChangeStateVector(std::vector<Int_t>& vec) { std::rotate(vec.begin(), vec.end() - 1, vec.end()); }
 
   bool Minimizer::SetParLimits(unsigned int ivar, double min, double max) {
     if (min > max) {
@@ -573,6 +702,7 @@ namespace Hal {
 
   Double_t Minimizer::GetChi2() {
     SetTempParams();
+    fNCalls++;
     return (*fFunc)(fTempParams);
   }
 
@@ -583,6 +713,97 @@ namespace Hal {
       fDump         = kTRUE;
       fDumpFileName = dumpFile;
     }
+  }
+
+  Bool_t Minimizer::EstimateCovariance() {
+
+    const int n = GetNFree();
+    fCovariance.ResizeTo(GetNParams(), GetNParams());
+    fCovariance.Zero();
+    if (n == 0) return kTRUE;
+    TMatrixDSym hessian(n);
+    std::vector<int> lo(n);
+    std::vector<double> step(n);
+
+    // get 3 points for each parameter
+
+    for (int i = 0; i < n; i++) {
+      const int par  = fNonConstMap[i];
+      const int size = fAllowedValues[par].size();
+      const int bin  = fStateVectorMin[par];
+      if (size < 3) return kFALSE;
+      lo[i]   = std::clamp(bin - 1, 0, size - 3);
+      step[i] = 0.5 * (fAllowedValues[par][lo[i] + 2] - fAllowedValues[par][lo[i]]);
+      if (step[i] <= 0) return kFALSE;
+    }
+
+    // evak if cgu2 for or two params, others get min from the grid
+    std::vector<double> point = fParamsMin;
+    auto eval                 = [&](int i, int bi, int j = -1, int bj = 0) {
+      const int pi = fNonConstMap[i];
+      const int pj = j >= 0 ? fNonConstMap[j] : -1;
+      // do not double count minimum
+      if (bi == fStateVectorMin[pi] && (pj < 0 || bj == fStateVectorMin[pj])) { return 0.0; }
+      point[pi] = fAllowedValues[pi][bi];
+      if (pj >= 0) point[pj] = fAllowedValues[pj][bj];
+      const double chi = (*fFunc)(point.data());
+      fNCalls++;
+      point[pi] = fParamsMin[pi];
+      if (pj >= 0) point[pj] = fParamsMin[pj];
+      return chi - fGlobMin;
+    };
+
+    // hessian diagonals
+
+    for (int i = 0; i < n; i++) {
+      const double ym = eval(i, lo[i]);
+      const double y0 = eval(i, lo[i] + 1);
+      const double yp = eval(i, lo[i] + 2);
+      hessian(i, i)   = (yp - 2.0 * y0 + ym) / (step[i] * step[i]);
+      if (!std::isfinite(hessian(i, i)) || hessian(i, i) <= 0) return kFALSE;
+    }
+
+    // mixed sec. deriveratives
+
+    for (int i = 0; i < n; i++) {
+      for (int j = i + 1; j < n; j++) {
+        const double pp  = eval(i, lo[i] + 2, j, lo[j] + 2);
+        const double pm  = eval(i, lo[i] + 2, j, lo[j]);
+        const double mp  = eval(i, lo[i], j, lo[j] + 2);
+        const double mm  = eval(i, lo[i], j, lo[j]);
+        const double val = (pp - pm - mp + mm) / (4.0 * step[i] * step[j]);
+        if (!std::isfinite(val)) return kFALSE;
+        hessian(i, j) = val;
+        hessian(j, i) = val;
+      }
+    }
+
+    // covariance = 2 * H^(-1).
+
+    TDecompChol chol(hessian);
+    if (!chol.Decompose()) return kFALSE;
+    Bool_t status;
+    TMatrixDSym inv = chol.Invert(status);
+    if (!status) return kFALSE;
+    inv *= 2.0;
+
+    //  extend matrix
+
+    for (int i = 0; i < n; i++) {
+      const int pi = fNonConstMap[i];
+      for (int j = 0; j < n; j++) {
+        const int pj        = fNonConstMap[j];
+        fCovariance(pi, pj) = inv(i, j);
+      }
+    }
+
+    // error update
+
+    for (int i = 0; i < GetNParams(); i++) {
+      fErrors[i] = std::sqrt(fCovariance(i, i));
+    }
+
+    return kTRUE;
   }
 
   void Minimizer::PrepareDump() {

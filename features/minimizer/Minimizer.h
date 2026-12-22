@@ -152,6 +152,8 @@ namespace Hal {
     void RealisticErrorEstim(bool real) { fUseCov = real; };
     void SetFunction(const ROOT::Math::IMultiGenFunction& func);
     void SetMinimizerType(TString opt);
+    bool HasCovariance() const { return fCovarianceValid; }
+    TMatrixDSym GetCovariance() const { return fCovariance; }
     FitParam GetParConf(Int_t idx) const { return fParameters[idx]; }
     virtual ~Minimizer();
     ClassDef(Minimizer, 1)

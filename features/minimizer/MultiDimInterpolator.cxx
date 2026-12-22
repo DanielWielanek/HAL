@@ -55,8 +55,9 @@ namespace Hal {
     std::vector<int> lower(dimensions), upper(dimensions);
     std::vector<double> weight(dimensions);
     for (int i = 0; i < dimensions; i++) {
-      auto param        = fInFile->GetConfig()->GetParam(i);
+      const auto& param = fInFile->GetConfig()->GetParam(i);
       double scaled_pos = (x[i] - param.GetMapMin()) * param.GetOverStepSize();
+      scaled_pos        = std::clamp(scaled_pos, 0.0, double(param.GetNPoints() - 1));
       lower[i]          = std::floor(scaled_pos);
       upper[i]          = std::min(lower[i] + 1, param.GetNPoints() - 1);
       weight[i]         = scaled_pos - lower[i];

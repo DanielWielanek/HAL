@@ -57,7 +57,7 @@ namespace Hal {
         return 2;
       }
 
-      Int_t Bin3dToBin1d(std::array<int, 3> sizes, std::array<int, 3> pos, Bool_t root_number = kTRUE) {
+      Int_t Bin3dToBin1d(std::array<int, 3> sizes, std::array<int, 3> pos, Bool_t root_number ) {
         const int nbinsx = sizes[0];
         const int nbinsy = sizes[1];
         const int nbinsz = sizes[2];
@@ -71,7 +71,7 @@ namespace Hal {
         }
       }
 
-      std::array<int, 3> Bin1dToBin3d(std::array<int, 3> sizes, Int_t bin, Bool_t root_number = kTRUE) {
+      std::array<int, 3> Bin1dToBin3d(std::array<int, 3> sizes, Int_t bin, Bool_t root_number ) {
         const int nbinsx = sizes[0];
         const int nbinsy = sizes[1];
         const int nbinsz = sizes[2];

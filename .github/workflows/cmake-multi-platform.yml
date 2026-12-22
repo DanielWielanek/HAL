@@ -91,19 +91,19 @@ jobs:
         export LD_LIBRARY_PATH=$ROOTSYS/lib:$LD_LIBRARY_PATH
         CXXFLAGS=$(root-config --cflags)
         CPP_STANDARD=$(echo $CXXFLAGS | grep -o -E '\-std=c\+\+[^ ]+' | sed 's/-std=c++//')
-        HAL_BUILD_TESTS=OFF
+        BUILD_TESTS=OFF
 
         if [[ "${{ github.event_name }}" == "pull_request" && \
               "${{ github.head_ref }}" == "dev" && \
               "${{ github.base_ref }}" == "main" && \
               "${{ matrix.os }}" == "ubuntu-24.04" && \
               "${{ matrix.c_compiler }}" == "gcc" ]]; then
-          HAL_BUILD_TESTS=ON
+          BUILD_TESTS=ON
         fi
 
         mkdir build
         cd build
-        cmake .. -DCMAKE_INSTALL_PREFIX=../inst -DEXAMPLES=ON -DCMAKE_CXX_STANDARD="$CPP_STANDARD" -DSIMD=ON -DHAL_BUILD_TESTS=$HAL_BUILD_TESTS
+        cmake .. -DCMAKE_INSTALL_PREFIX=../inst -DEXAMPLES=ON -DCMAKE_CXX_STANDARD="$CPP_STANDARD" -DSIMD=ON -DBUILD_TESTS=$BUILD_TESTS
         make 
         make install
 

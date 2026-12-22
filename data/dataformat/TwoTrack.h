@@ -23,10 +23,10 @@ namespace Hal {
     enum PairType { kSignal, kBackground, kMixed, kRotated, kHemishpere, kOther };
 
   private:
-    Track* fTrack1          = {nullptr};
-    Track* fTrack2          = {nullptr};
-    PairType fType          = {PairType::kOther};
-    Bool_t fSame            = {kTRUE};
+    Track* fTrack1               = {nullptr};
+    Track* fTrack2               = {nullptr};
+    PairType fType               = {PairType::kOther};
+    Bool_t fSame                 = {kTRUE};
     HiddenTrackInfo* fHiddenInfo = {nullptr};
 
   public:

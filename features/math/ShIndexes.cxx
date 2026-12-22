@@ -147,7 +147,7 @@ namespace Hal {
       }
       fL = newL;
       if (fL == 0) return;
-      if (fL > 6) { Cout::PrintInfo("Creating YLM for L>6!", EInfo::kError); }
+      if (fL > 10) { Cout::PrintInfo("Creating YLM for L>6!", EInfo::kError); }
       fMaxJM = 0.5 * ((fL + 1) * (fL + 1) + fL + 1);
       if (fL > 0) {
         fEls     = new Double_t[fMaxJM];
@@ -165,11 +165,11 @@ namespace Hal {
       int em = 0;
       int il = 0;
       do {
-        fEls[il]              = el;
-        fEms[il]              = em;
-        fElsi[il]             = (int) el;
-        fEmsi[il]             = (int) em;
-        fIndexes[el][fL + em] = il;
+        fEls[il]         = el;
+        fEms[il]         = em;
+        fElsi[il]        = (int) el;
+        fEmsi[il]        = (int) em;
+        fIndexes[el][em] = il;
         em++;
         il++;
         if (em > el) {

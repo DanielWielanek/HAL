@@ -137,7 +137,7 @@ namespace Hal {
    */
   class FemtoFastCutVirtual : public FemtoFastCut {
   public:
-    FemtoFastCutVirtual() { AddCutBin(-1, 1); };
+    FemtoFastCutVirtual() { FemtoFastCutVirtual::AddCutBin(-1, 1); };
     /**
      * copy ctor
      * @param fast

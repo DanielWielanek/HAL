@@ -30,7 +30,7 @@ namespace Hal {
   }
 
   LorentzSmearing::LorentzSmearing(const LorentzSmearing& other) :
-    TObject(other), fPid(other.fPid), fMass(other.fMass), fKeepE(other.fKeepE) {}
+    TObject(other), fPid(other.fPid), fMass(other.fMass), fKeepE(other.fKeepE), fScale(other.fScale) {}
 
   void LorentzSmearing::SetPid(Int_t pid) {
     fPid    = pid;

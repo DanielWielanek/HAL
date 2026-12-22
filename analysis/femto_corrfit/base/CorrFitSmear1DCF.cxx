@@ -330,7 +330,7 @@ namespace Hal {
       }
     }
     Std::Math::DiagonalOnEmpty(smearMT);
-    Std::Math::NormalizeMatrix(smearMT, Std::Math::ENorm::kByColum);
+    Std::Math::NormalizeMatrix(smearMT, Std::Math::ENorm::kByColumn);
     auto rev    = smearMT.Invert();
     auto newDen = reversed * rev;
     TMatrixD reversedDen(nbins, 1);

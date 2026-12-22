@@ -33,11 +33,7 @@ namespace Hal {
   class Spline1D : public TObject {
     TAxis* fXaxis;
     Int_t fNbins;
-    Double_t* fA;   //[fNbins]
-    Double_t* fB;   //[fNbins]
-    Double_t* fC;   //[fNbins]
-    Double_t* fAe;  //[fNbins]
-    Double_t* fBe;  //[fNbins]
+    std::vector<double> fA, fB, fC, fAe;
     void CalcParams(Double_t x1,
                     Double_t y1,
                     Double_t x2,
@@ -227,9 +223,9 @@ namespace Hal {
    * value of histogram.
    */
   class Spline3D : public TObject {
-    TAxis* fXaxis;
-    TAxis* fYaxis;
-    TAxis* fZaxis;
+    TAxis* fXaxis = {nullptr};
+    TAxis* fYaxis = {nullptr};
+    TAxis* fZaxis = {nullptr};
     Int_t fNbinsX;
     Int_t fNbinsY;
     Int_t fNbinsZ;

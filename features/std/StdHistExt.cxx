@@ -81,6 +81,7 @@ namespace Hal {
         int countY = 0;
         for (int i = binsX.first; i <= binsX.second; i++) {
           ++countX;
+          countY = 0;
           for (int j = binsY.first; j <= binsY.second; j++) {
             ++countY;
             nh->SetBinContent(countX, countY, h.GetBinContent(i, j));

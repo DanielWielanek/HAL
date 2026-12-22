@@ -56,26 +56,25 @@ namespace Hal {
       Int_t SolveParabola(Double_t a, Double_t b, Double_t c, Double_t& x1, Double_t& x2);
       /**
        * calculate the position of bin when convert from 3D to 1D array
-       * @param nbinsX
-       * @param nBinsY
+       * @param sizes {nbins x, nbins y ,nbins z)
        * @param binX
        * @param binY
        * @param binZ
-       * @param root_number - set true to convert from TH3D (first bin with number 1)
+       * @param root_number -  use root convention (bins start with 1, fastest changes on X axis, otherwise start from 0 and Z is
+       * the fastest axis
        * @return
        */
-      Int_t Bin3dToBin1d(Int_t nbinsX, Int_t nBinsY, Int_t binX, Int_t binY, Int_t binZ, Bool_t root_number = kTRUE);
+      Int_t Bin3dToBin1d(std::array<int, 3> sizes, std::array<int, 3> pos, Bool_t root_number = kTRUE);
       /**
        * calculate the position of bin in 3D histogram when convert from 1D array
-       * @param nbinsX
-       * @param nBinsY
-       * @param binX
-       * @param binY
-       * @param binZ
-       * @param root_number set true to convert in TH3D cooridiantes (first bin with number 1)
+       * @param sizes {nbins x, nbins y ,nbins z}  note if root_number used it assumed that real number of bins is larger by 2
+
+       * @param bin bin number
+       * @param root_number -  use root convention (bins start with 1, fastest changes on X axis, otherwise start from 0 and Z is
+       * the fastest axis
        * @return
        */
-      TVector3 Bin1dToBin3d(Int_t nbinsX, Int_t nBinsY, Int_t bin, Bool_t root_number = kTRUE);
+      std::array<int, 3> Bin1dToBin3d(std::array<int, 3> sizes, Int_t bin, Bool_t root_number = kTRUE);
       /**
        * round given value to the closest step
        * @param areas number of areas
@@ -131,7 +130,7 @@ namespace Hal {
       /**
        * transform points into chebyshev polynomian
        * @param x - values - first X, second Y
-       * @param n - degreen of polynominal
+       * @param n - numer of parameter (degree of polynomial = n -1)
        * @param low - lower range
        * @param high - upper range
        * @return

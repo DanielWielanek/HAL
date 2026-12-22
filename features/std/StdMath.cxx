@@ -57,34 +57,38 @@ namespace Hal {
         return 2;
       }
 
-      Int_t Bin3dToBin1d(Int_t nbinsX, Int_t nBinsY, Int_t binX, Int_t binY, Int_t binZ, Bool_t root) {
-        if (root) {
-          return (binX - 1) * nbinsX * nBinsY + (binY - 1) * nBinsY + binZ - 1;
+      Int_t Bin3dToBin1d(std::array<int, 3> sizes, std::array<int, 3> pos, Bool_t root_number = kTRUE) {
+        const int nbinsx = sizes[0];
+        const int nbinsy = sizes[1];
+        const int nbinsz = sizes[2];
+        const int binx   = pos[0];
+        const int biny   = pos[1];
+        const int binz   = pos[2];
+        if (root_number) {
+          return binx + (nbinsx + 2) * (biny + (nbinsy + 2) * binz);
         } else {
-          return binX * nbinsX * nBinsY + binY * nBinsY + binZ;
+          return binz + biny * nbinsz + binx * nbinsz * nbinsy;
         }
       }
 
-      TVector3 Bin1dToBin3d(Int_t nbinsX, Int_t nBinsY, Int_t bin, Bool_t root) {
-        Int_t XY    = nBinsY * nbinsX;
-        Int_t alpha = TMath::Floor(bin / XY);
-        Int_t beta  = TMath::Floor((bin - alpha * XY) / nbinsX);
-        Int_t gamma = bin - alpha * XY - beta * nbinsX;
-        if (root) {
-          return TVector3(alpha + 1, beta + 1, gamma + 1);
+      std::array<int, 3> Bin1dToBin3d(std::array<int, 3> sizes, Int_t bin, Bool_t root_number = kTRUE) {
+        const int nbinsx = sizes[0];
+        const int nbinsy = sizes[1];
+        const int nbinsz = sizes[2];
+        if (root_number) {
+          const int nx = nbinsx + 2;
+          const int ny = nbinsy + 2;
+          return {bin % nx, (bin / nx) % ny, bin / (nx * ny)};
         } else {
-          return TVector3(alpha, beta, gamma);
+          return {bin / (nbinsy * nbinsz), (bin / nbinsz) % nbinsy, bin % nbinsz};
         }
       }
 
       Double_t Discretize(Int_t areas, Double_t min, Double_t max, Double_t val, Char_t type) {
+        if (areas <= 0 || min == max) return min;
         Double_t step_size = (max - min) / ((Double_t) areas);
         Double_t step      = (val - min) / step_size;
-        if (areas <= 1) {
-          step      = 0;
-          step_size = 0;
-        }
-        Double_t epsilon = 1E-10;
+        Double_t epsilon   = 1E-10;
         switch (type) {
           case '+': {
             step = TMath::Ceil(step - epsilon);
@@ -97,10 +101,7 @@ namespace Hal {
           } break;
           default: return 0; break;
         }
-        Double_t res = min + step * step_size;
-        if (res < min) return min;
-        if (res > max) return max;
-        return res;
+        return std::clamp(min + step * step_size, min, max);
       }
 
       Double_t StatError2Var(Char_t ope, Double_t x, Double_t y, Double_t dx, Double_t dy) {
@@ -197,14 +198,14 @@ namespace Hal {
       std::vector<Double_t>
       ChebyshevInterpolation(const std::vector<std::pair<Double_t, Double_t>>& x, Int_t n, Double_t low, Double_t high) {
         if (low == high) {
-          low  = x[0].first;
-          high = x[x.size() - 1].second;
+          low  = x.front().first;
+          high = x.back().first;
         }
-        TGraph* gr = new TGraph();
+        TGraph gr;
         for (int i = 0; i < (int) x.size(); i++) {
           double X = x[i].first;
           double Y = x[i].second;
-          gr->SetPoint(i, X, Y);
+          gr.SetPoint(i, X, Y);
         }
         std::vector<double> nodes(n);
         for (int k = 0; k < n; ++k) {
@@ -215,7 +216,7 @@ namespace Hal {
         TVectorD b(n);
 
         for (int i = 0; i < n; ++i) {
-          b[i]         = gr->Eval(nodes[i]);
+          b[i]         = gr.Eval(nodes[i]);
           double pow_x = 1.0;
           for (int j = 0; j < n; ++j) {
             A(i, j) = pow_x;
@@ -231,7 +232,7 @@ namespace Hal {
           std::cerr << "Could't find solution in ChebyshevInterpolation!" << std::endl;
           return res;
         }
-        delete gr;
+
         for (int i = 0; i < n; i++) {
           res.push_back(coeffs[i]);
         }

@@ -22,32 +22,35 @@
 #include <TMathBase.h>
 #include <TMatrixDfwd.h>
 #include <TMatrixT.h>
+
 #include <iostream>
+#include <memory>
 
 namespace Hal {
-  Spline1D::Spline1D(TH1* h, Double_t begval, Double_t endval) : fXaxis(NULL), fNbins(0) {
+  Spline1D::Spline1D(const TH1* h, Double_t begval, Double_t endval) : fXaxis(NULL), fNbins(0) {
     if (h == NULL) return;
-    fXaxis = (TAxis*) h->GetXaxis()->Clone();
-    fNbins = fXaxis->GetNbins();
+    auto copyH = std::unique_ptr<TH1>(static_cast<TH1*>(h->Clone()));
+    fXaxis     = (TAxis*) h->GetXaxis()->Clone();
+    fNbins     = fXaxis->GetNbins();
     Hal::Std::Core::ResizeVector1D(fA, fNbins + 1);
     Hal::Std::Core::ResizeVector1D(fB, fNbins + 1);
     Hal::Std::Core::ResizeVector1D(fAe, fNbins + 1);
     Hal::Std::Core::ResizeVector1D(fC, fNbins + 1);
-    SetFirstBin(h, begval, (Bool_t) begval);
-    SetLastBin(h, endval, (Bool_t) endval);
+    SetFirstBin(copyH.get(), begval, (Bool_t) begval);
+    SetLastBin(copyH.get(), endval, (Bool_t) endval);
     for (int i = 2; i < fXaxis->GetNbins(); i++) {
-      Double_t x1 = h->GetBinCenter(i - 1);
-      Double_t x2 = h->GetBinCenter(i);
-      Double_t x3 = h->GetBinCenter(i + 1);
-      Double_t y1 = h->GetBinContent(i - 1);
-      Double_t y2 = h->GetBinContent(i);
-      Double_t y3 = h->GetBinContent(i + 1);
+      Double_t x1 = copyH->GetBinCenter(i - 1);
+      Double_t x2 = copyH->GetBinCenter(i);
+      Double_t x3 = copyH->GetBinCenter(i + 1);
+      Double_t y1 = copyH->GetBinContent(i - 1);
+      Double_t y2 = copyH->GetBinContent(i);
+      Double_t y3 = copyH->GetBinContent(i + 1);
       Double_t A, B, C;
       CalcParams(x1, y1, x2, y2, x3, y3, A, B, C);
       fA[i]  = A;
       fB[i]  = B;
       fC[i]  = C;
-      fAe[i] = h->GetBinError(i);
+      fAe[i] = copyH->GetBinError(i);
     }
   }
 
@@ -195,7 +198,7 @@ namespace Hal {
     if (fXaxis) { delete fXaxis; }
   }
 
-  Spline2D::Spline2D(TH2* h, Option_t* opt_int) : fXaxis(NULL), fYaxis(NULL), fNbinsX(0), fNbinsY(0), fA() {
+  Spline2D::Spline2D(const TH2* h, Option_t* opt_int) : fXaxis(NULL), fYaxis(NULL), fNbinsX(0), fNbinsY(0), fA() {
     if (h == nullptr) {
       Hal::Cout::Text("making copy Spline with null histogram");
       return;
@@ -544,7 +547,7 @@ namespace Hal {
     }
   }
 
-  Spline3D::Spline3D(TH3* h, Option_t* interpolation) {
+  Spline3D::Spline3D(const TH3* h, Option_t* interpolation) {
     if (!h) { return; }
     Bool_t mid = kFALSE;
     fXaxis     = (TAxis*) h->GetXaxis()->Clone();

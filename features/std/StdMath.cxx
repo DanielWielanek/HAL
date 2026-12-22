@@ -265,7 +265,7 @@ namespace Hal {
 
         Bool_t ok;
         TVectorD result = svd.Solve(Aty, ok);
-        TMatrixD mResult(result.GetNrows(), 0);
+        TMatrixD mResult(result.GetNrows(), 1);
         for (int i = 0; i < result.GetNrows(); i++) {
           mResult[i][0] = result[i];
         }
@@ -357,7 +357,7 @@ namespace Hal {
         TVectorD unfolded = svd.Solve(rhs, ok);
 
         if (!ok) throw std::runtime_error("Tikhonov unfolding failed");
-        TMatrixD mResult(unfolded.GetNrows(), 0);
+        TMatrixD mResult(unfolded.GetNrows(), 1);
         for (int i = 0; i < unfolded.GetNrows(); i++) {
           mResult[i][0] = unfolded[i];
         }
@@ -383,13 +383,14 @@ namespace Hal {
               for (int iCol = 0; iCol < matrix.GetNcols(); iCol++) {
                 sum += matrix[iRow][iCol];
               }
+              if (sum == 0) sum = 1;
               sum = 1.0 / sum;
               for (int iCol = 0; iCol < matrix.GetNcols(); iCol++) {
                 matrix[iRow][iCol] = matrix[iRow][iCol] * sum;
               }
             }
           } break;
-          case ENorm::kByColum: {
+          case ENorm::kByColumn: {
             for (int iCol = 0; iCol < matrix.GetNcols(); iCol++) {
               Double_t sum = 0;
               for (int iRow = 0; iRow < matrix.GetNrows(); iRow++) {
@@ -452,7 +453,7 @@ namespace Hal {
         for (int i = 0; i < binX + binPlus; i++) {
           for (int j = 0; j < binX + binPlus; j++) {
             if (swap) {
-              vect[binX + binPlus - j][i] = h.GetBinContent(i + shift, j + shift);
+              vect[binX + binPlus - j - 1][i] = h.GetBinContent(i + shift, j + shift);
             } else {
               vect[j][i] = h.GetBinContent(i + shift, j + shift);
             }
@@ -466,15 +467,15 @@ namespace Hal {
           for (int iRow = 0; iRow < matrix.GetNrows(); iRow++) {
             double rowSum = 0;
             for (int iCol = 0; iCol < matrix.GetNcols(); iCol++) {
-              rowSum += matrix[iCol][iRow];
+              rowSum += matrix[iRow][iCol];
             }
             if (TMath::Abs(rowSum) <= epsilon) { matrix[iRow][iRow] = 1; }
           }
-        } else if (opt == ENorm::kByColum) {
+        } else if (opt == ENorm::kByColumn) {
           for (int iCol = 0; iCol < matrix.GetNcols(); iCol++) {
             double colSum = 0;
             for (int iRow = 0; iRow < matrix.GetNrows(); iRow++) {
-              colSum += matrix[iCol][iRow];
+              colSum += matrix[iRow][iCol];
             }
             if (TMath::Abs(colSum) <= epsilon) { matrix[iCol][iCol] = 1; }
           }

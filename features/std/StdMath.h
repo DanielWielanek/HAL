@@ -119,7 +119,7 @@ namespace Hal {
        */
       std::pair<Int_t, Int_t> Division(Int_t num, Int_t div);
       // not so frequely used math
-      enum class ENorm { kByRow, kByColum, kTotal };
+      enum class ENorm { kByRow, kByColumn, kTotal };
       enum class EOrient { kVertical, kHorizontal };
       /**
        * NOTE: sometimes this algo fails to invert matrices, in such case prints warnings

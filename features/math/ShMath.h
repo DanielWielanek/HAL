@@ -29,7 +29,7 @@ namespace Hal {
       double fPrefactors[121];
       int fPrefshift[11];
       int fPlmshift[11];
-      double fFactorials[24];
+      double fFactorials[64];
       mutable std::complex<double>* fYlms = {nullptr};  //!
       void InitializeYlms();
 

@@ -21,7 +21,7 @@ namespace Hal {
     YlmMath::YlmMath() { InitializeYlms(); }
 
     YlmMath::~YlmMath() {
-      if (fYlms) delete fYlms;
+      if (fYlms) delete[] fYlms;
     }
 
     YlmMath::YlmMath(const YlmMath& aYlm) : TObject(aYlm) { InitializeYlms(); }
@@ -129,7 +129,8 @@ namespace Hal {
 
     void YlmMath::InitializeYlms() {
       // Calculate prefactors for fast Ylm calculation
-
+      if (fYlms) delete[] fYlms;
+      fYlms                = nullptr;
       double oneoversqrtpi = 1.0 / TMath::Sqrt(TMath::Pi());
 
 
@@ -289,7 +290,7 @@ namespace Hal {
 
       Double_t fac   = 1;
       fFactorials[0] = 1;
-      for (int iter = 1; iter < 24; iter++) {
+      for (int iter = 1; iter < 64; iter++) {
         fac *= iter;
         fFactorials[iter] = fac;
       }
@@ -372,7 +373,7 @@ namespace Hal {
         lbuf[31] = (13 * coss[3] - 3 * coss[1]) * sins[4];
         lbuf[32] = (143 * coss[4] - 66 * coss[2] + 3) * sins[3];
         lbuf[33] = (143 * coss[5] - 110 * coss[3] + 15 * coss[1]) * sins[2];
-        lbuf[34] = (429 * coss[6] - 465 * coss[4] + 135 * coss[2] - 5) * sins[1];
+        lbuf[34] = (429 * coss[6] - 495 * coss[4] + 135 * coss[2] - 5) * sins[1];
         lbuf[35] = 429 * coss[7] - 693 * coss[5] + 315 * coss[3] - 35 * coss[1];
       }
 

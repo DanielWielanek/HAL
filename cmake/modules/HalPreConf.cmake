@@ -45,6 +45,11 @@ endif()
 if(NOT DEFINED SIMD)
     set(SIMD OFF)
 endif()
+
+if(NOT DEFINED BUILD_TESTS)
+	set(BUILD_TESTS FALSE)
+endif()
+	
 	
 
 #set(MY_WARNINGS

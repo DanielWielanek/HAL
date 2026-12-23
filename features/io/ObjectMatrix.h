@@ -36,6 +36,11 @@ namespace Hal {
      * array of histograms
      */
     TObject** fArray;  //[fSize]
+    /**
+     * delete objects and fArray
+     */
+    void CleanUp();
+
   public:
     ObjectMatrix_1() : TNamed(), fSize(0), fComments(NULL), fArray(NULL) {};
     ObjectMatrix_1(const ObjectMatrix_1& manager);
@@ -80,17 +85,11 @@ namespace Hal {
      */
     TList* GetFlatList() const;
     /**
-     *
-     * @return package mad from this
+     * @param clone - clone inner objects
+     * @return package made from this
      */
-    Package* Report() const;
-    virtual ~ObjectMatrix_1() {
-      if (fSize == 0) return;
-      delete[] fComments;
-      for (int i = 0; i < fSize; i++)
-        delete fArray[i];
-      delete[] fArray;
-    }
+    Package* Report(Bool_t clone = true) const;
+    virtual ~ObjectMatrix_1() { CleanUp(); }
     ClassDef(ObjectMatrix_1, 1)
   };
   /*************************************************************************************************************************************
@@ -110,6 +109,11 @@ namespace Hal {
      * array of vector
      */
     ObjectMatrix_1** fArray;  //[fSize]
+    /**
+     * delete objects and fArray
+     */
+    void CleanUp();
+
   public:
     ObjectMatrix_2() : TNamed(), fSize(0), fArray(NULL) {};
     ObjectMatrix_2(const ObjectMatrix_2& manager);
@@ -132,10 +136,10 @@ namespace Hal {
      */
     TList* GetFlatList() const;
     /**
-     *
+     * @param clone - add clones to report
      * @return package mad from this
      */
-    Package* Report() const;
+    Package* Report(Bool_t clone = true) const;
     /**
      *
      * @param i index
@@ -166,6 +170,11 @@ namespace Hal {
      * array of arrays
      */
     ObjectMatrix_2** fArray;  //[fSize]
+    /**
+     * delete objects and fArray
+     */
+    void CleanUp();
+
   public:
     ObjectMatrix_3() : TNamed(), fSize(0), fArray(NULL) {};
     ObjectMatrix_3(const ObjectMatrix_3& manager);
@@ -189,10 +198,10 @@ namespace Hal {
      */
     TList* GetFlatList() const;
     /**
-     *
+     * @param clone - add clones to report
      * @return package mad from this
      */
-    Package* Report() const;
+    Package* Report(Bool_t clone) const;
     /**
      * get sub-barray
      * @param i index
@@ -223,6 +232,8 @@ namespace Hal {
      * array of arrays
      */
     ObjectMatrix_3** fArray;  //[fSize]
+    void CleanUp();
+
   public:
     ObjectMatrix_4() : TNamed(), fSize(0), fArray(NULL) {};
     ObjectMatrix_4(const ObjectMatrix_4& manager);
@@ -247,10 +258,10 @@ namespace Hal {
      */
     TList* GetFlatList() const;
     /**
-     *
+     * @param clone - add clones to report
      * @return package mad from this
      */
-    Package* Report() const;
+    Package* Report(Bool_t clone = true) const;
     /**
      *
      * @param i index

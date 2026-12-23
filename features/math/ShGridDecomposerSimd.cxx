@@ -81,7 +81,7 @@ namespace Hal {
     }
 
     void GridDecomposerSimd::ComputeLegendres(std::vector<double>& flat, std::vector<std::vector<Float_v>>& Plm, double x) {
-      gsl_sf_legendre_array(GSL_SF_LEGENDRE_SPHARM, fMaxL, x, flat.data());
+      gsl_sf_legendre_array_e(GSL_SF_LEGENDRE_SPHARM, fMaxL, x, -1.0, flat.data());
 
       for (int l = 0; l <= fMaxL; ++l) {
         for (int m = 0; m <= l; ++m) {

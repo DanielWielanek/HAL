@@ -50,10 +50,6 @@ namespace Hal {
     for (int i = 0; i < (int) fParams.size(); i++) {
       pos += fMultiFactors[i] * paramsId[i];
     }
-    /*   for (int i = fParams.size() - 1; i >= 0; i--) {
-         pos += paramsId[i] * step;
-         step *= fParams[i].GetNPoints();
-       }*/
     return pos;
   }
 
@@ -83,8 +79,8 @@ namespace Hal {
   std::vector<Int_t> MultiDimDataManager::GetIndexes(Int_t entry) const {
     std::vector<Int_t> res(fParams.size());
     for (int i = 0; i < (int) fParams.size(); i++) {
-      res[i] = TMath::Nint(entry / fMultiFactors[i]);
-      entry -= res[i] * fParams[i].GetNPoints();
+      res[i] = entry / fMultiFactors[i];
+      entry -= res[i] * fMultiFactors[i];
     }
     return res;
   }

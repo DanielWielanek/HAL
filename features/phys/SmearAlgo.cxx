@@ -33,45 +33,29 @@ namespace Hal {
     auto temp = Hal::Std::Math::GetMatrix(vec, false, fUseUnderflows);
     HMath::DiagonalOnEmpty(temp);  // diagonalize empty
     fSmearMatrix.ResizeTo(temp.GetNrows(), temp.GetNcols());
-    HMath::NormalizeMatrix(temp, HMath::ENorm::kByColum);
+    HMath::NormalizeMatrix(temp, HMath::ENorm::kByColumn);
     fSmearMatrix = temp;
   }
 
   void SmearAlgoMatrix::SetSmearFunction(TF1* f, const TH1D& raw) {
-    double min, max;
     int bins;
-    Hal::Std::Hist::GetAxisPar(raw, bins, min, max, "x");
-    double step = (max - min) / double(bins);
-    double low  = min - step;
     //     double high  = fMax + step;
-    Int_t size = raw.GetNbinsX();
-    if (fUseUnderflows) size += 2;
-
+    const int shift = fUseUnderflows ? 0 : 1;
+    const int size  = raw.GetNbinsX() + (fUseUnderflows ? 2 : 0);
     TMatrixD temp(size, size);
-    if (fUseUnderflows) {
-      for (int i = 0; i < size; i++) {
-        double sim_q = low + double(i) * step - 0.5 * step;
-        for (int j = 0; j < size; j++) {
-          double reco_q = low + double(j) * step - 0.5 * step;
-          double rms    = f->Eval(sim_q);
-          double val    = TMath::Gaus(reco_q, 0, rms, false);
-          temp[j][i]    = val;
-        }
-      }
-    } else {
-      for (int i = 0; i < size; i++) {
-        double sim_q = low + double(i) * step + 0.5 * step;
-        for (int j = 0; j < size; j++) {
-          double reco_q = low + double(j) * step + 0.5 * step;
-          double rms    = f->Eval(sim_q);
-          double val    = TMath::Gaus(reco_q, 0, rms, false);
-          temp[j][i]    = val;
-        }
+    for (int i = 0; i < size; i++) {
+      const double sim_q = raw.GetXaxis()->GetBinCenter(i + shift);
+      double rms         = f->Eval(sim_q);
+      for (int j = 0; j < size; j++) {
+        const double reco_q = raw.GetXaxis()->GetBinCenter(j + shift);
+        double val          = TMath::Gaus(reco_q, sim_q, rms, false);
+        temp[j][i]          = val;
       }
     }
-    HMath::DiagonalOnEmpty(temp);  // diagonalize empty
+    HMath::DiagonalOnEmpty(temp, HMath::ENorm::kByColumn);  // diagonalize empty
     fSmearMatrix.ResizeTo(temp.GetNrows(), temp.GetNcols());
-    HMath::NormalizeMatrix(temp, HMath::ENorm::kByColum);
+    HMath::NormalizeMatrix(temp, HMath::ENorm::kByColumn);
+    fSmearMatrix.ResizeTo(size, size);
     fSmearMatrix = temp;
   }
 
@@ -142,7 +126,7 @@ namespace Hal {
     const double lambdaMax = 1e+2;
 
     double bestLambda = lambdaMax;
-    double bestChi    = 1E+9;
+    double bestChi    = std::numeric_limits<double>::infinity();
 
     for (int il = 0; il < nLambda; ++il) {
       const double logLambda = std::log10(lambdaMin) + il * (std::log10(lambdaMax) - std::log10(lambdaMin)) / (nLambda - 1);
@@ -164,14 +148,17 @@ namespace Hal {
 
           const double diff = refolded[i][0] - rawVect[i][0];
 
-          chi2 += diff * diff;  /// (errors[i] * errors[i]);
+          chi2 += diff * diff / (errors[i] * errors[i]);
         }
-        chi2sum = ++chi2;
+        chi2sum += chi2;
       }
-      if (chi2sum < bestChi) { bestLambda = lambda; }
+      if (chi2sum < bestChi) {
+        bestChi    = chi2sum;
+        bestLambda = lambda;
+      }
 
 
-      std::cout << "lambda = " << lambda << "   chi2/N = " << chi2sum / n << std::endl;
+      std::cout << "lambda = " << lambda << "   chi2/N = " << chi2sum / (n * samplesNo) << std::endl;
     }
     return bestLambda;
   }

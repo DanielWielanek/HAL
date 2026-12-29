@@ -28,7 +28,6 @@ namespace Hal {
   class CutContainer : public TObject {
     Bool_t fInit;
     Int_t fSize;
-    // TObjArray *fTempCutContainers;
     TObjArray** fTempCutMonitors;  //[fSize]
     TObjArray** fCutContainers;    //[fSize]
     void VerifyOrder(TObjArray* obj);

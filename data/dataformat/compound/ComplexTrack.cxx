@@ -50,7 +50,7 @@ namespace Hal {
     } else {
       Track* mc   = GetImgTrack();
       Track* reco = GetRealTrack();
-      if (mc == nullptr) return FLT_MIN;
+      if (mc == nullptr) return Hal::Const::DummyVal();
       switch (fieldID) {
         case DataFieldID::Track::EComplex::kDeltaPt: return mc->GetMomentum().Pt() - reco->GetMomentum().Pt(); break;
         case DataFieldID::Track::EComplex::kDeltaPz: return mc->GetMomentum().Pz() - reco->GetMomentum().Pz(); break;
@@ -73,7 +73,7 @@ namespace Hal {
   TString ComplexTrack::GetFieldName(Int_t fieldID) const {
     if (fieldID >= DataFieldID::Internal::EventStart) {
       if (GetEvent())
-        return GetEvent()->GetFieldVal(fieldID);
+        return GetEvent()->GetFieldName(fieldID);
       else
         return "xxx";
     } else if (fieldID >= DataFieldID::ImStep) {
@@ -110,8 +110,9 @@ namespace Hal {
 
   void ComplexTrack::Clear(Option_t* /*opt*/) {
     Track::Clear();
-    if (fRealTrack) fRealTrack->Clear();
-    if (fImgTrack) fImgTrack->Clear();
+    fRealTrack = nullptr;
+    fImgTrack  = nullptr;
+    fMatchID   = -1;
   }
 
   void ComplexTrack::ResetTrack(Int_t thisID, Event* event) {

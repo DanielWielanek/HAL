@@ -84,6 +84,7 @@ namespace Hal {
     std::vector<DecayChannel> fDecayChannels;
     Double_t fGamma       = {0};
     Bool_t fBreightWigher = {kFALSE};
+    Bool_t fInit          = {kFALSE};
     Double_t fMotherPdg   = {-1};
     Double_t fMotherMass  = {-1};
 
@@ -114,7 +115,7 @@ namespace Hal {
      */
     virtual Int_t DecayParticle(McTrack& mother, std::vector<McTrack*>& daughters, Bool_t addToEvent = kFALSE) const;
     /**
-     * switch to breight wigner mass generator
+     * switch to breight wigner mass generator, the mass of mother is now mc-generated
      * @param bw
      */
     void EnableBreightWigner(Bool_t bw = kTRUE) { fBreightWigher = bw; }

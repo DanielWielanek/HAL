@@ -23,6 +23,8 @@
 #include <TRandom.h>
 #include <TString.h>
 
+#include <cmath>
+
 namespace Hal {
 
   DecayChannel::DecayChannel(Int_t dau1, Int_t dau2, Double_t ratio) : fBranchRatio(ratio) {
@@ -61,6 +63,8 @@ namespace Hal {
   }
 
   Bool_t DecayChannel::Init() {
+    fMassThres = 0.0;
+    if (!std::isfinite(fBranchRatio) || fBranchRatio < 0) { return false; }
     for (auto m : fMass) {
       fMassThres += m;
     }
@@ -83,9 +87,14 @@ namespace Hal {
   }
 
   void Decay::Decay2Body(McTrack& mother, std::vector<McTrack*>& daughters, const DecayChannel& channel) const {
-    Double_t M = fMotherMass;
-    if (fBreightWigher) { M = GetDecayTime(mother, fMotherMass); }
+    Double_t M = mother.GetMomentum().M();
+    if (fBreightWigher) {
+      do {
+        M = gRandom->BreitWigner(fMotherMass, fGamma);
+      } while (M <= channel.GetMassThreshold());
+    }
     if (M < channel.GetMassThreshold()) { M = channel.GetMassThreshold(); }
+    mother.SetMass(M);
     Double_t tTime = GetDecayTime(mother, M);
 
     const TLorentzVector& mP = mother.GetMomentum();
@@ -129,13 +138,18 @@ namespace Hal {
   }
 
   void Decay::Decay3Body(McTrack& mother, std::vector<McTrack*>& daughters, const DecayChannel& channel) const {
-    Double_t tE  = mother.GetMomentum().E();
-    Double_t tM1 = channel.GetDaughterMass(0);
-    Double_t tM2 = channel.GetDaughterMass(1);
-    Double_t tM3 = channel.GetDaughterMass(2);
-    Double_t M   = fMotherMass;
-    if (fBreightWigher) { M = GetDecayTime(mother, fMotherMass); }
+    Double_t M = mother.GetMomentum().M();
+    if (fBreightWigher) {
+      do {
+        M = gRandom->BreitWigner(fMotherMass, fGamma);
+      } while (M <= channel.GetMassThreshold());
+    }
     if (M < channel.GetMassThreshold()) { M = channel.GetMassThreshold(); }
+    mother.SetMass(M);
+    Double_t tE    = mother.GetMomentum().E();
+    Double_t tM1   = channel.GetDaughterMass(0);
+    Double_t tM2   = channel.GetDaughterMass(1);
+    Double_t tM3   = channel.GetDaughterMass(2);
     Double_t tTime = GetDecayTime(mother, M);
     // Father mass via BreitWigner
     Double_t tES1, tES2, tP1, tP2, tCos12, tZ;
@@ -259,12 +273,26 @@ namespace Hal {
   }
 
   Bool_t Decay::Init() {
+    if (fInit) {
+      Cout::PrintInfo("Decay channel initialized", EInfo::kWarning);
+      return false;
+    }
+    fInit = kTRUE;
     if (fDecayChannels.size() == 0) return kFALSE;
     Double_t branchSum = 0;
     for (auto& d : fDecayChannels) {
-      if (!d.Init()) return kFALSE;
+      if (!d.Init()) {
+        TString com = "Problem with decay channel";
+        com         = Form("%s %i => ", com.Data(), fMotherPdg);
+        auto nDau   = d.GetDaughtersNo();
+        for (int i = 0; i < nDau; i++) {
+          com = Form("%s %i", com.Data(), d.GetDaughterPdg(i));
+        }
+        Cout::PrintInfo(com, EInfo::kWarning);
+        return kFALSE;
+      }
     }
-    for (auto d : fDecayChannels) {
+    for (auto& d : fDecayChannels) {
       branchSum += d.GetBranchingRatio();
     }
     for (auto& d : fDecayChannels) {
@@ -274,6 +302,10 @@ namespace Hal {
     for (auto& d : fDecayChannels) {
       branchSum += d.GetBranchingRatio();
       d.SetBranchRatio(branchSum);
+    }
+    if (!std::isfinite(branchSum) || branchSum <= 0) {
+      Cout::PrintInfo(Form("Wrong branch ratio in %i", fMotherPdg), EInfo::kWarning);
+      return kFALSE;
     }
     fDecayChannels[fDecayChannels.size() - 1].SetBranchRatio(1.1);  // additional crosscheck
     auto pids    = TDatabasePDG::Instance();

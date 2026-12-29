@@ -21,7 +21,7 @@ namespace Hal {
 
   void HiddenTrackInfo::TranslateLinks(const CompressionMap& map, Int_t start) {
     for (int i = start; i < (int) fData.size(); i++) {
-      fData[i] = map.GetNewIndex(fData[i]);
+      if (fData[i] >= 0) fData[i] = map.GetNewIndex(fData[i]);
     }
   }
 

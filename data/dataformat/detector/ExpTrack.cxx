@@ -16,9 +16,9 @@ namespace Hal {
 
   void ExpTrack::SetGlobal(Bool_t global) {
     if (global) {
-      CLRBIT(fType, kGlobal);
-    } else {
       SETBIT(fType, kGlobal);
+    } else {
+      CLRBIT(fType, kGlobal);
     }
   }
 

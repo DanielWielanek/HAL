@@ -208,7 +208,7 @@ namespace Hal {
       }
     }
     Stars(kRed);
-    exit(0);
+    exit(1);
   }
 
   void Cout::PrintWarning(TString warning) {

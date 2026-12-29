@@ -84,6 +84,8 @@ namespace Hal {
     return report;
   }
 
+  TString PropertyMonitorX::GetLogName() const { return Form("%s(%s)", ClassName(), fXaxisName.Data()); }
+
   PropertyMonitorX& PropertyMonitorX::operator=(const PropertyMonitorX& other) {
     if (this != &other) {
       CutMonitorX::operator=(other);
@@ -155,6 +157,10 @@ namespace Hal {
 
     return PropertyMonitorX::Init(task_id);
   }
+
+  TString EventFieldMonitorX::GetLogName() const { return fTranslator.GetLogName(ClassName(), {fXaxisName}); }
+
+  TString TrackFieldMonitorX::GetLogName() const { return fTranslator.GetLogName(ClassName(), {fXaxisName}); }
 
   Bool_t EventFieldMonitorX::AreSimilar(const CutMonitor& other) const {
     auto monitor = dynamic_cast<const EventFieldMonitorX*>(&other);

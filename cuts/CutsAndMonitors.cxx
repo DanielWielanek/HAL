@@ -32,6 +32,7 @@ namespace Hal {
     fCuts.SetOwner(kTRUE);
     fCutsOptions        = other.fCutsOptions;
     fCutMonitorsOptions = other.fCutMonitorsOptions;
+    fCutMonitors.SetOwner(kTRUE);
     for (int iCut = 0; iCut < other.fCuts.GetEntries(); iCut++) {
       Cut* cut = (Cut*) other.fCuts.UncheckedAt(iCut);
       fCuts.AddLast(cut->MakeCopy());

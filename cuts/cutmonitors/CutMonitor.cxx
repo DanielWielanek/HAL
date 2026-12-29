@@ -92,16 +92,15 @@ namespace Hal {
     }
     for (int i = 0; i < fAxisNo; i++) {
       if (fCut[i] == NULL) {
-        Cout::PrintInfo(Form("CutMonitor: Missed cut %i %s in %s", i, fCutNames[i].Data(), this->ClassName()), EInfo::kError);
+        SetInitError(Form("CutMonitor: Missed cut %i %s in %s", i, fCutNames[i].Data(), this->ClassName()));
         return kFALSE;
       }
     }
     for (int i = 0; i < fAxisNo; i++) {
       for (int j = i + 1; j < fAxisNo; j++) {
         if (fCut[i]->GetUpdateRatio() != fCut[j]->GetUpdateRatio()) {
-          Cout::PrintInfo("CutMonitor: Not compatible update ratios this might cause wrong "
-                          "results in CutMonitor",
-                          EInfo::kLowWarning);
+          SetInitError("CutMonitor: Not compatible update ratios this might cause wrong "
+                       "results in CutMonitor");
         }
       }
     }
@@ -413,4 +412,17 @@ namespace Hal {
     }
     return nullptr;
   }
+
+  TString CutMonitor::GetLogName() const {
+    if (ObjMonitor()) return ClassName();
+    TString name = ClassName();
+    name += "(";
+    for (int i = 0; i < GetAxisNo(); i++) {
+      if (i > 0) name += ", ";
+      name += Form("%s[%i]", GetCutName(i).Data(), GetCutParameter(i));
+    }
+    name += ")";
+    return name;
+  }
+
 }  // namespace Hal

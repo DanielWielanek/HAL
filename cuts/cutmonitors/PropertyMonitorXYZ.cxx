@@ -105,6 +105,10 @@ namespace Hal {
     return report;
   }
 
+  TString PropertyMonitorXYZ::GetLogName() const {
+    return Form("%s(%s, %s, %s)", ClassName(), fXaxisName.Data(), fYaxisName.Data(), fZaxisName.Data());
+  }
+
   PropertyMonitorXYZ& PropertyMonitorXYZ::operator=(const PropertyMonitorXYZ& other) {
     if (this != &other) {
       CutMonitorXYZ::operator=(other);
@@ -164,6 +168,10 @@ namespace Hal {
     return PropertyMonitorXYZ::Init(task_id);
   }
 
+  TString EventFieldMonitorXYZ::GetLogName() const {
+    return fTranslator.GetLogName(ClassName(), {fXaxisName, fYaxisName, fZaxisName});
+  }
+
   void EventFieldMonitorXYZ::MakeComplexAxes(TString opt) {
     if (Hal::Std::String::FindParam(opt, "re")) fTranslator.SwitchToRe();
     if (Hal::Std::String::FindParam(opt, "im")) fTranslator.SwitchToIm();
@@ -220,6 +228,10 @@ namespace Hal {
       return kFALSE;
     }
     return PropertyMonitorXYZ::Init(task_id);
+  }
+
+  TString TrackFieldMonitorXYZ::GetLogName() const {
+    return fTranslator.GetLogName(ClassName(), {fXaxisName, fYaxisName, fZaxisName});
   }
 
   Bool_t EventFieldMonitorXYZ::AreSimilar(const CutMonitor& other) const {

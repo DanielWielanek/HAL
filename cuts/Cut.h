@@ -88,6 +88,10 @@ namespace Hal {
      * SubCut object used for storing and checking values
      */
     SubCut fSubCut;
+    /**
+     * contains init error info
+     */
+    TString fInitError;
 
   protected:
     /**
@@ -416,6 +420,16 @@ namespace Hal {
      * parameters"
      */
     virtual Hal::Std::Triplet<Double_t> GetRecomenedAxisPar(Int_t par) const;
+    /**
+     * sets init error
+     * @param error
+     */
+    void SetInitError(TString error) { fInitError = error; };
+    /**
+     *
+     * @return initialization error
+     */
+    TString GetInitError() const { return fInitError; }
     virtual ~Cut() {};
     ClassDef(Cut, 1)
   };

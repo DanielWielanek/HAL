@@ -100,7 +100,7 @@ namespace Hal {
   void Cut::SetMinAndMax(Double_t val, Int_t i) { SetMinMax(val, val, i); }
 
   void Cut::SetMinMax(Double_t min, Double_t max, Int_t i) {
-    if (i > fSubCut.GetSize() || i < 0) {
+    if (i >= fSubCut.GetSize() || i < 0) {
       Cout::PrintInfo(Form("Seting wrong parameter id (%i) in %s", i, ClassName()), EInfo::kError);
       return;
     }
@@ -139,12 +139,16 @@ namespace Hal {
 
   TObjArray* Cut::Split(Int_t n, Int_t i, Double_t shift) const {
     if (i >= fCutSize) {
-      Cout::PrintInfo(Form("Canot split %s along %i", this->ClassName(), n), EInfo::kLowWarning);
-      return NULL;
+      Cout::PrintInfo(Form("Cannot split %s along %i", this->ClassName(), n), EInfo::kLowWarning);
+      return nullptr;
     }
     if (n <= 1) {
-      Cout::PrintInfo(Form("Canot split %s into %i partts", this->ClassName(), i), EInfo::kLowWarning);
-      return NULL;
+      Cout::PrintInfo(Form("Cannot split %s into %i parts", this->ClassName(), i), EInfo::kLowWarning);
+      return nullptr;
+    }
+    if (i < 0) {
+      Cout::PrintInfo(Form("Cannot split into negative", this->ClassName(), i), EInfo::kLowWarning);
+      return nullptr;
     }
     TObjArray* cuts_array = new TObjArray();
     Double_t tmin         = GetMin(i);
@@ -228,7 +232,8 @@ namespace Hal {
       else
         depth = EFormatDepth::kNonBuffered;
     }
-    const Event* ev   = DataFormatManager::Instance()->GetFormat(format_id, depth);
+    const Event* ev = DataFormatManager::Instance()->GetFormat(format_id, depth);
+    if (!ev) return kFALSE;
     TString classname = ev->ClassName();
     if (classname.EqualTo(format))
       return kTRUE;
@@ -244,6 +249,7 @@ namespace Hal {
         depth = EFormatDepth::kNonBuffered;
     }
     const Event* ev = DataFormatManager::Instance()->GetFormat(format_id, depth);
+    if (!ev) return kFALSE;
     if (ev->InheritsFrom(format)) return kTRUE;
     return kFALSE;
   }
@@ -275,9 +281,8 @@ namespace Hal {
   }
 
   Bool_t Cut::InLimits(Int_t par) const {
-    if (GetValue(par) < GetMin(par)) return kFALSE;
-    if (GetValue(par) > GetMax(par)) return kFALSE;
-    return kTRUE;
+    const Double_t val = GetValue(par);
+    return val >= GetMin(par) && val <= GetMax(par);
   }
 
   EFormatType Cut::GetFormatType(Int_t taskId) const {

@@ -12,6 +12,8 @@
 #include <TObject.h>
 #include <TString.h>
 
+#include "StdTypes.h"
+
 #include <vector>
 
 /**
@@ -22,8 +24,8 @@ class TFile;
 class TList;
 class TChain;
 namespace Hal {
-  class IOManager;
   class MagField;
+  class IOManager;
   class DataManager : public TObject {
     IOManager* fManager;
 
@@ -36,7 +38,7 @@ namespace Hal {
      * @return true if BrName exists
      */
     Bool_t CheckBranch(const char* BrName);
-    Int_t GetEntry(Int_t i, Int_t flag);
+    ETripletStatus GetEntry(Int_t i, Int_t flag);
     Int_t GetEntries() const;
     Bool_t Init();
     /**

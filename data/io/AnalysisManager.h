@@ -28,7 +28,6 @@ namespace Hal {
   class TriggerTask;
   class Package;
   class AnalysisManager : public TObject {
-
     static std::atomic<bool> fStopFlag;
     TStopwatch fTimer;
     Double_t fInitTime      = {0};
@@ -49,7 +48,7 @@ namespace Hal {
     std::vector<Task*> fActiveTasks;
     std::vector<Task*> fPassiveTasks;
     void Finish();
-    void DoStep(Int_t entry);
+    Bool_t DoStep(Int_t entry);
     static void HandleSignal(int signal);
 
   public:

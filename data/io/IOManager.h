@@ -9,6 +9,7 @@
 #ifndef HAL_FEATURES_IO_STEER_IOMANAGER_H_
 #define HAL_FEATURES_IO_STEER_IOMANAGER_H_
 
+#include "StdTypes.h"
 #include <TList.h>
 #include <TObject.h>
 #include <TString.h>
@@ -102,9 +103,9 @@ namespace Hal {
      * get entry from data
      * @param i entry number
      * @param flag entry flag if 1 get all branches
-     * @return
+     * @return 1 if ok, negative if something goes wrong
      */
-    virtual Int_t GetEntry(Int_t i, Int_t flag) = 0;
+    virtual ETripletStatus GetEntry(Int_t i, Int_t flag) = 0;
     /**
      * initialize this task
      * @return

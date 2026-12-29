@@ -10,6 +10,8 @@
 #define HAL_EXAMPLES_ONTHEFLY_DBGIOMANAGER_H_
 
 #include "IOManager.h"
+#include "StdTypes.h"
+
 #include <vector>
 
 #include <RtypesCore.h>
@@ -36,7 +38,7 @@ namespace HalDbg {
     void SetOutput(TString name) { fOutFileName = name; }
     void SetOutTreeName(TString name) { fOutTreeName = name; }
     Int_t GetEntries() const;
-    Int_t GetEntry(Int_t i, Int_t flag);
+    Hal::ETripletStatus GetEntry(Int_t i, Int_t flag);
     TFile* GetInFile();
     void AddFriend(TString /*name*/) {};
     void SetInChain(TChain* tempChain, Int_t ident = -1);

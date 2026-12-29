@@ -39,7 +39,7 @@ namespace Hal {
     void SetOutput(TString name) { fOutFileName = name; }
     void SetOutTreeName(TString name) { fOutTreeName = name; }
     Int_t GetEntries() const;
-    virtual Int_t GetEntry(Int_t i, Int_t flag);
+    virtual ETripletStatus GetEntry(Int_t i, Int_t flag);
     virtual TFile* GetInFile();
     virtual void AddFriend(TString /*name*/) {};
     virtual void SetInChain(TChain* tempChain, Int_t ident = -1);

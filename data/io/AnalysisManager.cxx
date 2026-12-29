@@ -45,6 +45,10 @@ namespace Hal {
       Cout::PrintInfo("No source exiting", EInfo::kCriticalError);
       exit(0);
     }
+    if (!fSource->Init()) {
+      Cout::PrintInfo(Form("Can't init source %s!", fSource->ClassName()), EInfo::kError);
+      return kFALSE;
+    }
     Cout::PrintInfo("=== Source::Init ===", EInfo::kInfo);
     Bool_t initSource = fSource->Init();
     if (!initSource) { Cout::PrintInfo("Can't init source!", EInfo::kCriticalError); }
@@ -57,7 +61,10 @@ namespace Hal {
     Cout::PrintInfo("=== Setting up the manager ===", EInfo::kInfo);
     fManager->SetField(fField);
     fManager->SetOutput(fOutputFile);
-    fManager->Init();
+    if (!fManager->Init()) {
+      Cout::PrintInfo(Form("Can't init IO manager %s!", fManager->ClassName()), EInfo::kError);
+      return kFALSE;
+    }
     DataManager* mng = DataManager::Instance();
     mng->SetManager(fManager);
     Cout::PrintInfo("=== Init triggers ===", EInfo::kDebugInfo);
@@ -131,8 +138,10 @@ namespace Hal {
       if (fProgressBar) {
         if (fProcessedEvents % percent == 1) Hal::Cout::ProgressBar(fProcessedEvents, end - start);
       }
-      DoStep(i);
-      fManager->FillTree();
+      if (!DoStep(i)) {
+        Hal::Cout::PrintInfo(Form("I/O error at %i", i), EInfo::kError);
+        break;
+      }
       if (fStopFlag) {
         Hal::Cout::PrintInfo("Stopped by user", EInfo::kWarning);
         break;
@@ -230,7 +239,6 @@ namespace Hal {
 
   AnalysisManager::~AnalysisManager() {
     delete fSource;
-    delete fManager;
     for (auto task : fTasks) {
       delete task;
     }
@@ -240,18 +248,22 @@ namespace Hal {
     if (fField) delete fField;
   }
 
-  void AnalysisManager::DoStep(Int_t entry) {
+  Bool_t AnalysisManager::DoStep(Int_t entry) {
     if (fTriggersEnabled) {
-      fManager->GetEntry(entry, 0);
+      auto status = fManager->GetEntry(entry, 0);
+      if (status == ETripletStatus::kBad) return false;
       for (auto task : fActiveTriggers) {
         task->Exec("");
-        if (!task->IsEventGood()) return;
+        if (!task->IsEventGood()) return true;
       }
     }
-    fManager->GetEntry(entry, 1);
+    auto status = fManager->GetEntry(entry, 1);
+    if (status == ETripletStatus::kBad) return false;
     for (auto task : fActiveTasks) {
       task->Exec("");
     }
+    fManager->FillTree();
+    return true;
   }
 
   void AnalysisManager::HandleSignal(int signal) {

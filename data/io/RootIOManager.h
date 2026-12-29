@@ -72,7 +72,7 @@ namespace Hal {
      * @param flag - flag
      * @return
      */
-    Int_t GetEntry(Int_t i, Int_t flag = 1);
+    ETripletStatus GetEntry(Int_t i, Int_t flag = 1);
     virtual void UpdateBranches();
     void LockUnusedBranches();
     void SetInChain(TChain* tempChain, Int_t ident = -1);

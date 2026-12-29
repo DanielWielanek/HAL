@@ -24,7 +24,7 @@ namespace Hal {
   class CompressionMap;
   class ComplexEvent : public Event {
   protected:
-    static CompressionMap fgCompressionMap;  //!
+    static thread_local CompressionMap fgCompressionMap;  //!
     Event* fRealEvent;
     Event* fImgEvent;
     void CalculateCompressionMapImg(const CompressionMap& map, ComplexEvent* event);
@@ -38,6 +38,11 @@ namespace Hal {
     ComplexEvent(const ComplexEvent& other);
     EventInterface* CreateInterface() const;
     virtual void Clear(Option_t* opt = " ");
+    /**
+     * Default implementation assumes one-to-one matching
+     * between real and imaginary tracks by their array indices.
+     * Override this method for other matching schemes.
+     */
     virtual void Update(EventInterface* interface);
     virtual Bool_t HasHiddenSettings() const;
     virtual Bool_t ExistInTree() const;

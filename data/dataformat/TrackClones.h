@@ -17,6 +17,7 @@ namespace Hal {
     TString fBranchName;
     TString fDirName;
     TClonesArray* fClones;
+    Bool_t fOwnClones = {kFALSE};
 
   public:
     TrackClones(TString ClassName = "", TString branchname = "", TString dirname = "");
@@ -37,8 +38,9 @@ namespace Hal {
     }
     template<class T>
     void CopyTo(TClonesArray* to) {
-      fClones->Clear();
-      Int_t size = to->GetEntriesFast();
+      if (to == fClones) return;
+      to->Clear();
+      Int_t size = fClones->GetEntriesFast();
       to->ExpandCreateFast(size);
       for (int i = 0; i < size; i++) {
         T* obj_from = (T*) fClones->UncheckedAt(i);

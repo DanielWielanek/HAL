@@ -13,6 +13,7 @@
 
 namespace Hal {
   V0Track::V0Track() :
+    HiddenTrackInfo(3),
     fAssumedPdg(0),
     fAssumedPdgPos(0),
     fAssumedPdgNeg(0),

@@ -18,14 +18,14 @@ namespace Hal {
   }
 
   void XiTrack2::CopyData(HiddenTrackInfo* other) {
-    HiddenTrackInfo::CopyData(other);
+    XiTrack::CopyData(other);
     auto v        = (XiTrack2*) other;
     fAssumedV0Pdg = v->fAssumedV0Pdg;
   }
 
 
   void XiTrack3::CopyData(HiddenTrackInfo* other) {
-    HiddenTrackInfo::CopyData(other);
+    XiTrack::CopyData(other);
     auto v                    = (XiTrack3*) other;
     fAssumedGranddaughter1pid = v->fAssumedGranddaughter1pid;
     fAssumedGranddaughter2pid = v->fAssumedGranddaughter2pid;

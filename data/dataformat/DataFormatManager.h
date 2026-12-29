@@ -24,9 +24,8 @@ namespace Hal {
 
   class DataFormatManager : public TObject {
     friend class EventAna;
-    Int_t fRegisteredFormats;
-    Event** fDataFormatBuffered;     //[fRegisteredFormats]
-    Event** fDataFormatNonBuffered;  //[fRegisteredFormats]
+    std::vector<Event*> fDataFormatBuffered;
+    std::vector<Event*> fDataFormatNonBuffered;
     static DataFormatManager* fgInstance;
 
   public:

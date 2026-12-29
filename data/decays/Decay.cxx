@@ -283,7 +283,7 @@ namespace Hal {
     for (auto& d : fDecayChannels) {
       if (!d.Init()) {
         TString com = "Problem with decay channel";
-        com         = Form("%s %i => ", com.Data(), fMotherPdg);
+        com         = Form("%s %i => ", com.Data(), (int) fMotherPdg);
         auto nDau   = d.GetDaughtersNo();
         for (int i = 0; i < nDau; i++) {
           com = Form("%s %i", com.Data(), d.GetDaughterPdg(i));
@@ -304,7 +304,7 @@ namespace Hal {
       d.SetBranchRatio(branchSum);
     }
     if (!std::isfinite(branchSum) || branchSum <= 0) {
-      Cout::PrintInfo(Form("Wrong branch ratio in %i", fMotherPdg), EInfo::kWarning);
+      Cout::PrintInfo(Form("Wrong branch ratio in %i", (int) fMotherPdg), EInfo::kWarning);
       return kFALSE;
     }
     fDecayChannels[fDecayChannels.size() - 1].SetBranchRatio(1.1);  // additional crosscheck

@@ -119,9 +119,7 @@ namespace Hal {
 
   const Event* DataFormatManager::GetFormat(Int_t task_id, EFormatDepth format_depth) const {
     if (task_id < 0 || task_id >= static_cast<Int_t>(fDataFormatBuffered.size())) return nullptr;
-    if (format_depth == EFormatDepth::kBuffered) {
-      return fDataFormatBuffered[task_id];
-    }
+    if (format_depth == EFormatDepth::kBuffered) { return fDataFormatBuffered[task_id]; }
     return fDataFormatNonBuffered[task_id];
   }
 }  // namespace Hal

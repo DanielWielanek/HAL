@@ -22,8 +22,10 @@ namespace Hal {
   public:
     FemtoSourceModelNumericalPseudo3d();
     FemtoSourceModelNumericalPseudo3d(const FemtoSourceModelNumericalPseudo3d& other);
+    FemtoSourceModelNumericalPseudo3d& operator=(const FemtoSourceModelNumericalPseudo3d&) = delete;
     void SetRadiusDistribution(const TH1D& distribution);
     void GenerateCoordinates(FemtoPair* Pair);
+    Bool_t Init();
     FemtoSourceModel* MakeCopy() const { return new FemtoSourceModelNumericalPseudo3d(*this); }
     virtual ~FemtoSourceModelNumericalPseudo3d();
     ClassDef(FemtoSourceModelNumericalPseudo3d, 1)
@@ -34,6 +36,7 @@ namespace Hal {
 
   public:
     FemtoSourceDensityNumericalPseudo3d() {};
+    FemtoSourceDensityNumericalPseudo3d& operator=(const FemtoSourceDensityNumericalPseudo3d&) = delete;
     FemtoSourceDensityNumericalPseudo3d(const FemtoSourceDensityNumericalPseudo3d& other);
     void SetRadiusDistribution(const TH1D& distribution);
     virtual Double_t GetProbDensity1d(const Double_t /*r*/, const Double_t* /*params*/) const { return 0; };

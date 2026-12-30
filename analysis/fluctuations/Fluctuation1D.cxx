@@ -168,8 +168,8 @@ namespace Hal {
     row2.AddContent(HtmlCellCol(GetName(), 2));
     table.AddContent(row2);
     HtmlRow row3("", "dark_blue", "");
-    row2.AddContent(HtmlCell("NSample"));
-    row2.AddContent(HtmlCellCol(Form("%i", fNSample), 2));
+    row3.AddContent(HtmlCell("NSample"));
+    row3.AddContent(HtmlCellCol(Form("%i", fNSample), 2));
     table.AddContent(row3);
     file.AddContent(table);
     HtmlTable table2("", "haltable", "");

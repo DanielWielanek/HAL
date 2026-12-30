@@ -25,6 +25,8 @@
 #include <TObjString.h>
 #include <TString.h>
 
+#include <cmath>
+
 
 namespace Hal {
   SpectraAna::SpectraAna() :
@@ -99,10 +101,10 @@ namespace Hal {
       pack->AddObject(new ParameterULong64("Events Passed", processed_events, '+'));
       pack->AddObject(new ParameterBool("UseMass", fUseMass));
       if (fUseMass) pack->AddObject(new ParameterDouble("Mass", fMass.at(i)));
-      pack->AddObject(fPtY->At(i));
-      pack->AddObject(fPtEta->At(i));
-      pack->AddObject(fMtY->At(i));
-      pack->AddObject(fMtEta->At(i));
+      pack->AddObject(fPtY->At(i)->Clone());
+      pack->AddObject(fPtEta->At(i)->Clone());
+      pack->AddObject(fMtY->At(i)->Clone());
+      pack->AddObject(fMtEta->At(i)->Clone());
       package->AddObject(pack);
     }
     return package;
@@ -110,6 +112,7 @@ namespace Hal {
 
   Task::EInitFlag SpectraAna::Init() {
     Task::EInitFlag stat = TrackAna::Init();
+    if (stat != Task::EInitFlag::kSUCCESS) return stat;
     // initialization of histograms
     fPtEta = new HistogramManager_1_2D<TH2D>();
     fPtY   = new HistogramManager_1_2D<TH2D>();
@@ -121,24 +124,37 @@ namespace Hal {
     HistogramAxisConf eta_axis("#eta", fEtaBins, fEtaMin, fEtaMax);
     HistogramAxisConf y_axis("y", fYBins, fYMin, fYMax);
     HistogramAxisConf z_axis("dummy", 0, 0, 0);
-    axisConf[2] = z_axis;
-    z_axis.SetTitle("dN/dP_{T}d#eta");
+    axisConf[2].SetTitle("dN/dP_{T}d#eta");
     axisConf[1] = pt_axis;
     axisConf[0] = eta_axis;
     fPtEta->Init(fTrackCollectionsNo, axisConf, "", kFALSE);
-    z_axis.SetTitle("dN/dP_{T}dy");
+    axisConf[2].SetTitle("dN/dP_{T}dy");
     axisConf[1] = pt_axis;
     axisConf[0] = y_axis;
     fPtY->Init(fTrackCollectionsNo, axisConf, "", kFALSE);
-    z_axis.SetTitle("dN/dm_{T}d#eta");
+    axisConf[2].SetTitle("dN/dm_{T}d#eta");
     axisConf[1] = mt_axis;
     axisConf[0] = eta_axis;
     fMtEta->Init(fTrackCollectionsNo, axisConf, "", kFALSE);
-    z_axis.SetTitle("dN/dm_{T}dy");
+    axisConf[2].SetTitle("dN/dm_{T}dy");
     axisConf[1] = mt_axis;
     axisConf[0] = y_axis;
     fMtY->Init(fTrackCollectionsNo, axisConf, "", kFALSE);
     CheckNames();
+    if (fUseMass) {
+      if (fUseMass) {
+        if (fMass.size() != static_cast<size_t>(fTrackCollectionsNo)) {
+          Cout::PrintInfo("SpectraAna: Incorrect number of masses", EInfo::kError);
+          return Task::EInitFlag::kFATAL;
+        }
+        for (auto mass : fMass) {
+          if (!std::isfinite(mass) || mass < 0.0) {
+            Cout::PrintInfo("SpectraAna: Invalid or missing mass", EInfo::kError);
+            return Task::EInitFlag::kFATAL;
+          }
+        }
+      }
+    }
     for (int i = 0; i < fTrackCollectionsNo; i++) {
       Int_t event_collection_no = fCutContainer->GetTrackCollection(i)->GetPrevAddr(0);
       TString title             = ((TObjString*) fEventCollectionsNames->UncheckedAt(event_collection_no))->GetString();
@@ -152,18 +168,12 @@ namespace Hal {
       fPtEta->At(i)->SetName(title);
       fMtY->At(i)->SetName(title);
       fMtEta->At(i)->SetName(title);
+      fPtY->At(i)->SetDirectory(nullptr);
+      fPtEta->At(i)->SetDirectory(nullptr);
+      fMtY->At(i)->SetDirectory(nullptr);
+      fMtEta->At(i)->SetDirectory(nullptr);
     }
-    if (fUseMass) {
-      if (fMass.size() == 0) {
-        Cout::PrintInfo("Mass used but mass is not set", EInfo::kError);
-        return Task::EInitFlag::kFATAL;
-      } else {
-        if ((unsigned int) (fTrackCollectionsNo) < fMass.size()) {
-          Cout::PrintInfo("Mass used, but some masses are not set", EInfo::kError);
-          fMass.resize(fTrackCollectionsNo);
-        }
-      }
-    }
+
     return stat;
   }
 
@@ -206,7 +216,7 @@ namespace Hal {
   void SpectraAna::CheckNames() {
     if (!fTrackCollectionsNames) fTrackCollectionsNames = new TClonesArray("TObjString");
     for (int i = 0; i < fTrackCollectionsNo; i++) {
-      TObjString* obj = (TObjString*) fTrackCollectionsNames->UncheckedAt(i);
+      TObjString* obj = (TObjString*) fTrackCollectionsNames->At(i);
       if (obj == NULL) {
         obj = (TObjString*) fTrackCollectionsNames->ConstructedAt(i);
         obj->SetString(Form("track_collection[%i]", i));
@@ -215,7 +225,7 @@ namespace Hal {
 
     if (!fEventCollectionsNames) fEventCollectionsNames = new TClonesArray("TObjString");
     for (int i = 0; i < fEventCollectionsNo; i++) {
-      TObjString* obj = (TObjString*) fEventCollectionsNames->UncheckedAt(i);
+      TObjString* obj = (TObjString*) fEventCollectionsNames->At(i);
       if (obj == NULL) {
         obj = (TObjString*) fEventCollectionsNames->ConstructedAt(i);
         obj->SetString(Form("event_collection[%i]", i));
@@ -224,8 +234,9 @@ namespace Hal {
   }
 
   void SpectraAna::SetMass(Double_t mass, Int_t track_collection) {
+    if (!std::isfinite(mass) || mass < 0.0) return;
     fUseMass = kTRUE;
-    if (fMass.size() <= (UInt_t) track_collection) { fMass.resize(track_collection + 1); }
+    if (fMass.size() <= static_cast<size_t>(track_collection)) fMass.resize(track_collection + 1, -1.0);
     fMass[track_collection] = mass;
   }
 
@@ -235,11 +246,10 @@ namespace Hal {
       TrackAna::SetOption(opt);
     } else {
       Int_t event_collections = 0;
-      if (fCutContainer) {
-        Cout::PrintInfo("You sent auto option without  event cuts, automatic configuration "
-                        "will be work only for first even colllection",
-                        EInfo::kWarning);
-        event_collections = fCutContainer->GetEventCollectionsNo();
+      if (fCutContainer) { event_collections = fCutContainer->GetEventCollectionsNo(); }
+      if (event_collections == 0) {
+        Cout::PrintInfo("Automatic configuration for a single event collection", EInfo::kWarning);
+        event_collections = 1;
       }
       TrackPdgCut pion_p;
       pion_p.SetMinAndMax(211);
@@ -254,7 +264,7 @@ namespace Hal {
       TrackPdgCut proton_n;
       proton_n.SetMinAndMax(-2212);
       for (int i = 0; i < event_collections; i++) {
-        Int_t count = event_collections * i;
+        const Int_t count = 6 * i;
         pion_p.SetCollectionID(0 + count);
         AddCut(pion_p);
         SetTrackCollectionName("positive pions", 0 + count);
@@ -267,7 +277,7 @@ namespace Hal {
         kaon_n.SetCollectionID(3 + count);
         AddCut(kaon_n);
         SetTrackCollectionName("negative kaons", 3 + count);
-        proton_p.SetCollectionID(4 + event_collections * i);
+        proton_p.SetCollectionID(4 + count);
         AddCut(proton_p);
         SetTrackCollectionName("protons", 4 + count);
         proton_n.SetCollectionID(5 + count);
@@ -278,13 +288,11 @@ namespace Hal {
   }
 
   SpectraAna::~SpectraAna() {
-    /*	if(fPtY){
-     delete fPtY;
-     delete fPtEta;
-     delete fMtY;
-     delete fMtEta;
-     }*/
-    if (fTrackCollectionsNames) delete fTrackCollectionsNames;
-    if (fEventCollectionsNames) delete fEventCollectionsNames;
+    delete fPtY;
+    delete fPtEta;
+    delete fMtY;
+    delete fMtEta;
+    delete fTrackCollectionsNames;
+    delete fEventCollectionsNames;
   }
 }  // namespace Hal

@@ -9,7 +9,6 @@
 
 #include "TrackColDumAna.h"
 
-#include "CompressionMap.h"
 #include "CutCollection.h"
 #include "CutContainer.h"
 #include "DataManager.h"

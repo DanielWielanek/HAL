@@ -95,7 +95,7 @@ namespace Hal {
      * @param hist2 number of second histogram in equation
      * @param op the equation
      */
-    void TranslateFlag(TString flag, Int_t& hist, Int_t& hist2, Char_t& op) const;
+    Bool_t TranslateFlag(TString flag, Int_t& hist, Int_t& hist2, Char_t& op) const;
     /**
      * calculate h0 histogram from h1 and h2 histogram with operation defined by
      * op

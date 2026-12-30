@@ -147,7 +147,7 @@ namespace Hal {
       return nullptr;
     }
     if (i < 0) {
-      Cout::PrintInfo(Form("Cannot split into negative", this->ClassName(), i), EInfo::kLowWarning);
+      Cout::PrintInfo(Form("Cannot split into negative %s %i", this->ClassName(), i), EInfo::kLowWarning);
       return nullptr;
     }
     TObjArray* cuts_array = new TObjArray();

@@ -9,6 +9,7 @@
 #ifndef HAL_ANALYSIS_BASE_DUMP_TRACKCOLDUMANA_H_
 #define HAL_ANALYSIS_BASE_DUMP_TRACKCOLDUMANA_H_
 
+#include "CompressionMap.h"
 #include "TrackAna.h"
 /**
  * class that store hal events with original format but with preselected particles

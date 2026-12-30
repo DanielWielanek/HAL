@@ -22,7 +22,7 @@
 
 namespace Hal {
   TrackSmearMomentumPercent::TrackSmearMomentumPercent() :
-    TrackSmear(), fPxSmear(0.0), fPySmear(0.0), fPzSmear(0.0), fPtSmear(0.0), fSmearMode(0) {}
+    TrackSmear(), fPxSmear(0.0), fPySmear(0.0), fPzSmear(0.0), fPtSmear(0.0) {}
 
   void TrackSmearMomentumPercent::SetMomentumSmear(Double_t pt, Double_t pz) {
     fSmearMode = ESmearMode::kPtPz;

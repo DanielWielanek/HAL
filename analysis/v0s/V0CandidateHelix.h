@@ -19,7 +19,8 @@ namespace Hal {
   class V0CandidateHelix : public V0Candidate {
   public:
     V0CandidateHelix();
-    void MakeV0(Double_t mPos, Double_t mNeg, Int_t pidThis, Int_t pidPos, Int_t pidNeg);
+    Bool_t MakeV0(Double_t mPos, Double_t mNeg, Int_t pidThis, Int_t pidPos, Int_t pidNeg);
+    Bool_t Init(Int_t taskId);
     virtual ~V0CandidateHelix();
     ClassDef(V0CandidateHelix, 1)
   };

@@ -26,7 +26,7 @@ namespace Hal {
     EventComplexCut();
     EventComplexCut(const EventCut* real, const EventCut* img);
     EventComplexCut(const EventCut& real, const EventCut& img);
-    EventComplexCut(const EventComplexCut& other)      = delete;
+    EventComplexCut(const EventComplexCut& other);
     EventComplexCut& operator=(const EventComplexCut&) = delete;
     void AcceptNulls(Bool_t accept = kTRUE) { fAcceptNulls = accept; };
     virtual Bool_t Pass(Event* pair);

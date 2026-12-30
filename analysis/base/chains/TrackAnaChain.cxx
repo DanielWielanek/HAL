@@ -57,10 +57,11 @@ namespace Hal {
 
   Task::EInitFlag TrackAnaChain::Init() {
     Task::EInitFlag stat = TrackAna::Init();
+    auto dataManager     = Hal::DataFormatManager::Instance();
     if (stat == Task::EInitFlag::kSUCCESS) {
       fTrackCollectionsNo = fCutContainer->GetTrackCollectionsNo();
       for (int i = 0; i < fTaskNo; i++) {
-        fTask[i]->SetFormat(fDataFormatManager->GetNewEvent(GetTaskID()));
+        fTask[i]->SetFormat(dataManager->GetNewEvent(GetTaskID()));
         SynchronizeCutContainers(fTask[i], kTRUE);
         if (fTask[i]->Init() != Task::EInitFlag::kSUCCESS) {
           RemoveTask(i);

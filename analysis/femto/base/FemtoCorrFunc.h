@@ -41,6 +41,7 @@ namespace Hal {
      * @param size number of correlation function bins (total)
      */
     FemtoCorrFunc(const DividedHisto1D* h, Int_t size = 0);
+    virtual Bool_t CanMerge(const Object* obj) const;
 
   public:
     FemtoCorrFunc();

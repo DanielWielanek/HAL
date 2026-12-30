@@ -39,6 +39,7 @@ namespace Hal {
     Int_t ConvertVal(std::pair<Double_t, Double_t> vals) const;
     FemtoCorrFunc2D(const DividedHisto1D* h, TString labelX = "", TString labelY = "", Int_t sizeX = 0, Int_t sizeY = 0);
     virtual Bool_t Angle(Char_t /*opt*/) const { return kFALSE; }
+    virtual Bool_t CanMerge(const Object* obj) const;
 
   public:
     FemtoCorrFunc2D() : FemtoCorrFunc() {};
@@ -63,6 +64,7 @@ namespace Hal {
     void FillDenHemisphere(FemtoPair* pair);
     void FillDenCharged(FemtoPair* pair);
     void FillDenPerfect(FemtoPair* pair);
+    virtual void Add(const Object* pack);
     virtual ~FemtoCorrFunc2D();
     ClassDef(FemtoCorrFunc2D, 2)
   };

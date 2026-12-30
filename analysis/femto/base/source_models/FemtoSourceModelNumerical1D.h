@@ -40,11 +40,13 @@ namespace Hal {
 
   public:
     FemtoSourceDensityNumerical1D() : FemtoSourceDensity(1, kTRUE, kTRUE), fRawDistribution(nullptr) {};
+    FemtoSourceDensityNumerical1D(const FemtoSourceDensityNumerical1D& other);
+    FemtoSourceDensityNumerical1D& operator=(const FemtoSourceDensityNumerical1D&) = delete;
     void SetRadiusDistribution(const TH1D& distribution);
     TH1D* GetRaw() const { return fRawDistribution; }
     virtual Double_t GetProbDensity1d(const Double_t r, const Double_t* params) const;
     virtual Double_t GetProbDensity3d(const TVector3& r, const Double_t* params) const;
-    virtual ~FemtoSourceDensityNumerical1D() {};
+    virtual ~FemtoSourceDensityNumerical1D();
     ClassDef(FemtoSourceDensityNumerical1D, 1)
   };
 }  // namespace Hal

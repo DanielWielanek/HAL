@@ -9,13 +9,13 @@
 #ifndef HALTRACKPDGBINCUT_H_
 #define HALTRACKPDGBINCUT_H_
 
-#include "TrackCut.h"
+#include "TrackMcCut.h"
 
 namespace Hal {
   /**
    * class that convert PDG codes to more "compressed" values
    */
-  class TrackPdgBinCut : public TrackCut {
+  class TrackPdgBinCut : public TrackMcCut {
     std::unordered_map<int, int> fMap;
     std::vector<TString> fNames;
     std::vector<Int_t> fIndexes;

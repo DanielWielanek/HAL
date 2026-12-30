@@ -21,7 +21,7 @@ namespace Hal {
     CutMonAxisConf fPtAxis;
 
   protected:
-    void AddAllCutMonitorRequests();
+    void AddAllCutMonitorRequests(Option_t* opt);
 
   public:
     TrackKinematicsCutAndMonitor();

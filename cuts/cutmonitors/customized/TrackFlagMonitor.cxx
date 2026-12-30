@@ -103,8 +103,8 @@ namespace Hal {
   void TrackFlagMonitor1D::CreateHistograms() {
     PropertyMonitorX::CreateHistograms();
     auto labels = fChecker.GetLabels();
-    ((FastHist2D*) fHistoPassed)->LabelizeAxisX(labels);
-    ((FastHist2D*) fHistoFailed)->LabelizeAxisX(labels);
+    ((FastHist1D*) fHistoPassed)->LabelizeAxis(labels);
+    ((FastHist1D*) fHistoFailed)->LabelizeAxis(labels);
   }
 
   std::vector<TString> TrackFlagChecker::GetLabels() const {

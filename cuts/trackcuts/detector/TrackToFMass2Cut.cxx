@@ -68,8 +68,8 @@ namespace Hal {
     Double_t m2   = tof->GetMass2();
     Double_t p    = tr->GetMomentum().P();
     SetValue(m2, 0);
-    Double_t min = fLowLine[0] + fLowLine[1] * p + fLowLine[2] * p * p;
-    Double_t max = fHighLine[0] + fHighLine[1] * p + fHighLine[2] * p * p;
+    Double_t min = (fLowLine[0] * p + fLowLine[1]) * p + fLowLine[2];
+    Double_t max = (fHighLine[0] * p + fHighLine[1]) * p + fHighLine[2];
     if (m2 > max || m2 < min) { return ForcedUpdate(kFALSE); }
     return Validate();
   }
@@ -81,9 +81,9 @@ namespace Hal {
     rep->AddObject(new ParameterDouble("ToF m^{2} a_{min} ", fLowLine[0]));
     rep->AddObject(new ParameterDouble("ToF m^{2} a_{max} ", fHighLine[0]));
     rep->AddObject(new ParameterDouble("ToF m^{2} b_{min} ", fLowLine[1]));
-    rep->AddObject(new ParameterDouble("ToF m^{2} b_{max} ", fHighLine[0]));
+    rep->AddObject(new ParameterDouble("ToF m^{2} b_{max} ", fHighLine[1]));
     rep->AddObject(new ParameterDouble("ToF m^{2} c_{min}", fLowLine[2]));
-    rep->AddObject(new ParameterDouble("ToF m^{2} c_{max} ", fHighLine[0]));
+    rep->AddObject(new ParameterDouble("ToF m^{2} c_{max} ", fHighLine[2]));
     return rep;
   }
 

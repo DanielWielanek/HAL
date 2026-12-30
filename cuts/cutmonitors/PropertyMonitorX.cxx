@@ -153,8 +153,6 @@ namespace Hal {
                            EInfo::kError);
       return kFALSE;
     }
-    return kFALSE;
-
     return PropertyMonitorX::Init(task_id);
   }
 

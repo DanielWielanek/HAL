@@ -32,7 +32,7 @@ namespace Hal {
   }
 
   Bool_t TrackDCAPipeCut::Init(Int_t id_format) {
-    if (TrackExpCut::Init() == kFALSE) return kFALSE;
+    if (TrackExpCut::Init(id_format) == kFALSE) return kFALSE;
     const Event* ev = DataFormatManager::Instance()->GetFormat(id_format);
     if (ev->InheritsFrom("Hal::ExpEventHelix")) {
       return kTRUE;

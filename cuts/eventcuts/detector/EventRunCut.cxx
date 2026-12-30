@@ -36,18 +36,15 @@ namespace Hal {
 
     if (fListFile.EndsWith(".xml")) {
       XMLFile xml(fListFile);
-      XMLNode& root = xml.GetRootNode();
-      if (fLabel.Length() > 0) {
-        auto& node = root.GetChild(fLabel);
-        if (node.IsNull()) {
-          Cout::PrintInfo(Form("Lack of runs %s in file %s", fLabel.Data(), fListFile.Data()), EInfo::kWarning);
-          return kFALSE;
-        }
-      }
-      TString name = "bad_runs";
+      XMLNode* root = &xml.GetRootNode();
+      TString name  = "bad_runs";
       if (fMode == EMode::kGood) { name = "good_runs"; }
-
-      XMLNode& xmlRuns = root.GetChild(name);
+      auto& node = fLabel.Length() > 0 ? root->GetChild(fLabel) : *root;
+      if (node.IsNull()) {
+        Cout::PrintInfo("EventRunCut: Cannot find XML node", EInfo::kWarning);
+        return kFALSE;
+      }
+      XMLNode& xmlRuns = node.GetChild(name);
       if (xmlRuns.IsNull()) {
         Cout::PrintInfo(Form("Lack of run list in file %s", fListFile.Data()), EInfo::kWarning);
         return kFALSE;
@@ -57,16 +54,21 @@ namespace Hal {
         runs.push_back(val.Atoi());
       }
 
-    } else {
+    } else if (fListFile.Length() > 0) {
       /* flat list */
-      std::ifstream file;
-      file.open(fListFile);
+      std::ifstream file(fListFile);
+      if (!file.is_open()) {
+        Cout::PrintInfo("EventRunCut: Cannot open run list", EInfo::kWarning);
+        return kFALSE;
+      }
       int temp;
-      while (!file.eof()) {
-        file >> temp;
+      while (file >> temp) {
         runs.push_back(temp);
       }
-      file.close();
+      if (!file.eof() || file.bad()) {
+        Cout::PrintInfo("EventRunCut: Invalid run list", EInfo::kWarning);
+        return kFALSE;
+      }
     }
     for (auto i : runs) {
       fRuns.push_back(i);
@@ -76,6 +78,7 @@ namespace Hal {
 
   Bool_t EventRunCut::Pass(Event* event) {
     Int_t runId = ((ExpEvent*) event)->GetRunId();
+    SetValue(runId);
     switch (fMode) {
       case EMode::kGood: {
         for (auto run : fRuns) {

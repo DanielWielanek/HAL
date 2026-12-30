@@ -25,6 +25,7 @@ namespace Hal {
 
     TrackTpcToFCut(TrackTpcCut* tpc = NULL, TrackToFMass2Cut* tof = NULL);
     TrackTpcToFCut(const TrackTpcToFCut& other);
+    TrackTpcToFCut& operator=(const TrackTpcToFCut&) = delete;
     /**
      * Set mode to "good". In this mode are accepted only particles that have good
      * enough "good sigma" and bad enough "bad sigma". Eg. if this cut looks for

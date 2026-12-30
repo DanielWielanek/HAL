@@ -14,7 +14,7 @@
 
 namespace Hal {
 
-  TrackPdgBinCut::TrackPdgBinCut(Bool_t autoload) : TrackCut(1) {
+  TrackPdgBinCut::TrackPdgBinCut(Bool_t autoload) : TrackMcCut(1) {
     SetUnitName("Pdg type [int]");
     SafelyAddToMap(81, "other neutral");
     SafelyAddToMap(82, "other positive");

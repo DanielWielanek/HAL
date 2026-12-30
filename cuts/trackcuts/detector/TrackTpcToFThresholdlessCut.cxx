@@ -17,7 +17,8 @@ namespace Hal {
   Bool_t TrackTpcToFThresholdlessCut::Pass(Track* tr) {
     TpcTrack* track_tpc = (TpcTrack*) ((ExpTrack*) tr)->GetDetTrack(DetectorID::kTPC);
     ToFTrack* track_tof = (ToFTrack*) ((ExpTrack*) tr)->GetDetTrack(DetectorID::kTOF);
-    SetValue(track_tof->GetMass2(), M2);
+    const Double_t m2   = track_tof->GetMass2();
+    SetValue(m2, M2);
     SetValue(track_tpc->GetSigmaPion(), SigmaPion);
     SetValue(track_tpc->GetSigmaKaon(), SigmaKaon);
     SetValue(track_tpc->GetSigmaProton(), SigmaProton);
@@ -25,25 +26,26 @@ namespace Hal {
     SetValue(track_tpc->GetDeDx(), DeDx);
     SetValue(tr->GetCharge(), Charge);
     SetValue(track_tpc->GetNHits(), TpcHits);
+    for (int par : {DeDx, Charge, TpcHits}) {
+      const double val = GetValue(par);
+      if (!(val >= GetMin(par) && val <= GetMax(par))) return ForcedUpdate(kFALSE);
+    }
     Bool_t require_tof = kFALSE;
     for (int i = 0; i < 4; i++) {
       Int_t par      = i + SigmaPion;
       Double_t sigma = GetValue(par);
       if (par == fTpc->GetActiveSigma()) {  // active sigma veryfication
-        if (sigma < GetMin(par)) return ForcedUpdate(kFALSE);
-        if (sigma > GetMax(par)) return ForcedUpdate(kFALSE);
+        if (!(sigma >= GetMin(par) && sigma <= GetMax(par))) return ForcedUpdate(kFALSE);
       } else {
         if (sigma > GetMin(par) && sigma < GetMax(par))  // overlapping dedx require tof
           require_tof = kTRUE;
       }
     }
-    Double_t m2 = fToF->GetValue(0);
     if (require_tof) {
-      if (m2 == 0.0 || m2 < -1) return ForcedUpdate(kFALSE);  // no tof data
+      if (m2 == Hal::Const::DummyVal()) return ForcedUpdate(kFALSE);
+      Bool_t good = fToF->Pass(tr);
+      return ForcedUpdate(good);
     }
-    if (m2 == 0.0 || m2 < -1) return ForcedUpdate(kTRUE);  // no tof data accept
-    if (m2 < fToF->GetMin()) return ForcedUpdate(kFALSE);
-    if (m2 > fToF->GetMax()) return ForcedUpdate(kFALSE);
     return ForcedUpdate(kTRUE);
   }
 

@@ -38,6 +38,10 @@ namespace Hal {
     Track* im_tr     = tr->GetImgTrack();
     TLorentzVector re_mom, im_mom;
     im_mom = im_tr->GetMomentum();
+    if (!im_tr) {
+      SetValue(-kMaxInt);
+      return ForcedUpdate(kFALSE);
+    }
     re_mom.SetXYZM(re_tr->GetPx(), re_tr->GetPy(), re_tr->GetPz(), im_tr->GetMass());
     re_mom.Boost(fBoost);
     im_mom.Boost(fBoost);

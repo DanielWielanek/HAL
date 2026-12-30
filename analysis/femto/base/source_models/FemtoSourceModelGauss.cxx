@@ -96,7 +96,7 @@ namespace Hal {
 
   //=================================================
   FemtoSourceModelGauss3DCross::FemtoSourceModelGauss3DCross() : FemtoSourceModel3D(6), fAMatrix(3, 3), fCovMatrix(3, 3) {
-    SetParameter(3, 1);
+    SetParameter(3, 0);
     SetParameter(4, 0);
     SetParameter(5, 0);
     SetParName(3, "R_{out-side}");

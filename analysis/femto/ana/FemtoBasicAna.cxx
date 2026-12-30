@@ -121,6 +121,7 @@ namespace Hal {
     if (fCutContainer->GetTwoTrackCollectionsNo() != fCutContainer->GetTwoTrackCollectionsBackgroundNo()) {
       Cout::PrintInfo("Two track collectionsNo in signal and background are different - this might result in crash",
                       EInfo::kWarning);
+      return Task::EInitFlag::kERROR;
     }
     const Event* ev = DataFormatManager::Instance()->GetFormat(GetTaskID(), EFormatDepth::kBuffered);
     if (!ev->InheritsFrom("Hal::ComplexEvent") && fUseImgMomenta == kTRUE) {

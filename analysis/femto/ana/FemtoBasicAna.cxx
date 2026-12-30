@@ -152,7 +152,7 @@ namespace Hal {
       Cout::PrintInfo(Form("Cannot second particle %i", fPdg2), EInfo::kError);
       return Task::EInitFlag::kERROR;
     }
-    if (particle2->Mass() > particle1->Mass()) {
+    if (particle2->Mass() < particle1->Mass()) {
       Cout::PrintInfo(Form("%s wrong mass order, lighter particle should be first !", ClassName()), EInfo::kError);
       return Task::EInitFlag::kERROR;
     }

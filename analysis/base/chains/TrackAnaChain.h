@@ -51,6 +51,8 @@ namespace Hal {
 
   public:
     TrackAnaChain();
+    TrackAnaChain(const TrackAnaChain&)            = delete;
+    TrackAnaChain& operator=(const TrackAnaChain&) = delete;
     virtual void Exec(Option_t* opt);
     /**
      * add subtask to analysis

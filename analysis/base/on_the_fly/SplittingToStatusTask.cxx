@@ -21,7 +21,7 @@
 #include <RtypesCore.h>
 
 namespace Hal {
-  SplittingToStatusTask::SplittingToStatusTask() { AddTags("splitting task"); }
+  SplittingToStatusTask::SplittingToStatusTask() { SplittingToStatusTask::AddTags("splitting task"); }
 
   SplittingToStatusTask::~SplittingToStatusTask() {}
 
@@ -34,7 +34,9 @@ namespace Hal {
   }
 
   Task::EInitFlag SplittingToStatusTask::Init() {
-    Task::EInitFlag init   = EventAna::Init();
+    Task::EInitFlag init = EventAna::Init();
+    if (init != Task::EInitFlag::kSUCCESS) return init;
+    fCurrentEvent          = fMemoryMap->GetRawPointerToEvent();
     DataManager* ioManager = DataManager::Instance();
     ioManager->Register(Form("%s.", fCurrentEvent->ClassName()), "HalEvents", fCurrentEvent, kFALSE);
     return init;

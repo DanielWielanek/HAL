@@ -29,7 +29,7 @@ namespace Hal {
   class DividedHisto1D;
   class SimpleVnAnalysis : public TrackAna {
     Int_t fBinsX, fBinsY;
-    FlowVariable *fVarX, *fVarY;
+    FlowVariable *fVarX = {nullptr}, *fVarY = {nullptr};
     Double_t fMinX, fMinY, fMaxX, fMaxY, fN, fPhi;
     Int_t fNDim;
     DividedHisto1D** fHistos = {nullptr};  //[fTrackCollectionsNo]
@@ -53,6 +53,7 @@ namespace Hal {
      * @param ana
      */
     SimpleVnAnalysis(const SimpleVnAnalysis& ana);
+    SimpleVnAnalysis& operator=(const SimpleVnAnalysis&) = delete;
     /**
      * set axis for flow plots
      * @param nbins number of bins

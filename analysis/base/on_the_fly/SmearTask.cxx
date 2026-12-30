@@ -48,6 +48,8 @@ namespace Hal {
 
   Task::EInitFlag SmearTask::Init() {
     DataFormatManager* formats = DataFormatManager::Instance();
+    Task::EInitFlag stat       = TrackAna::Init();
+    if (stat != Task::EInitFlag::kSUCCESS) return stat;
     if (formats->FormatExist(GetTaskID())) {
       const Event* temp = formats->GetFormat(GetTaskID());
       if (temp->InheritsFrom("Hal::EventSmeared")) {
@@ -60,8 +62,7 @@ namespace Hal {
       }
     }
 
-    Task::EInitFlag stat = TrackAna::Init();
-    if (stat == Task::EInitFlag::kFATAL) return stat;
+
     if (!fMemoryMap->IsDirectAccess()) {
       Cout::PrintInfo("Smear task might not work correctly without direct access to data", EInfo::kError);
     }

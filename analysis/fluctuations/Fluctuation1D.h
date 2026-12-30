@@ -61,6 +61,8 @@ namespace Hal {
      * negative particles
      */
     Fluctuation1D(TH2D* h, TString opt);
+    Fluctuation1D(const Fluctuation1D&)            = delete;
+    Fluctuation1D& operator=(const Fluctuation1D&) = delete;
     virtual TString HTMLExtract(Int_t no, TString dir = "") const;
     /**
      * add object of the same class to this

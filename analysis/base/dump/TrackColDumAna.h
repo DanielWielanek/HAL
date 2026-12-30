@@ -18,6 +18,8 @@ namespace Hal {
 
   class TrackColDumAna : public TrackAna {
     Event* fNewEvent = {nullptr};
+    CompressionMap fMap;
+    std::vector<int> fStatuses;
 
   protected:
     virtual void ProcessEvent();
@@ -26,8 +28,9 @@ namespace Hal {
     TrackColDumAna();
     virtual ~TrackColDumAna();
     TrackColDumAna(const TrackColDumAna& other);
-    TrackColDumAna& operator=(const TrackColDumAna& other);
+    TrackColDumAna& operator=(const TrackColDumAna& other) = delete;
     virtual Task::EInitFlag Init();
+    virtual void Exec(Option_t* option);
     ClassDef(TrackColDumAna, 1)
   };
 

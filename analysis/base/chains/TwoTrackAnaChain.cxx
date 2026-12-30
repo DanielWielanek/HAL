@@ -49,6 +49,7 @@ namespace Hal {
 
   void TwoTrackAnaChain::ProcessEvent() {
     for (int i = 0; i < fTaskNo; i++) {
+      fTask[i]->fCurrentEvent             = fCurrentEvent;
       fTask[i]->fCurrentEventCollectionID = fCurrentEventCollectionID;
     }
     TwoTrackAna::ProcessEvent();
@@ -65,6 +66,8 @@ namespace Hal {
   void TwoTrackAnaChain::ProcessTrack() {
     for (int i = 0; i < fTaskNo; i++) {
       fTask[i]->fCurrentPairCollectionID = fCurrentPairCollectionID;
+      fTask[i]->fCurrentTrack            = fCurrentTrack;
+      fTask[i]->fTrackIndex              = fTrackIndex;
       fTask[i]->ProcessTrack();
     }
   }
@@ -105,22 +108,10 @@ namespace Hal {
   }
 
   void TwoTrackAnaChain::FinishTask() {
-    Package* pack         = Report();
-    Package* metadata_new = new Package();
-    metadata_new->SetName("RunInfo");
-    metadata_new->AddObject(new ParameterString("Software ver", HAL_PHYSICALANALYSYS_VER));
-    metadata_new->AddObject(new ParameterString("Date", Hal::Std::Core::GetDate(), 'f'));
-    metadata_new->AddObject(new ParameterString("Time", Hal::Std::Core::GetTime(), 'f'));
-    metadata_new->AddObject(new ParameterUInt("Processed_events", fProcessedEvents, '+'));
-    metadata_new->AddObject(new ParameterString("Input file", GetInputFileName(), 'f'));
+    Package* pack = Report();
     GoToDir("HalInfo");
     TDirectory* dir        = (TDirectory*) gFile;
     TDirectory* metadatata = (TDirectory*) dir->Get("HalInfo");
-    if (metadatata->Get("RunInfo")) {
-      delete metadata_new;
-    } else {
-      metadata_new->Write("RunInfo");
-    }
     GoToDir("HalPhysics");
     pack->Write(Form("AnaPackage_%i", GetTaskID()));
     if (pack) { delete pack; }
@@ -141,7 +132,7 @@ namespace Hal {
       for (int i = 0; i < fTaskNo; i++) {
         fTask[i]->SetFormat(dataManager->GetNewEvent(GetTaskID()));
         SynchronizeCutContainers(fTask[i], kTRUE);
-        if (Task::EInitFlag::kFATAL == fTask[i]->Init()) {
+        if (fTask[i]->Init() != Task::EInitFlag::kSUCCESS) {
           RemoveTask(i);
           i--;
           continue;
@@ -265,123 +256,6 @@ namespace Hal {
     }
   }
 
-  void TwoTrackAnaChain::FinishEventNonIdentical() {
-    fCurrentTrack1CollectionNo = fCurrentTrackCollectionID;
-    fCurrentTrack2CollectionNo = fCurrentTrackCollectionID + 1;
-    Int_t tr1                  = fMemoryMap->GetTracksNo(fCurrentEventCollectionID, fCurrentTrack1CollectionNo);
-    Int_t tr2                  = fMemoryMap->GetTracksNo(fCurrentEventCollectionID, fCurrentTrack2CollectionNo);
-    if (tr1 == 0 || tr2 == 0) {
-      if (fBackgroundMode == kMixedPairsNID) { fMemoryMap->RejectLastEvent(fCurrentEventCollectionID); }
-      return;
-    }
-    for (int i = 0; i < fTaskNo; i++) {
-      fTask[i]->fCurrentTrack1CollectionNo = fCurrentTrack1CollectionNo;
-      fTask[i]->fCurrentTrack2CollectionNo = fCurrentTrack2CollectionNo;
-      fTask[i]->fCurrentTrackCollectionID  = fCurrentTrackCollectionID;
-    }
-    switch (fBackgroundMode) {
-      case kPerfectPairsNID: {
-        MakePairs2();
-        MakePairs2_Perfect();
-      } break;
-      case kMixedPairsNID: {
-        MakePairs2();
-        if (fMemoryMap->IsReadyToMixing(fCurrentEventCollectionID)) { MakePairs2_Mixed(); }
-      } break;
-      case kRotatedPairsNID: {
-        MakePairs2();
-        MakePairs2_Rotated();
-      } break;
-      case kHemispherePairsNID: {
-        MakePairs2();
-        MakePairs2_Hemisphere();
-      } break;
-      case kNoBackgroundNID: {
-        MakePairs2();
-      } break;
-      case kChargedNID2: {
-        MakePairs2();
-        // AB AA + BB
-        MakePairs2_Charged2();
-      } break;
-      case kChargedNID3: {
-        MakePairs2();
-        // AB // CC
-        fCurrentTrackCollectionID = fCurrentTrackCollectionID + 2;
-        for (int i = 0; i < fTaskNo; i++) {
-          fTask[i]->fCurrentTrack1CollectionNo = fCurrentTrack1CollectionNo;
-          fTask[i]->fCurrentTrack2CollectionNo = fCurrentTrack2CollectionNo;
-          fTask[i]->fCurrentTrackCollectionID  = fCurrentTrackCollectionID;
-        }
-        if (fMemoryMap->GetTracksNo(fCurrentEventCollectionID, fCurrentTrackCollectionID) == 0) return;
-        MakePairs2_Charged3();
-      } break;
-      default: Cout::PrintInfo("Unknown Background mode", EInfo::kCriticalError); break;
-    }
-  }
-
-  void TwoTrackAnaChain::FinishEventIdentical() {
-    if (fMemoryMap->GetTracksNo(fCurrentEventCollectionID, fCurrentTrackCollectionID) == 0) {
-      if (fBackgroundMode == kMixedPairsID) { fMemoryMap->RejectLastEvent(fCurrentEventCollectionID); }
-      return;
-    }
-    for (int i = 0; i < fTaskNo; i++) {
-      fTask[i]->fCurrentTrack1CollectionNo = fCurrentTrack1CollectionNo;
-      fTask[i]->fCurrentTrack2CollectionNo = fCurrentTrack2CollectionNo;
-      fTask[i]->fCurrentTrackCollectionID  = fCurrentTrackCollectionID;
-    }
-    switch (fBackgroundMode) {
-      case kPerfectPairsID: {
-        MakePairs();
-        MakePairs_Perfect();
-      } break;
-      case kMixedPairsID: {
-        MakePairs();
-        if (fMemoryMap->IsReadyToMixing(fCurrentEventCollectionID)) { MakePairs_Mixed(); }
-      } break;
-      case kRotatedPairsID: {
-        MakePairs();
-        MakePairs_Rotated();
-      } break;
-      case kHemispherePairsID: {
-        MakePairs();
-        MakePairs_Hemisphere();
-      } break;
-      case kNoBackgroundID: {
-        MakePairs();
-      } break;
-      case kChargedID2: {
-        MakePairs();
-        // AA AB
-        fCurrentTrack1CollectionNo = fCurrentTrackCollectionID;
-        fCurrentTrack2CollectionNo = fCurrentTrackCollectionID + 1;
-        for (int i = 0; i < fTaskNo; i++) {
-          fTask[i]->fCurrentTrack1CollectionNo = fCurrentTrack1CollectionNo;
-          fTask[i]->fCurrentTrack2CollectionNo = fCurrentTrack2CollectionNo;
-          fTask[i]->fCurrentTrackCollectionID  = fCurrentTrackCollectionID;
-        }
-        if (fMemoryMap->GetTracksNo(fCurrentEventCollectionID, fCurrentTrack1CollectionNo) == 0) return;
-        if (fMemoryMap->GetTracksNo(fCurrentEventCollectionID, fCurrentTrack2CollectionNo) == 0) return;
-        MakePairs_Charged2();
-      } break;
-      case kChargedID3: {
-        MakePairs();
-        // AA BC
-        fCurrentTrack1CollectionNo = fCurrentTrackCollectionID + 1;
-        fCurrentTrack2CollectionNo = fCurrentTrackCollectionID + 2;
-        for (int i = 0; i < fTaskNo; i++) {
-          fTask[i]->fCurrentTrack1CollectionNo = fCurrentTrack1CollectionNo;
-          fTask[i]->fCurrentTrack2CollectionNo = fCurrentTrack2CollectionNo;
-          fTask[i]->fCurrentTrackCollectionID  = fCurrentTrackCollectionID;
-        }
-        if (fMemoryMap->GetTracksNo(fCurrentEventCollectionID, fCurrentTrack1CollectionNo) == 0) return;
-        if (fMemoryMap->GetTracksNo(fCurrentEventCollectionID, fCurrentTrack2CollectionNo) == 0) return;
-        MakePairs_Charged3();
-      } break;
-      default: Cout::PrintInfo("Unknown Background mode", EInfo::kCriticalError); break;
-    }
-  }
-
   void TwoTrackAnaChain::LinkTask(TwoTrackAna* ana) const {
     delete ana->fMemoryMap;
     ana->fMemoryMap     = fMemoryMap;
@@ -415,7 +289,7 @@ namespace Hal {
     ana->fCutContainer->MakeDummyCopies(ECutUpdate::kTrack, fCutContainer, kTRUE);
     ana->AddCut(TwoTrackVirtualCut(), Form("{%ix1}+sig", fTwoTrackCollectionsNo));
     ana->fCutContainer->MakeDummyCopies(ECutUpdate::kTwoTrack, fCutContainer, kTRUE);
-    if (fBackgroundMode != kNoBackground) {
+    if (fTwoTrackCollectionsNoBackground > 0) {
       ana->AddCut(TwoTrackVirtualCut(), Form("{%ix1}+bckg", fTwoTrackCollectionsNo));
       ana->fCutContainer->MakeDummyCopies(ECutUpdate::kTwoTrackBackground, fCutContainer, kTRUE);
     }

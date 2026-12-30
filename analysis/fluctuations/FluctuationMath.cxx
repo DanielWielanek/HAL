@@ -10,6 +10,7 @@
 
 #include <TMath.h>
 #include <iostream>
+#include <limits>
 
 namespace Hal {
   FluctuationMath::FluctuationMath() :
@@ -41,7 +42,15 @@ namespace Hal {
 
   void FluctuationMath::Calc(TH1D* h) {
     fN = fM[2] = fM[3] = fM[4] = 0.0;
-    Double_t entries           = h->GetEntries();
+    Double_t entries           = h->Integral(1, h->GetNbinsX());
+    const double nan           = std::numeric_limits<double>::quiet_NaN();
+
+    if (!(entries > 0.0)) {
+      fN = fOmega = fSSigma = fKappaSigma = nan;
+      for (auto& m : fM)
+        m = nan;
+      return;
+    }
     // fHisto->Scale(1.0/entries);
     for (int i = 1; i <= h->GetNbinsX(); i++) {
       Double_t pN = ((Double_t) h->GetBinContent(i));
@@ -59,9 +68,11 @@ namespace Hal {
     for (int j = 2; j <= 4; j++) {
       fM[j] = fM[j] / entries;
     }
-    fOmega      = GetCentralMoment(2) / fN;
-    fSSigma     = GetCentralMoment(3) / GetCentralMoment(2);
-    fKappaSigma = GetCentralMoment(4) / GetCentralMoment(2) - 3.0 * GetCentralMoment(2);
+    const double m2 = GetCentralMoment(2);
+
+    fOmega      = (fN != 0.0) ? m2 / fN : nan;
+    fSSigma     = (m2 > 0.0) ? GetCentralMoment(3) / m2 : nan;
+    fKappaSigma = (m2 > 0.0) ? GetCentralMoment(4) / m2 - 3.0 * m2 : nan;
   }
 
   Double_t FluctuationMath::GetCentralMoment(Int_t i) const {

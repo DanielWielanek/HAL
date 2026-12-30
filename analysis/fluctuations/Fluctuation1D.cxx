@@ -36,7 +36,15 @@ namespace Hal {
 
   void Fluctuation1D::Calc(TH1D* h) {
     fN = fM[0] = fM[1] = fM[2] = fM[3] = fM[4] = fM[5] = fM[6] = 0.0;
-    Double_t entries                                           = h->GetEntries();
+    Double_t entries                                           = h->Integral(1, h->GetNbinsX());
+    const double nan                                           = std::numeric_limits<double>::quiet_NaN();
+
+    if (!(entries > 0.0)) {
+      fN = fOmega = fSSigma = fKappaSigma = nan;
+      for (auto& m : fM)
+        m = nan;
+      return;
+    }
     // fHisto->Scale(1.0/entries);
     for (int i = 1; i <= h->GetNbinsX(); i++) {
       Double_t pN = ((Double_t) h->GetBinContent(i));
@@ -54,9 +62,12 @@ namespace Hal {
     for (int j = 1; j <= 6; j++) {
       fM[j] = fM[j] / entries;
     }
-    fOmega      = GetCentralMoment(2) / fN;
-    fSSigma     = GetCentralMoment(3) / GetCentralMoment(2);
-    fKappaSigma = GetCentralMoment(4) / GetCentralMoment(2) - 3.0 * GetCentralMoment(2);
+
+    const double m2 = GetCentralMoment(2);
+
+    fOmega      = (fN != 0.0) ? m2 / fN : nan;
+    fSSigma     = (m2 > 0.0) ? GetCentralMoment(3) / m2 : nan;
+    fKappaSigma = (m2 > 0.0) ? GetCentralMoment(4) / m2 - 3.0 * m2 : nan;
   }
 
   Double_t Fluctuation1D::GetCentralMoment(Int_t i) const {
@@ -236,15 +247,16 @@ namespace Hal {
     max = TMath::Ceil(max) + 0.5;
 
     TH1D* temp = new TH1D("profile", "profile", (max - min), min, max);
-    for (int j = 1; j <= h->GetNbinsX(); j++) {
+    for (int j = 1; j <= h->GetNbinsY(); j++) {
       Double_t y = h->GetYaxis()->GetBinCenter(j);
       if (opt == 0) y = -y;
-      for (int i = 1; i <= h->GetNbinsY(); i++) {
+      for (int i = 1; i <= h->GetNbinsX(); i++) {
         Double_t x = h->GetXaxis()->GetBinCenter(i);
         Double_t n = h->GetBinContent(i, j);
         temp->Fill(x + y, n);
       }
     }
+    temp->SetEntries(h->Integral(1, h->GetNbinsX(), 1, h->GetNbinsY()));
     return temp;
   }
 

@@ -12,6 +12,7 @@
 #include "Cout.h"
 #include "CutCollection.h"
 #include "CutContainer.h"
+#include "DataFormatManager.h"
 #include "Event.h"
 #include "EventAna.h"
 #include "EventVirtualCut.h"
@@ -30,6 +31,7 @@ namespace Hal {
   TrackAnaChain::TrackAnaChain() : fTaskNo(0), fTask(NULL) {}
 
   void TrackAnaChain::ProcessEvent() {
+    fMemoryMap->PrepareMaps(fCurrentEventCollectionID);
     CutCollection* cont = fCutContainer->GetEventCollection(fCurrentEventCollectionID);
     for (int i = 0; i < fTaskNo; i++) {
       fTask[i]->fCurrentEventCollectionID = fCurrentEventCollectionID;
@@ -44,6 +46,8 @@ namespace Hal {
                                          i);  // load track into memory map - may be usefull at finish event
           for (int k = 0; k < fTaskNo; k++) {
             fTask[k]->fCurrentTrackCollectionID = fCurrentTrackCollectionID;
+            fTask[k]->fCurrentTrack             = fCurrentTrack;
+            fTask[k]->fTrackIndex               = i;
             fTask[k]->ProcessTrack();
           }
         }
@@ -56,10 +60,11 @@ namespace Hal {
     if (stat == Task::EInitFlag::kSUCCESS) {
       fTrackCollectionsNo = fCutContainer->GetTrackCollectionsNo();
       for (int i = 0; i < fTaskNo; i++) {
-        fTask[i]->SetFormat(fCurrentEvent);
+        fTask[i]->SetFormat(fDataFormatManager->GetNewEvent(GetTaskID()));
         SynchronizeCutContainers(fTask[i], kTRUE);
-        if (Task::EInitFlag::kFATAL == fTask[i]->Init()) {
+        if (fTask[i]->Init() != Task::EInitFlag::kSUCCESS) {
           RemoveTask(i);
+          --i;
           continue;
         }
         LinkTask(fTask[i]);
@@ -94,12 +99,20 @@ namespace Hal {
   void TrackAnaChain::Exec(Option_t* /*opt*/) {
     fProcessedEvents++;
     fCurrentEvent = fMemoryMap->GetTemporaryEvent();
+    for (int i = 0; i < fTaskNo; i++) {
+      fTask[i]->fCurrentEvent = fCurrentEvent;
+    }
     for (fCurrentEventCollectionID = 0; fCurrentEventCollectionID < fEventCollectionsNo; fCurrentEventCollectionID++) {
       if (fCutContainer->PassEvent(fCurrentEvent, fCurrentEventCollectionID)) { ProcessEvent(); }
     }
   }
 
   void TrackAnaChain::AddAnalysis(TrackAna* ana) {
+    if (!ana) return;
+    if (dynamic_cast<MultiTrackAna*>(ana)) {
+      Cout::PrintInfo("Tasks with track buffering cannot be processed by this task", EInfo::kError);
+      return;
+    }
     if (!dynamic_cast<TrackAna*>(ana)) return;
     if (fTask == NULL) {
       fTask = new TrackAna*[1];
@@ -112,9 +125,6 @@ namespace Hal {
           Cout::PrintInfo("Task already added", EInfo::kError);
           return;
         }
-      }
-      if (dynamic_cast<MultiTrackAna*>(ana)) {
-        Cout::PrintInfo("Tasks with track buffering cannot be processed vy this task", EInfo::kError);
       }
       TrackAna** temp = fTask;
       fTask           = new TrackAna*[fTaskNo + 1];
@@ -129,23 +139,12 @@ namespace Hal {
   }
 
   void TrackAnaChain::FinishTask() {
-    Package* pack         = Report();
-    Package* metadata_new = new Package();
-    metadata_new->SetName("RunInfo");
-    metadata_new->AddObject(new ParameterString("Software ver", HAL_PHYSICALANALYSYS_VER));
-    metadata_new->AddObject(new ParameterString("Date", Hal::Std::Core::GetDate(), 'f'));
-    metadata_new->AddObject(new ParameterString("Time", Hal::Std::Core::GetTime(), 'f'));
-    metadata_new->AddObject(new ParameterUInt("Processed_events", fProcessedEvents, '+'));
-    metadata_new->AddObject(new ParameterString("Input file", GetInputFileName(), 'f'));
+    Package* pack = Report();
+
     GoToDir("HalInfo");
     TDirectory* dir = (TDirectory*) gFile;
     dir->Cd("HalInfo");
     TDirectory* metadatata = (TDirectory*) dir->Get("HalInfo");
-    if (metadatata->Get("RunInfo")) {
-      delete metadata_new;
-    } else {
-      metadata_new->Write("RunInfo");
-    }
     GoToDir("HalPhysics");
     pack->Write(Form("AnaPackage_%i", GetTaskID()));
     if (pack) { delete pack; }
@@ -191,7 +190,7 @@ namespace Hal {
   TrackAnaChain::~TrackAnaChain() {
     for (int i = 0; i < fTaskNo; i++) {
       UnlinkTask(fTask[i]);
-      SynchronizeCutContainers(fTask[i], kFALSE);
+      //  SynchronizeCutContainers(fTask[i], kFALSE);
       delete fTask[i];
     }
     delete[] fTask;

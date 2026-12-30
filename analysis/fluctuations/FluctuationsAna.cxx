@@ -59,7 +59,7 @@ namespace Hal {
     if (TrackAna::Init() == Task::EInitFlag::kFATAL) return Task::EInitFlag::kFATAL;
     fHistograms = new HistogramManager_2_1D<TH1D>();
     fHistograms->Init(fEventCollectionsNo, fTackCollectionsPerEvent, fBins, fMin, fMax, kFALSE);
-    fArray.MakeBigger(fEventCollectionsNo);
+    fArray.MakeBigger(fTackCollectionsPerEvent);
     return Task::EInitFlag::kSUCCESS;
   }
 

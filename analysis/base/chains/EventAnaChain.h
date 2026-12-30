@@ -51,6 +51,8 @@ namespace Hal {
 
   public:
     EventAnaChain();
+    EventAnaChain(const EventAnaChain&)            = delete;
+    EventAnaChain& operator=(const EventAnaChain&) = delete;
     virtual void Exec(Option_t* opt);
     /**
      * add subtask

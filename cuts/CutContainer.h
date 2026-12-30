@@ -49,6 +49,7 @@ namespace Hal {
      * @param cont
      */
     CutContainer(const CutContainer& cont);
+    CutContainer& operator=(const CutContainer&) = delete;
     /**
      * proper default constructor
      * @param tiers_no the highest update ratio of cuts used in analysis

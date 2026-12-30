@@ -26,7 +26,8 @@ namespace Hal {
     EventComplexCut();
     EventComplexCut(const EventCut* real, const EventCut* img);
     EventComplexCut(const EventCut& real, const EventCut& img);
-    EventComplexCut(const EventComplexCut& other);
+    EventComplexCut(const EventComplexCut& other)      = delete;
+    EventComplexCut& operator=(const EventComplexCut&) = delete;
     void AcceptNulls(Bool_t accept = kTRUE) { fAcceptNulls = accept; };
     virtual Bool_t Pass(Event* pair);
     virtual Bool_t Init(Int_t task_id);
@@ -51,6 +52,7 @@ namespace Hal {
     EventRealCut(const EventCut* real);
     EventRealCut(const EventCut& real);
     EventRealCut(const EventRealCut& other);
+    EventRealCut& operator=(const EventRealCut&) = delete;
     virtual Bool_t Pass(Event* event);
     virtual Bool_t Init(Int_t task_id);
     virtual Package* Report() const;
@@ -76,6 +78,7 @@ namespace Hal {
     EventImaginaryCut(const EventCut* img);
     EventImaginaryCut(const EventCut& img);
     EventImaginaryCut(const EventImaginaryCut& other);
+    EventImaginaryCut& operator=(const EventImaginaryCut&) = delete;
     void AcceptNulls(Bool_t accept = kTRUE) { fAcceptNulls = accept; };
     virtual Bool_t Pass(Event* event);
     virtual Bool_t Init(Int_t task_id);

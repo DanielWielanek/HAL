@@ -36,6 +36,7 @@ namespace Hal {
      */
     TrackComplexCut(const TrackCut* real, const TrackCut* img);
     TrackComplexCut(const TrackCut& real, const TrackCut& img);
+    TrackComplexCut& operator=(const TrackComplexCut&) = delete;
     TrackComplexCut(TrackCut* cut);
     TrackComplexCut(const TrackComplexCut& other);
     void AcceptNulls(Bool_t accept = kTRUE) { fAcceptNulls = accept; };
@@ -70,6 +71,7 @@ namespace Hal {
     TrackRealCut(const TrackCut* real);
     TrackRealCut(const TrackCut& real);
     TrackRealCut(const TrackRealCut& other);
+    TrackRealCut& operator=(const TrackRealCut&) = delete;
     virtual Bool_t Pass(Track* track);
     virtual Bool_t Init(Int_t task_id);
     virtual Package* Report() const;
@@ -95,6 +97,7 @@ namespace Hal {
     TrackImaginaryCut(const TrackCut* img);
     TrackImaginaryCut(const TrackCut& img);
     TrackImaginaryCut(const TrackImaginaryCut& other);
+    TrackImaginaryCut& operator=(const TrackImaginaryCut&) = delete;
     /**
      * accept tracks without imaginary tracks
      * @param accept

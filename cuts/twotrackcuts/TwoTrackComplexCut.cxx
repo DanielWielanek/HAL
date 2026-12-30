@@ -62,10 +62,14 @@ namespace Hal {
     ComplexTrack* track2 = (ComplexTrack*) pair->GetTrack2();
     fRealPair->FastBuild(track1->GetRealTrack(), track2->GetRealTrack());
     fImgPair->FastBuild(track1->GetImgTrack(), track2->GetImgTrack());
+    fRealPair->SetPairType(pair->GetPairType());
+    fImgPair->SetPairType(pair->GetPairType());
+    fRealPair->SetSame(pair->AreSame());
+    fImgPair->SetSame(pair->AreSame());
     Bool_t stat2 = kTRUE;
     if (fImgPair->GetTrack1() == nullptr || fImgPair->GetTrack2() == nullptr) {
       ++fNullObjects;
-      for (int i = 0; i < fStep; i++)
+      for (int i = 0; i < fImgCut->GetCutSize(); i++)
         fImgCut->SetValue(-DBL_MAX, i);
       stat2 = fImgCut->ForcedUpdate(fAcceptNulls);
     } else {
@@ -181,6 +185,8 @@ namespace Hal {
     ComplexTrack* tr1 = (ComplexTrack*) pair->GetTrack1();
     ComplexTrack* tr2 = (ComplexTrack*) pair->GetTrack2();
     fPair->FastBuild(tr1->GetRealTrack(), tr2->GetRealTrack());
+    fPair->SetPairType(pair->GetPairType());
+    fPair->SetSame(pair->AreSame());
     Bool_t passed = fRealCut->Pass(fPair);
     for (int i = 0; i < GetCutSize(); i++) {
       SetValue(fRealCut->GetValue(i), i);
@@ -272,6 +278,8 @@ namespace Hal {
     }
 
     fPair->FastBuild(tr1->GetImgTrack(), tr2->GetImgTrack());
+    fPair->SetPairType(pair->GetPairType());
+    fPair->SetSame(pair->AreSame());
     Bool_t passed = fImgCut->Pass(fPair);
     for (int i = 0; i < GetCutSize(); i++) {
       SetValue(fImgCut->GetValue(i), i);

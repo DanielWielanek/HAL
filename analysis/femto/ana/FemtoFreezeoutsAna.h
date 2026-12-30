@@ -45,8 +45,8 @@ namespace Hal {
     Bool_t fUseFakeMomenta;
     FemtoPair* fFemtoPair;
     Int_t fBins[3];
-    Double_t fHistoMin[3];
-    Double_t fHistoMax[3];
+    Double_t fHistoMin[4];
+    Double_t fHistoMax[4];
     FemtoFreezeoutGenerator* fFreezeoutGenerator;
     HistogramManager_3_1D<TH1D>* fHistograms1d;
     HistogramManager_3_2D<TH2D>* fHistograms1dphi;
@@ -97,14 +97,15 @@ namespace Hal {
     void SetOutAxis(Int_t bins, Double_t min, Double_t max);
     void SetSideAxis(Int_t bins, Double_t min, Double_t max);
     void SetLongAxis(Int_t bins, Double_t min, Double_t max);
+    void SetQAxis(Int_t bins, Double_t min, Double_t max);
     void UseCosines(Bool_t use) { fDrawCosAngle = use; }
     virtual void AddCut(const Cut& cut, Option_t* opt = " ");
     /**
      * set freezout generator (this is optional)
      * @param freez
      */
-    void SetFreezeoutGenerator(const FemtoFreezeoutGenerator& freez) { fFreezeoutGenerator = freez.MakeCopy(); };
-    void SetFastPairCut(const FemtoFastCut& cut) { fFastCut = cut.MakeCopy(); };
+    void SetFreezeoutGenerator(const FemtoFreezeoutGenerator& freez);
+    void SetFastPairCut(const FemtoFastCut& cut);
     virtual ~FemtoFreezeoutsAna();
     ClassDef(FemtoFreezeoutsAna, 1)
   };

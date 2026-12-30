@@ -28,6 +28,8 @@
 #include <TParticlePDG.h>
 #include <TString.h>
 #include <TVector3.h>
+#include <algorithm>
+#include <cmath>
 
 
 namespace Hal {
@@ -57,6 +59,9 @@ namespace Hal {
       fHistoMin[i] = -100;
       fHistoMax[i] = 100;
     }
+    fBins[3]     = 100;
+    fHistoMin[3] = -0.15;
+    fHistoMax[3] = 0.15;
     FemtoFreezeoutsAna::AddTags("freezeouts");
   }
 
@@ -81,7 +86,7 @@ namespace Hal {
     fHistograms3d(nullptr) {
     fDrawCosAngle = ana.fDrawCosAngle;
     if (ana.fFastCut) { fFastCut = (FemtoFastCut*) ana.fFastCut->Clone(); }
-    for (int i = 0; i < 3; i++) {
+    for (int i = 0; i < 4; i++) {
       fBins[i]     = ana.fBins[i];
       fHistoMin[i] = ana.fHistoMin[i];
       fHistoMax[i] = ana.fHistoMax[i];
@@ -100,10 +105,11 @@ namespace Hal {
   }
 
   void FemtoFreezeoutsAna::FillHistos(Int_t bin, const TLorentzVector& p1) {
-    Double_t R     = TMath::Sqrt(fX * fX + fY * fY + fZ * fZ);
-    Double_t mag   = p1.P();
-    Double_t theta = TMath::ACos((fX * p1.X() + fY * p1.Y() + fZ * p1.Z()) / (R * mag));
-    theta          = TVector2::Phi_mpi_pi(theta);
+    Double_t R        = TMath::Sqrt(fX * fX + fY * fY + fZ * fZ);
+    Double_t mag      = p1.P();
+    Double_t cosTheta = (fX * p1.X() + fY * p1.Y() + fZ * p1.Z()) / (R * mag);
+    cosTheta          = std::clamp(cosTheta, -1.0, 1.0);
+    Double_t theta    = TMath::ACos(cosTheta);
     if (fDrawCosAngle) theta = TMath::Cos(theta);
     if (fX < 0) {
       R   = -R;
@@ -169,13 +175,17 @@ namespace Hal {
     x1.SetPxPyPzE(fFemtoPair->GetX1(), fFemtoPair->GetY1(), fFemtoPair->GetZ1(), fFemtoPair->GetT1());
     x2.SetPxPyPzE(fFemtoPair->GetX2(), fFemtoPair->GetY2(), fFemtoPair->GetZ2(), fFemtoPair->GetT2());
     // boost along Z axis
-    x1.Boost(0, 0, -P.Pz() / P.E());
-    x2.Boost(0, 0, -P.Pz() / P.E());
-    P.Boost(0, 0, -P.Pz() / P.E());  //
-                                     // rotation
+    const double vz = P.Pz() / P.E();
+    x1.Boost(0, 0, -vz);
+    x2.Boost(0, 0, -vz);
+    P.Boost(0, 0, -vz);  //
+                         // rotation
+    p1.Boost(0, 0, -vz);
+
     Double_t phi = P.Phi();
     x1.RotateZ(-phi);
     x2.RotateZ(-phi);
+    p1.RotateZ(-phi);
     fX = x1.X() - x2.X();
     fY = x1.Y() - x2.Y();
     fZ = x1.Z() - x2.Z();
@@ -234,8 +244,6 @@ namespace Hal {
     p2.Boost(0, 0, -vz);
     p2.RotateZ(-phi);
     Double_t qout = p1.X() - p2.X();
-
-
     Double_t beta = P.Pt() / P.E();
     x1.Boost(-beta, 0, 0);
     x2.Boost(-beta, 0, 0);
@@ -260,15 +268,19 @@ namespace Hal {
     Double_t phi = P.Phi();
     // bost in out direction
     Double_t beta = P.Pt() / P.E();
+    auto copyVec  = p1;
+    copyVec.RotateZ(-phi);
     p1.Boost(0, 0, -vz);
     p1.RotateZ(-phi);
     p1.Boost(-beta, 0, 0);
+    x1.RotateZ(-phi);
+    x2.RotateZ(-phi);
     if (fCut < p1.P()) return;
     fX = x1.X() - x2.X();
     fY = x1.Y() - x2.Y();
     fZ = x1.Z() - x2.Z();
 
-    FillHistos(bin, p1);
+    FillHistos(bin, copyVec);
   }
 
   void FemtoFreezeoutsAna::ProcessFemtoPair() {
@@ -282,7 +294,7 @@ namespace Hal {
   }
 
   void FemtoFreezeoutsAna::SetMomentumCut(Double_t cut) {
-    if (fCut <= 0) {
+    if (!(cut > 0.0)) {
       Cout::PrintInfo("KSTar cut shouldn't be <=0", EInfo::kLowWarning);
       return;
     }
@@ -307,6 +319,16 @@ namespace Hal {
     }
   }
 
+  void FemtoFreezeoutsAna::SetFreezeoutGenerator(const FemtoFreezeoutGenerator& freez) {
+    if (fFreezeoutGenerator) { delete fFreezeoutGenerator; }
+    fFreezeoutGenerator = freez.MakeCopy();
+  };
+
+  void FemtoFreezeoutsAna::SetFastPairCut(const FemtoFastCut& cut) {
+    if (fFastCut) delete fFastCut;
+    fFastCut = cut.MakeCopy();
+  };
+
   void FemtoFreezeoutsAna::AddCut(const Cut& cut, Option_t* opt) {
     if (cut.GetCollectionID() != 0 && cut.GetUpdateRatio() == ECutUpdate::kEvent) {
       Cout::PrintInfo("This class not work with more than 1 event cut collection", EInfo::kLowWarning);
@@ -330,13 +352,14 @@ namespace Hal {
 
   Task::EInitFlag FemtoFreezeoutsAna::Init() {
     Task::EInitFlag prev = TwoTrackAna::Init();
-    if (prev == Task::EInitFlag::kFATAL) return prev;
+    if (prev != Task::EInitFlag::kSUCCESS) return prev;
     fHistograms1d        = new HistogramManager_3_1D<TH1D>();
     fHistograms1dphi     = new HistogramManager_3_2D<TH2D>();
     fHistograms3d        = new HistogramManager_3_3D<TH3D>();
     fHistograms1dphiPrim = new HistogramManager_3_2D<TH2D>();
     std::vector<HistogramAxisConf> axis3d(3);
     if (fFastCut == NULL) { fFastCut = new FemtoFastCutVirtual(); }
+
     switch (fKinematicsMode) {
       case EMode::kPRF: {
         fFemtoPair = Femto::MakePair(Femto::EKinematics::kPRF, fUseFakeMomenta);
@@ -345,11 +368,21 @@ namespace Hal {
         fFemtoPair = Femto::MakePair(Femto::EKinematics::kLCMS, fUseFakeMomenta);
       } break;
     }
-    TParticlePDG* pid1 = TDatabasePDG::Instance()->GetParticle(fPdg1);
-    TParticlePDG* pid2 = TDatabasePDG::Instance()->GetParticle(fPdg2);
-    if (pid1) { fFemtoPair->SetMass(pid1->Mass(), pid1->Mass()); }
-    if (pid2) { fFemtoPair->SetMass(pid1->Mass(), pid2->Mass()); }
-    fFemtoPair->Init(GetTaskID());
+    auto pid1 = TDatabasePDG::Instance()->GetParticle(fPdg1);
+    auto pid2 = TDatabasePDG::Instance()->GetParticle(fPdg2);
+    if (!pid1 || !pid2) {
+      Cout::PrintInfo("Invalid particle PDG", EInfo::kError);
+      return Task::EInitFlag::kFATAL;
+    }
+
+    fFemtoPair->SetPdgs(fPdg1, fPdg2);
+    if (!fFemtoPair->Init(GetTaskID())) { return Task::EInitFlag::kFATAL; }
+    if (fFreezeoutGenerator) {
+      if (!fFreezeoutGenerator->Init()) {
+        Cout::PrintInfo("Cannot initialize freezeout generator", EInfo::kError);
+        return Task::EInitFlag::kFATAL;
+      }
+    }
     fFastCut->Init(fFemtoPair);
     TString titles[5];
     switch (fKinematicsMode) {
@@ -385,7 +418,7 @@ namespace Hal {
     HistogramAxisConf number(titles[4]);
     HistogramAxisConf phi_axis("#phi [rad]", 100, 0, TMath::Pi());
     if (fDrawCosAngle) { phi_axis = HistogramAxisConf("Cos(#phi)", 100, -1, 1); }
-    HistogramAxisConf axisKstar("k* [GeV/c]", fBins[0], fHistoMin[0], fHistoMax[0]);
+    HistogramAxisConf axisKstar("k* [GeV/c]", fBins[3], fHistoMin[3], fHistoMax[3]);
 
     fHistograms1d->Init(
       fEventCollectionsNo, fTwoTrackCollectionsNo, fFastCut->GetNBins(), {axisRinv, number}, "Freezeouts1d", kFALSE);
@@ -422,26 +455,20 @@ namespace Hal {
       AddToAnaMetadata(pack, new ParameterInt("Assumed pdg_{2}", fPdg2));
     }
     AddToAnaMetadata(pack, new ParameterBool("IgnoreSign", fIgnoreSign));
-    TList* list = fHistograms1d->GetFlatList();
-    for (int i = 0; i < list->GetEntries(); i++) {
-      pack->AddObject(list->At(i));
-    }
-    delete list;
-    list = fHistograms1dphi->GetFlatList();
-    for (int i = 0; i < list->GetEntries(); i++) {
-      pack->AddObject(list->At(i));
-    }
-    delete list;
-    list = fHistograms1dphiPrim->GetFlatList();
-    for (int i = 0; i < list->GetEntries(); i++) {
-      pack->AddObject(list->At(i));
-    }
-    delete list;
-    list = fHistograms3d->GetFlatList();
-    for (int i = 0; i < list->GetEntries(); i++) {
-      pack->AddObject(list->At(i));
-    }
-    delete list;
+    auto addHistograms = [pack](auto* manager) {
+      TList* list = manager->GetFlatList();
+      for (int i = 0; i < list->GetEntries(); i++) {
+        auto h = static_cast<TH1*>(list->At(i)->Clone());
+        h->SetDirectory(nullptr);
+        pack->AddObject(h);
+      }
+      delete list;
+    };
+
+    addHistograms(fHistograms1d);
+    addHistograms(fHistograms1dphi);
+    addHistograms(fHistograms1dphiPrim);
+    addHistograms(fHistograms3d);
     AddToAnaMetadata(pack, fFastCut->Report());
     AddToAnaMetadata(pack, new ParameterDouble("freez_cut", fCut));
     return pack;
@@ -460,8 +487,11 @@ namespace Hal {
   FemtoFreezeoutsAna::~FemtoFreezeoutsAna() {
     delete fHistograms1d;
     delete fHistograms1dphi;
+    delete fHistograms1dphiPrim;
     delete fHistograms3d;
     delete fFastCut;
+    delete fFemtoPair;
+    delete fFreezeoutGenerator;
   }
 
   void FemtoFreezeoutsAna::SetAxes(Int_t bins, Double_t min, Double_t max) {
@@ -488,6 +518,13 @@ namespace Hal {
 
   void FemtoFreezeoutsAna::SetLongAxis(Int_t bins, Double_t min, Double_t max) {
     const Int_t i = 2;
+    fBins[i]      = bins;
+    fHistoMin[i]  = min;
+    fHistoMax[i]  = max;
+  }
+
+  void FemtoFreezeoutsAna::SetQAxis(Int_t bins, Double_t min, Double_t max) {
+    const Int_t i = 3;
     fBins[i]      = bins;
     fHistoMin[i]  = min;
     fHistoMax[i]  = max;

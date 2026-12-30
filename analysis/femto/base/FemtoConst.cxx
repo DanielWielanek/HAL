@@ -156,7 +156,7 @@ namespace Hal {
           pair.second = Const::SigmaPlusPID();
         } break;
         case EPairType::kProtonAntiSigmaPlus: {
-          pair.first  = Const::NeutronPID();
+          pair.first  = Const::ProtonPID();
           pair.second = -Const::SigmaPlusPID();
         } break;
         case EPairType::kProtonAntiLambda: {
@@ -437,6 +437,8 @@ namespace Hal {
         return EKinematics::kSH_LCMS;
       } else if (label.EqualTo("dphideta")) {
         return EKinematics::kPHIETA;
+      } else if (label.EqualTo("prfl")) {
+        return EKinematics::kPRFL;
       }
       return EKinematics::kLCMS;
     }

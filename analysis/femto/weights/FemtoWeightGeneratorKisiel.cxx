@@ -226,7 +226,7 @@ namespace Hal {
           isospin = 0;
         }
       } break;
-      case Femto::EPairType::kNeutronProton: {  // 22
+      case Femto::EPairType::kProtonNeutron: {  // 22
         fPionac = 0;
 
         // ESC08

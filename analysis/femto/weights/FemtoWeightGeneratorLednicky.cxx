@@ -205,19 +205,7 @@ ClassImp(FemtoWeightGeneratorLednicky)
   }
 
   bool FemtoWeightGeneratorLednicky::SetPid(const int aPid1, const int aPid2) {
-    // set calculated system for basing on particles' pids
-    /* static const int ksPi0Pid  = 111;
-     static const int ksPionPid = 211;
-     static const int ksK0Pid   = 130;
-     static const int ksKPid    = 321;
-     static const int ksNeutPid = 2112;
-     static const int ksProtPid = 2212;
-     static const int ksLamPid  = 3122;*/
-    //  static const int sLamLamPid=3122;
 
-    // cout << "Setting PID to " << aPid1 << " " << aPid2 << endl;
-
-    // int tPidl, tPidh;
     int tChargeFactor = 1;
 
     if (abs(aPid1) < abs(aPid2)) {
@@ -486,7 +474,7 @@ ClassImp(FemtoWeightGeneratorLednicky)
     case Femto::EPairType::kKaonZeroKaonZeroBar: {SetFlags(0, 1, 0);} break;
 
     case Femto::EPairType::kNeutronNeutron: {SetFlags(1, 1, 0);} break;
-    case Femto::EPairType::kNeutronProton: {SetFlags(0, 1, 0);} break;
+    case Femto::EPairType::kProtonNeutron: {SetFlags(0, 1, 0);} break;
     case Femto::EPairType::kPionZeroPionZero: {SetFlags(1, 0, 0);} break;
     case Femto::EPairType::kNeutronLambda: {SetFlags(0, 1, 0);} break;
         // clang-format on
@@ -716,7 +704,7 @@ ClassImp(FemtoWeightGeneratorLednicky)
         LL = 1;
         tChargeFactor *= 1;
       } break;
-      case Femto::EPairType::kNeutronProton: {
+      case Femto::EPairType::kProtonNeutron: {
         LL = 3;
         tChargeFactor *= 1;
       } break;
@@ -792,7 +780,7 @@ ClassImp(FemtoWeightGeneratorLednicky)
         return Femto::EPairType::kNeutronNeutron;
       } break;
       case 3: {
-        return Femto::EPairType::kNeutronProton;
+        return Femto::EPairType::kProtonNeutron;
       } break;
       case 6: {
         return Femto::EPairType::kPionZeroPionZero;

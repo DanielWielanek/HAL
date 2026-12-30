@@ -37,6 +37,10 @@ namespace Hal {
     Double_t q_re  = Q(re1, re2);
     Double_t delta = q_re - q_im;
     SetValue(delta, Absolute);
+    if (!(q_im > 0)) {
+      SetValue(1E+9, Relative);
+      return ForcedUpdate(kFALSE);
+    }
     SetValue(delta / q_im * 100.0, Relative);
     return Validate();
   }
@@ -54,6 +58,7 @@ namespace Hal {
   }
 
   Bool_t PairDeltaQinvCut::Init(Int_t task_id) {
+    if (fInit) return kFALSE;
     fMass1 = fMass1 * fMass1;
     fMass2 = fMass2 * fMass2;
     return TwoTrackCut::Init(task_id);

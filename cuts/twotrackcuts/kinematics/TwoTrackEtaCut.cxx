@@ -19,7 +19,6 @@ namespace Hal {
 
   Bool_t TwoTrackEtaCut::Pass(TwoTrack* pair) {
     TLorentzVector p = pair->GetTrack1()->GetMomentum();
-    p += pair->GetTrack2()->GetMomentum();
     switch (pair->GetPairType()) {
       case TwoTrack::kRotated: {
         TLorentzVector p2 = pair->GetTrack2()->GetMomentum();
@@ -28,7 +27,7 @@ namespace Hal {
       } break;
       case TwoTrack::kHemishpere: {
         TLorentzVector p2 = pair->GetTrack2()->GetMomentum();
-        p2.SetXYZT(p2.X(), -p2.Y(), -p2.Z(), p2.T());
+        p2.SetXYZT(-p2.X(), -p2.Y(), -p2.Z(), p2.T());
         p += p2;
       } break;
       default: {

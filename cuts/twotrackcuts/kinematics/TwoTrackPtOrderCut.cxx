@@ -14,33 +14,10 @@ namespace Hal {
   TwoTrackPtOrderCut::TwoTrackPtOrderCut() : TwoTrackCut(1) { SetUnitName("Sloer [bool]"); }
 
   Bool_t TwoTrackPtOrderCut::Pass(TwoTrack* pair) {
-    Double_t px1 = pair->GetTrack1()->GetPx();
-    Double_t px2 = pair->GetTrack2()->GetPx();
-    Double_t py1 = pair->GetTrack1()->GetPy();
-    Double_t py2 = pair->GetTrack2()->GetPy();
-    switch (pair->GetPairType()) {
-      case TwoTrack::kRotated:
-        px2 = -px2;
-        py2 = -py2;
-        break;
-      case TwoTrack::kHemishpere:
-        px2 = -px2;
-        py2 = -py2;
-        break;
-      default: break;
-    }
-    Double_t pt1 = TMath::Sqrt(px1 * px1 + py1 * py1);
-    Double_t pt2 = TMath::Sqrt(px2 * px2 + py2 * py2);
-
-    Double_t phi1 = TMath::ATan2(py1, px1);
-    Double_t phi2 = TMath::ATan2(py2, px2);
-    Double_t dphi = TMath::Abs(phi1 - phi2);
-    if (dphi > TMath::Pi()) dphi -= TMath::Pi();
-    if (dphi > TMath::Pi() * 0.5) {
-      SetValue(-1);
-      ForcedUpdate(kFALSE);
-    }
-    SetValue(TMath::Abs(pt1 - pt2));
+    const double pt1 = pair->GetTrack1()->GetMomentum().Pt();
+    const double pt2 = pair->GetTrack2()->GetMomentum().Pt();
+    SetValue(pt1 - pt2);
+    if (!(pt1 > pt2)) return ForcedUpdate(kFALSE);
     return Validate();
   }
 

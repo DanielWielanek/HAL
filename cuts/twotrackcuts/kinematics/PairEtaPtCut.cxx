@@ -19,13 +19,17 @@ namespace Hal {
   }
 
   Bool_t PairEtaPtCut::Pass(TwoTrack* pair) {
-    Double_t px = pair->GetTrack1()->GetMomentum().Px() + pair->GetTrack2()->GetMomentum().Px();
-    Double_t py = pair->GetTrack1()->GetMomentum().Py() + pair->GetTrack2()->GetMomentum().Py();
-    Double_t pz = pair->GetTrack1()->GetMomentum().Pz() + pair->GetTrack2()->GetMomentum().Pz();
-    Double_t pt = TMath::Sqrt(px * px + py * py);
-    Double_t p  = TMath::Sqrt(pt * pt + pz * pz);
-    SetValue(0.5 * TMath::Log((p + pz) / (p - pz)), Eta);
-    SetValue(pt, Pt);
+    const auto& p1 = pair->GetTrack1()->GetMomentum();
+    auto p2        = pair->GetTrack2()->GetMomentum();
+    switch (pair->GetPairType()) {
+      case TwoTrack::kRotated: p2.SetXYZT(-p2.X(), -p2.Y(), p2.Z(), p2.T()); break;
+      case TwoTrack::kHemishpere: p2.SetXYZT(-p2.X(), -p2.Y(), -p2.Z(), p2.T()); break;
+      default: break;
+    }
+    const auto p = p1 + p2;
+    SetValue(p.Eta(), Eta);
+    SetValue(p.Pt(), Pt);
+
     return Validate();
   }
 

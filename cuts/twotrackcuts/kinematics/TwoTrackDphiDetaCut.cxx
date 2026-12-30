@@ -19,12 +19,20 @@ namespace Hal {
   }
 
   Bool_t TwoTrackDphiDetaCut::Pass(TwoTrack* pair) {
-    Double_t px1 = pair->GetTrack1()->GetPx();
-    Double_t py1 = pair->GetTrack1()->GetPy();
-    Double_t px2 = pair->GetTrack2()->GetPx();
-    Double_t py2 = pair->GetTrack2()->GetPy();
-    SetValue(TMath::ATan2(py1, px1) - TMath::ATan2(py2, px2));
-    SetValue(pair->GetTrack1()->GetMomentum().Eta() - pair->GetTrack2()->GetMomentum().Eta(), 1);
+    const auto& p1 = pair->GetTrack1()->GetMomentum();
+    const auto& p2 = pair->GetTrack2()->GetMomentum();
+    double phi2    = p2.Phi();
+    double eta2    = p2.Eta();
+    switch (pair->GetPairType()) {
+      case TwoTrack::kRotated: phi2 += TMath::Pi(); break;
+      case TwoTrack::kHemishpere:
+        phi2 += TMath::Pi();
+        eta2 = -eta2;
+        break;
+      default: break;
+    }
+    SetValue(TVector2::Phi_mpi_pi(p1.Phi() - phi2), 0);
+    SetValue(p1.Eta() - eta2, 1);
     return AntiValidate();
   }
 

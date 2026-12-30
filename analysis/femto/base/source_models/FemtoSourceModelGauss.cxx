@@ -162,14 +162,14 @@ namespace Hal {
     }
     auto m = chol.GetU();
     m.Transpose(m);
-    m.Print();
+    // m.Print();
 
     for (int i = 0; i < 3; i++) {
       fRowX[i] = m[0][i];
       fRowY[i] = m[1][i];
       fRowZ[i] = m[2][i];
     }
-    return kFALSE;
+    return kTRUE;
   }
 
 }  // namespace Hal

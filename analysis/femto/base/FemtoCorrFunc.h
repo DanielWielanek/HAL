@@ -114,7 +114,7 @@ namespace Hal {
      * @param i
      * @return
      */
-    DividedHisto1D* GetCFSum(Int_t i) const;
+    DividedHisto1D* GetCFSum() const;
     virtual ~FemtoCorrFunc();
     ClassDef(FemtoCorrFunc, 1)
   };

@@ -32,8 +32,10 @@ namespace Hal {
 
   ComplexMonitor& ComplexMonitor::operator=(const ComplexMonitor& other) {
     if (this != &other) {
+      if (fAxisNo != other.fAxisNo) return *this;
       CutMonitor::operator=(other);
       if (fMonitor) delete fMonitor;
+      fMonitor = nullptr;
       if (other.fMonitor) fMonitor = other.fMonitor->MakeCopy();
     }
     return *this;
@@ -45,6 +47,7 @@ namespace Hal {
     auto report      = new Hal::Package(this);
     auto innerReport = fMonitor->Report();
     innerReport->MoveInnerObjects(report);
+    delete innerReport;
     report->AddObject(new Hal::ParameterString("OriginMonitor", fMonitor->ClassName()));
     return report;
   }
@@ -140,6 +143,7 @@ namespace Hal {
 
   void TwoTrackCutMonitorReal::Update(Bool_t passed, TObject* obj) {
     fPair.BuildReal((TwoTrack*) obj);
+    if (!fPair.GetTrack1() || !fPair.GetTrack2()) return;
     fMonitor->Update(passed, &fPair);
   }
 

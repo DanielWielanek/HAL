@@ -28,6 +28,7 @@ namespace Hal {
     TObject(other),
     fGlobalOptionCuts(other.fGlobalOptionCuts),
     fGlobalOptionsCutMonitors(other.fGlobalOptionsCutMonitors),
+    fCutMonitorRequests(other.fCutMonitorRequests),
     fGlobalCollectionId(other.fGlobalCollectionId) {
     fCuts.SetOwner(kTRUE);
     fCutsOptions        = other.fCutsOptions;
@@ -50,13 +51,17 @@ namespace Hal {
 
   CutsAndMonitors& CutsAndMonitors::operator=(const CutsAndMonitors& other) {
     if (&other == this) return *this;
-
     fCuts.Clear();
     fCutsOptions = other.fCutsOptions;
     fCutMonitors.Clear();
     fCutMonitorsOptions       = other.fCutMonitorsOptions;
     fGlobalOptionCuts         = other.fGlobalOptionCuts;
     fGlobalOptionsCutMonitors = other.fGlobalOptionsCutMonitors;
+    fCutMonitorRequests.clear();
+    for (const auto& req : other.fCutMonitorRequests) {
+      fCutMonitorRequests.push_back(req);
+    }
+    fGlobalCollectionId = other.fGlobalCollectionId;
     for (int iCut = 0; iCut < other.fCuts.GetEntries(); iCut++) {
       Cut* cut = (Cut*) other.fCuts.UncheckedAt(iCut);
       fCuts.AddLast(cut->MakeCopy());
@@ -80,7 +85,7 @@ namespace Hal {
     fCutMonitorsOptions.push_back(str);
   }
 
-  const Cut* CutsAndMonitors::GetCut(Int_t i) const { return static_cast<Cut*>(fCuts.UncheckedAt(i)); }
+  const Cut* CutsAndMonitors::GetCut(Int_t i) const { return static_cast<Cut*>(fCuts.At(i)); }
 
   TString CutsAndMonitors::GetCutOption(Int_t i) const {
     TString opt = fCutsOptions[i];
@@ -123,14 +128,15 @@ namespace Hal {
   }
 
   CutMonitor* CutsAndMonitors::MakeCutMonitor(Int_t request_no) const {
-    if (request_no < 0 || request_no > (int) fCutMonitorRequests.size()) return nullptr;
+    if (request_no < 0 || request_no >= (int) fCutMonitorRequests.size()) return nullptr;
     CutMonitorRequest req = fCutMonitorRequests[request_no];
     Int_t dim             = req.GetNDim();
     switch (dim) {
       case 1: {
         CutMonAxisConf x = req.GetConf('x');
         if (x.GetCutNo() < 0) x.FixCutNo(GetCutNo(x.GetCutClassName()));
-        const Cut* CutX  = GetCut(x.GetCutNo());
+        const Cut* CutX = GetCut(x.GetCutNo());
+        if (!CutX) return nullptr;
         CutMonitorX* mon = new CutMonitorX(CutX->CutName(), x.GetParameterNo());
         mon->SetXaxis(x.GetNBins(), x.GetMin(), x.GetMax());
         return mon;
@@ -140,8 +146,10 @@ namespace Hal {
         CutMonAxisConf y = req.GetConf('y');
         if (x.GetCutNo() < 0) x.FixCutNo(GetCutNo(x.GetCutClassName()));
         if (y.GetCutNo() < 0) y.FixCutNo(GetCutNo(y.GetCutClassName()));
-        const Cut* CutX   = GetCut(x.GetCutNo());
-        const Cut* CutY   = GetCut(y.GetCutNo());
+        const Cut* CutX = GetCut(x.GetCutNo());
+        const Cut* CutY = GetCut(y.GetCutNo());
+        if (!CutX) return nullptr;
+        if (!CutY) return nullptr;
         CutMonitorXY* mon = new CutMonitorXY(CutX->CutName(), x.GetParameterNo(), CutY->CutName(), y.GetParameterNo());
         mon->SetXaxis(x.GetNBins(), x.GetMin(), x.GetMax());
         mon->SetYaxis(y.GetNBins(), y.GetMin(), y.GetMax());
@@ -154,9 +162,10 @@ namespace Hal {
         if (x.GetCutNo() < 0) x.FixCutNo(GetCutNo(x.GetCutClassName()));
         if (y.GetCutNo() < 0) y.FixCutNo(GetCutNo(y.GetCutClassName()));
         if (z.GetCutNo() < 0) z.FixCutNo(GetCutNo(z.GetCutClassName()));
-        const Cut* CutX    = GetCut(x.GetCutNo());
-        const Cut* CutY    = GetCut(y.GetCutNo());
-        const Cut* CutZ    = GetCut(z.GetCutNo());
+        const Cut* CutX = GetCut(x.GetCutNo());
+        const Cut* CutY = GetCut(y.GetCutNo());
+        const Cut* CutZ = GetCut(z.GetCutNo());
+        if (!CutX || !CutY || !CutZ) return nullptr;
         CutMonitorXYZ* mon = new CutMonitorXYZ(
           CutX->CutName(), x.GetParameterNo(), CutY->CutName(), y.GetParameterNo(), CutZ->CutName(), z.GetParameterNo());
         mon->SetXaxis(x.GetNBins(), x.GetMin(), x.GetMax());
@@ -170,12 +179,11 @@ namespace Hal {
 
   void CutsAndMonitors::MakeCutMonitors(Option_t* opt) {
     AddAllCutMonitorRequests(opt);
-    if (GetNRequest() != 0) {
-      for (int iMon = 0; iMon < GetNRequest(); iMon++) {
-        CutMonitor* mon = MakeCutMonitor(iMon);
-        if (fGlobalCollectionId != -1) { mon->SetCollectionID(fGlobalCollectionId); }
-        if (mon != nullptr) { AddRawCutMonitor(mon); }
-      }
+    for (int iMon = 0; iMon < GetNRequest(); iMon++) {
+      CutMonitor* mon = MakeCutMonitor(iMon);
+      if (!mon) continue;
+      if (fGlobalCollectionId != -1) { mon->SetCollectionID(fGlobalCollectionId); }
+      AddRawCutMonitor(mon);
     }
   }
 

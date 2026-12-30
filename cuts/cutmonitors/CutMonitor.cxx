@@ -63,7 +63,8 @@ namespace Hal {
   }
 
   CutMonitor::CutMonitor(const CutMonitor& other) : TObject(other), fAxisNo(other.fAxisNo) {
-    fFlags        = other.fFlags;
+    fFlags = other.fFlags;
+    CLRBIT(fFlags, EFlagBit::kInit);
     fCuts         = other.fCuts;
     fUpdateRatio  = other.fUpdateRatio;
     fCut          = new Cut*[fAxisNo];
@@ -201,6 +202,10 @@ namespace Hal {
   }
 
   void CutMonitor::CopySettings(const CutMonitor* source) {
+    if (fAxisNo != source->fAxisNo) {
+      Cout::PrintInfo("CutMonitor: Incompatible dimensions", EInfo::kWarning);
+      return;
+    }
     for (int i = 0; i < fAxisNo; i++) {
       SetAxis(source->fAxisBins[i], source->fAxisMin[i], source->fAxisMax[i], i);
     }
@@ -337,6 +342,10 @@ namespace Hal {
     for (int axis = 0; axis < GetAxisNo(); axis++) {
       TString cut_name = GetCutName(axis);
       TClass* clas     = TClass::GetClass(cut_name, kTRUE, kTRUE);
+      if (!clas) {
+        auto vec = Hal::Std::String::ExplodeString(cut_name, '_', true);
+        if (vec.size() > 1) clas = TClass::GetClass(vec[0], kTRUE, kTRUE);
+      }
       if (!clas) {
         Hal::Cout::PrintInfo(
           Form("CutMonitor: Cannot find %s class for monitoring, probably you mixed options of adding/creating cut monitor e.g.,"

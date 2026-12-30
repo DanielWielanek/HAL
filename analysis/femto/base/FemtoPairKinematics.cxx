@@ -28,6 +28,10 @@ namespace Hal {
     Double_t tM  = TMath::Sqrt(tMt - tPt);
     tMt          = TMath::Sqrt(tMt);
     tPt          = TMath::Sqrt(tPt);
+    if (tPt == 0) {
+      fX = fY = fZ = fT = Hal::Const::DummyVal();
+      return;
+    }
 
     //  mBetat = tPt/tMt;
 
@@ -78,6 +82,10 @@ namespace Hal {
     Double_t tM  = TMath::Sqrt(tMt - tPt);
     tMt          = TMath::Sqrt(tMt);
     tPt          = TMath::Sqrt(tPt);
+    if (tPt == 0) {
+      fX = fY = fZ = fT = Hal::Const::DummyVal();
+      return;
+    }
 
     Double_t tBeta  = tPz / tE;
     Double_t tGamma = tE / tMt;
@@ -102,6 +110,10 @@ namespace Hal {
     Double_t tM  = TMath::Sqrt(tMt - tPt);
     tMt          = TMath::Sqrt(tMt);
     tPt          = TMath::Sqrt(tPt);
+    if (tPt == 0) {
+      fX = fY = fZ = fT = Hal::Const::DummyVal();
+      return;
+    }
 
     Double_t tBeta  = tPz / tE;
     Double_t tGamma = tE / tMt;
@@ -395,28 +407,28 @@ namespace Hal {
 
   void FemtoPairDPhiDEta::Compute() {
     fX = GetPhi1() - GetPhi2();
-    fY = GetTrack1()->GetMomentum().Eta() - GetTrack2()->GetMomentum().Eta();
+    fY = TVector3(fpx1, fpy1, fpz1).Eta() - TVector3(fpx2, fpy2, fpz2).Eta();
     while (fX < fPhiMin)
       fX += fPI2;
-    while (fX > fPhiMax)
+    while (fX >= fPhiMax)
       fX -= fPI2;
   }
 
   void FemtoPairDPhiDEta::Compute_Rotated() {
     fX = GetPhi1() - GetPhi2() + TMath::Pi();
-    fY = GetTrack1()->GetMomentum().Eta() - GetTrack2()->GetMomentum().Eta();
+    fY = TVector3(fpx1, fpy1, fpz1).Eta() - TVector3(fpx2, fpy2, fpz2).Eta();
     while (fX < fPhiMin)
       fX += fPI2;
-    while (fX > fPhiMax)
+    while (fX >= fPhiMax)
       fX -= fPI2;
   }
 
   void FemtoPairDPhiDEta::Compute_Hemisphere() {
     fX = GetPhi1() - GetPhi2() + TMath::Pi();
-    fY = GetTrack1()->GetMomentum().Eta() + GetTrack2()->GetMomentum().Eta();
+    fY = TVector3(fpx1, fpy1, fpz1).Eta() + TVector3(fpx2, fpy2, fpz2).Eta();
     while (fX < fPhiMin)
       fX += fPI2;
-    while (fX > fPhiMax)
+    while (fX >= fPhiMax)
       fX -= fPI2;
   }
 

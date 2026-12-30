@@ -122,6 +122,7 @@ namespace Hal {
       fColIm   = im;
       fColzSet = kTRUE;
     }
+    void AddScaled(const Hal::DividedHisto1D& other, Double_t scale = 1.0);
     virtual void FillNumObj(TObject* obj);
     virtual void FillDenObj(TObject* obj);
     Sh::Indexes GetYlmIndexes() const { return fLmVals; }

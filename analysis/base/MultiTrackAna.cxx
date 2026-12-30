@@ -102,6 +102,6 @@ namespace Hal {
       Cout::PrintInfo(Form("Format %s is not compatible with %s", nonBuf->GetFormatName().Data(), Buf->GetFormatName().Data()),
                       EInfo::kError);
     }
-    return Task::EInitFlag::kSUCCESS;
+    return Task::EInitFlag::kFATAL;
   }
 }  // namespace Hal

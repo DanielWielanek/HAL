@@ -99,13 +99,16 @@ namespace Hal {
   void TrackAna::FinishTask() { EventAna::FinishTask(); }
 
   TrackAna& TrackAna::operator=(const TrackAna& other) {
-    if (this != &other) {
-      EventAna::operator=(other);
-      fCurrentTrack             = other.fCurrentTrack;
-      fTrackIndex               = other.fTrackIndex;
-      fCurrentTrackCollectionID = other.fCurrentEventCollectionID;
-      fTrackCollectionsNo       = other.fTrackCollectionsNo;
+    if (this == &other) return *this;
+    if (fInit || other.fInit || fMemoryMap || other.fMemoryMap) {
+      Cout::PrintInfo("Cannot assign initialized analysis", EInfo::kError);
+      return *this;
     }
+    EventAna::operator=(other);
+    fCurrentTrack             = nullptr;
+    fTrackIndex               = other.fTrackIndex;
+    fCurrentTrackCollectionID = other.fCurrentTrackCollectionID;
+    fTrackCollectionsNo       = other.fTrackCollectionsNo;
     return *this;
   }
 }  // namespace Hal

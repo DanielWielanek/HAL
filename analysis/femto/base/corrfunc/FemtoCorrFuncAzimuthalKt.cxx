@@ -91,11 +91,10 @@ namespace Hal {
     Double_t tpx = pair->GetPx1() + pair->GetPx2();
     Double_t tpy = pair->GetPy1() + pair->GetPy2();
     Double_t phi = TMath::ATan2(tpy, tpx);
-    phi -= (fPhiCorrection[0]);
-    phi -= 0;  // pair->GetTrack1()->GetEvent()->GetPhi();
+    phi -= pair->GetTrack1()->GetEvent()->GetPhi();
     while (phi < fPhiCorrection[0])
       phi += TMath::TwoPi();
-    while (phi > fPhiCorrection[1])
+    while (phi >= fPhiCorrection[1])
       phi -= TMath::TwoPi();
     Double_t kt = TMath::Sqrt(tpx * tpx + tpy * tpy) * 0.5;
     std::pair<double, double> res;
@@ -108,11 +107,10 @@ namespace Hal {
     Double_t tpx = pair->GetPx1() - pair->GetPx2();
     Double_t tpy = pair->GetPy1() - pair->GetPy2();
     Double_t phi = TMath::ATan2(tpy, tpx);
-    phi -= fPhiCorrection[0];
     phi -= pair->GetTrack1()->GetEvent()->GetPhi();
     while (phi < fPhiCorrection[0])
       phi += TMath::TwoPi();
-    while (phi > fPhiCorrection[1])
+    while (phi >= fPhiCorrection[1])
       phi -= TMath::TwoPi();
     Double_t kt = TMath::Sqrt(tpx * tpx + tpy * tpy) * 0.5;
     std::pair<double, double> res;

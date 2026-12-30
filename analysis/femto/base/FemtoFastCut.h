@@ -20,6 +20,7 @@ namespace Hal {
    */
   class FemtoFastCut : public TObject {
   protected:
+    Bool_t fInit = {kTRUE};
     /**
      * number of bins
      */
@@ -191,10 +192,8 @@ namespace Hal {
    */
   class FemtoFastCutPhi : public FemtoFastCut {
     Double_t fEventPhi;
-    Double_t fGlobalMin;
-    Double_t fPhiCorrection;
     Double_t RoundPhi(Double_t val) const;
-    void TryRoundRange(Int_t i);
+    Int_t FindPhiBin(Double_t phi) const;
 
   public:
     FemtoFastCutPhi();

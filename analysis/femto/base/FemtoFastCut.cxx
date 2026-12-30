@@ -38,13 +38,15 @@ namespace Hal {
       if (fMax[i - 1] > fMin[i]) {
         Cout::PrintInfo("Overlaping bins in FemtoFastCuts, this lead to loosing pairs", EInfo::kLowWarning);
       }
-      if (fMin[i - 1] != fMax[i]) {
+      if (fMin[i - 1] < fMax[i]) {
         Cout::PrintInfo("Hole in FemtoFastCut, this might lead to loosing pairs", EInfo::kLowWarning);
       }
     }
   }
 
   void FemtoFastCut::Init(FemtoPair* pair) {
+    if (fInit) return;
+    fInit = true;
     if (fBins == 0) {
       Cout::PrintInfo("Empty femto fast cut, adding  large values", EInfo::kLowWarning);
       AddCutBin(-1E+9, 1E+9);
@@ -176,56 +178,44 @@ namespace Hal {
     return pack;
   }
 
-  FemtoFastCutPhi::FemtoFastCutPhi() {
-    fEventPhi      = 0;
-    fGlobalMin     = 0;
-    fPhiCorrection = 0;
-  }
+  FemtoFastCutPhi::FemtoFastCutPhi() { fEventPhi = 0; }
 
   Int_t FemtoFastCutPhi::GetBin() const {
     Double_t px_sum = fPair->GetPx1() + fPair->GetPx2();
     Double_t py_sum = fPair->GetPy1() + fPair->GetPy2();
-    Double_t val    = RoundPhi(TMath::ATan2(py_sum, px_sum) - fPhiCorrection);
-    for (int i = 0; i < fBins; i++) {
-      if (val >= fMinTrue[i] && val < fMaxTrue[i]) { return i; }
-    }
-    return -1;
+    return FindPhiBin(TMath::ATan2(py_sum, px_sum));
   }
 
   Int_t FemtoFastCutPhi::GetBinRotated() const {
     Double_t px_sum = fPair->GetPx1() - fPair->GetPx2();
     Double_t py_sum = fPair->GetPy1() - fPair->GetPy2();
-    Double_t val    = TMath::ATan2(py_sum, px_sum) - fPhiCorrection;
-    val             = RoundPhi(val - TMath::Pi());
-    for (int i = 0; i < fBins; i++) {
-      if (val >= fMinTrue[i] && val < fMaxTrue[i]) { return i; }
-    }
-    return -1;
+    return FindPhiBin(TMath::ATan2(py_sum, px_sum));
   }
 
   Int_t FemtoFastCutPhi::GetBinHemisphere() const { return GetBinRotated(); }
 
   void FemtoFastCutPhi::Init(FemtoPair* pair) {
+    if (fInit) return;
     FemtoFastCut::Init(pair);
+    const double period = TMath::TwoPi();
     for (int i = 0; i < fBins; i++) {
-      fMin[i] = RoundPhi(fMin[i]);
-      fMax[i] = RoundPhi(fMax[i]);
+      double width = fMax[i] - fMin[i];
+
+      if (TMath::Abs(width) >= period) {
+        fMinTrue[i] = -TMath::Pi();
+        fMaxTrue[i] = TMath::Pi();
+        continue;
+      }
+
+      if (width < 0.0) width += period;
+
+      fMinTrue[i] = RoundPhi(fMin[i]);
+      fMaxTrue[i] = fMinTrue[i] + width;
     }
-    fGlobalMin = TMath::Pi();
     for (int i = 0; i < fBins; i++) {
-      if (fMin[i] < fGlobalMin) { fGlobalMin = fMin[i]; }
-    }
-    for (int i = 0; i < fBins; i++) {
-      fMinTrue[i] -= fGlobalMin;
-      fMaxTrue[i] -= fGlobalMin;
-      fMinTrue[i] = RoundPhi(fMinTrue[i]);
-      fMaxTrue[i] = RoundPhi(fMaxTrue[i]);
-      TryRoundRange(i);
-    }
-    for (int i = 0; i < fBins; i++) {
-      fMin[i] = fMin[i] * TMath::RadToDeg();  // round to degrees to be
-                                              // human-readable in HTML-report
-      fMax[i] = fMax[i] * TMath::RadToDeg();
+      fMin[i] = fMinTrue[i] * TMath::RadToDeg();  // round to degrees to be
+                                                  // human-readable in HTML-report
+      fMax[i] = fMaxTrue[i] * TMath::RadToDeg();
     }
   }
 
@@ -239,29 +229,19 @@ namespace Hal {
     return val;
   }
 
-  void FemtoFastCutPhi::SetEventPhi(const Double_t phi) {
-    fEventPhi      = phi;
-    fPhiCorrection = fEventPhi + fGlobalMin;
-    fPhiCorrection = RoundPhi(fPhiCorrection);
+  Int_t FemtoFastCutPhi::FindPhiBin(Double_t phi) const {
+    const double val = RoundPhi(phi - fEventPhi);
+    for (int i = 0; i < fBins; i++) {
+      double x = val;
+      if (x < fMinTrue[i]) x += TMath::TwoPi();
+      if (x >= fMinTrue[i] && x < fMaxTrue[i]) return i;
+    }
+    return -1;
   }
+
+  void FemtoFastCutPhi::SetEventPhi(const Double_t phi) { fEventPhi = RoundPhi(phi); }
 
   Package* FemtoFastCutPhi::Report() const { return FemtoFastCut::Report(); }
-
-  void FemtoFastCutPhi::TryRoundRange(Int_t i) {
-    if (fMinTrue[i] > fMaxTrue[i]) {
-      Double_t MinMod = TMath::Abs(fMinTrue[i]);
-      Double_t MaxMod = TMath::Abs(fMaxTrue[i]);
-      Double_t dMax   = TMath::Abs(TMath::Pi() - MaxMod);
-      Double_t dMin   = TMath::Abs(MinMod - TMath::Pi());
-      if (dMax < dMin) {
-        fMaxTrue[i] = -fMaxTrue[i];
-      } else if (dMin < dMax) {
-        fMinTrue[i] = -fMinTrue[i];
-      } else {
-        Cout::PrintInfo(Form("Something is wrong with %s cut", this->ClassName()), EInfo::kWarning);
-      }
-    }
-  }
 
   FemtoFastCutPhi::~FemtoFastCutPhi() {}
 
@@ -313,8 +293,7 @@ namespace Hal {
 
   FemtoFastCutPtSum::FemtoFastCutPtSum(const FemtoFastCutPtSum& fast) : FemtoFastCut(fast) {}
 
-  FemtoFastCutPhi::FemtoFastCutPhi(const FemtoFastCutPhi& fast) :
-    FemtoFastCut(fast), fEventPhi(0), fGlobalMin(0), fPhiCorrection(0) {}
+  FemtoFastCutPhi::FemtoFastCutPhi(const FemtoFastCutPhi& fast) : FemtoFastCut(fast), fEventPhi(0) {}
 
   FemtoFastCutEta::FemtoFastCutEta(const FemtoFastCutEta& fast) : FemtoFastCut(fast) {}
 }  // namespace Hal

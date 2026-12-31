@@ -9,6 +9,7 @@
 
 #include <RtypesCore.h>
 #include <TString.h>
+#include <cmath>
 #include <iostream>
 
 #include "Cout.h"
@@ -85,7 +86,7 @@ namespace Hal {
     double YlmMath::WignerSymbol(double aJot1, double aEm1, double aJot2, double aEm2, double aJot, double aEm) const {
       if (lrint(aEm1 + aEm2 + aEm) != 0.0) return 0.0;
       double cge = ClebschGordan(aJot1, aEm1, aJot2, aEm2, aJot, -aEm);
-      if (lrint(abs(aJot1 - aJot2 - aEm)) % 2) cge *= -1.0;
+      if (std::lrint(std::abs(aJot1 - aJot2 - aEm)) % 2) cge *= -1.0;
       cge /= sqrt(2 * aJot + 1);
 
       if (cge == -0.0) cge = 0.0;

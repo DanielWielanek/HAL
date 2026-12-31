@@ -50,7 +50,7 @@ namespace Hal {
         pattern = "Minuit2:Scan";
       } break;
       case kMinuitFumili: {
-        pattern = "Minuit2:Scan";
+        pattern = "Minuit2:Fumili";
       } break;
       case kGLSMultiMinConjungateFR: {
         pattern = "GSLMultiMin:ConjugateFR";
@@ -86,7 +86,7 @@ namespace Hal {
         pattern = "HalMinimizer:Scan:Minuit2:Migrad";
       } break;
       case kHalScanScan: {
-        pattern = "HalMinimizer:Scan:Minuit2:Migrad";
+        pattern = "HalMinimizer:Scan:Minuit2:Scan";
       } break;
     }
     res = Hal::Std::String::ExplodeString(pattern, ':');
@@ -205,15 +205,12 @@ namespace Hal {
       return;
     }
     std::vector<bool> vals(fParametersNo, false);
-    for (unsigned int it = 0; it < vec.size(); it++) {
-      vals[vec[it]] = true;
-    }
-
-    for (auto i : vals) {
-      if (i == false) {
+    for (const auto id : vec) {
+      if (id < 0 || id >= fParametersNo || vals[id]) {
         Hal::Cout::PrintInfo("Cannot change fit order, wrong values", EInfo::kWarning);
         return;
       }
+      vals[id] = true;
     }
     fFitOrder = vec;
   }

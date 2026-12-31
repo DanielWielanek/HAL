@@ -79,11 +79,9 @@ namespace Hal {
     double min[3] = {minX, minY, minZ};
     double max[3] = {maxX, maxY, maxZ};
     for (int i = 0; i < 3; i++) {
-      Double_t binW = 1.0 / ((fMax[i] - fMin[i]) / double(fBins[i]));
-      low[i]        = (min[i] - fMin[i]) * binW;
-      high[i]       = (max[i] - fMin[i]) * binW;
-      if (low[i] < 0) low[i] = 1;
-      if (high[i] > fBins[i] + 1) high[i] = fBins[i] + 1;
+      TAxis axis(fBins[i], fMin[i], fMax[i]);
+      low[i]  = std::max(1, axis.FindFixBin(min[i]));
+      high[i] = std::min(fBins[i], axis.FindFixBin(max[i]));
     }
     auto mask = fRawMask;
     SetGlobalStatus(mask, 0);
@@ -107,7 +105,7 @@ namespace Hal {
     for (int i = 1; i <= h.GetNbinsX(); i++) {
       for (int j = 1; j <= h.GetNbinsY(); j++) {
         for (int k = 1; k <= h.GetNbinsZ(); k++) {
-          if (h.GetBinContent(i, j, k) > threshold) { mask[i][j][k] = 1; }
+          if ((h.GetBinContent(i, j, k) >= threshold) && (h.GetBinContent(i, j, k) > 0)) { mask[i][j][k] = 1; }
         }
       }
     }
@@ -224,8 +222,8 @@ namespace Hal {
     Int_t nBinZ    = GetNbinsZ();
     Double_t x     = 0;
     Int_t middle_x = 1 + int(nBinX * (x - fMin[0]) / (fMax[0] - fMin[0]));
-    Int_t middle_y = 1 + int(nBinX * (x - fMin[1]) / (fMax[1] - fMin[1]));
-    Int_t middle_z = 1 + int(nBinX * (x - fMin[2]) / (fMax[2] - fMin[2]));
+    Int_t middle_y = 1 + int(nBinY * (x - fMin[1]) / (fMax[1] - fMin[1]));
+    Int_t middle_z = 1 + int(nBinZ * (x - fMin[2]) / (fMax[2] - fMin[2]));
     for (int i = 1; i <= nBinX; i++) {
       map[i][middle_y][middle_z] = true;
     }

@@ -82,7 +82,7 @@ namespace Hal {
           ++hdBinsNo;
           tempFlags[binHd] = 1;
         } else {
-          for (int a = -1; a <= -1; a++) {
+          for (int a = -1; a <= 1; a++) {
             if (tempFlags[binHd + a] == 0) {
               ++hdBinsNo;
               tempFlags[binHd + a] = 1;

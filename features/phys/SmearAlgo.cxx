@@ -18,6 +18,7 @@
 #include <TRandom.h>
 
 #include <iomanip>  //TODO remove
+#include <iostream>
 
 #include "Cout.h"
 #include "Std.h"
@@ -136,18 +137,13 @@ namespace Hal {
       for (int iS = 0; iS < samplesNo; iS++) {
         // Unfold
         TMatrixD unfolded = Hal::Std::Math::TikhonovUnfold2(samples[iS], fSmearMatrix, lambda);
-
         // Ponowne rozmycie
         TMatrixD refolded = GetSmeared(unfolded);
-
         // chi2
         double chi2 = 0.0;
-
         for (int i = 0; i < n; ++i) {
           if (errors[i] <= 0.0) continue;
-
           const double diff = refolded[i][0] - rawVect[i][0];
-
           chi2 += diff * diff / (errors[i] * errors[i]);
         }
         chi2sum += chi2;

@@ -15,6 +15,7 @@
 #include "Cout.h"
 #include "Femto3DCF.h"
 #include "Minimizer.h"
+#include "StdMath.h"
 
 #include <Rtypes.h>
 #include <RtypesCore.h>
@@ -33,11 +34,14 @@ namespace Hal {
     pars[1] = fTempParamsEval[RsideID()];
     pars[2] = fTempParamsEval[RlongID()];
     fData   = fFunctor->GetData(pars);
+    CorrFit3DCF::RecalculateFunction();
   }
 
   Double_t CorrFit3DCFMultiDim::CalculateCF(const Double_t* /*x*/, const Double_t* params) const {
     /**calcuclate bin in flat array **/
-    Double_t bin = (fBinX - 1) * fFunctorXbins * fFunctorYbins + (fBinY - 1) * fFunctorYbins + fBinZ - 1;
+    const Int_t bin =
+      Hal::Std::Math::Bin3dToBin1d({fFunctorXbins, fFunctorYbins, fFunctorZbins}, {fBinX - 1, fBinY - 1, fBinZ - 1}, kFALSE);
+    // Double_t bin = (fBinX - 1) * fFunctorXbins * fFunctorYbins + (fBinY - 1) * fFunctorYbins + fBinZ - 1;
     Double_t num = fData->Get(bin) - 1.0;
     if (TMath::IsNaN(num)) num = 0;
     return params[NormID()] * (1.0 + num * params[LambdaID()]);
@@ -139,5 +143,6 @@ namespace Hal {
     }
     fFunctorXbins = testThis->GetXaxis()->GetNbins();
     fFunctorYbins = testThis->GetYaxis()->GetNbins();
+    fFunctorZbins = testThis->GetZaxis()->GetNbins();
   }
 }  // namespace Hal

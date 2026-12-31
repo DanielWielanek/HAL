@@ -18,6 +18,7 @@
 #include <TFile.h>
 #include <TTree.h>
 
+#include <algorithm>
 #include <iostream>
 
 namespace Hal {
@@ -85,20 +86,18 @@ namespace Hal {
 
     Array_1<Float_t> weight(sizeX);
 
-    Float_t* temp = new Float_t[fRebinX];
+    std::vector<float> temp(fRebinX);
     // Int_t newBins = sizeX / fRebinX;
     for (int i = 0; i < sizeX / fRebinX; i++) {
       Float_t sum = 0;
       for (int j = 0; j < fRebinX; j++) {
-        temp[j] = den->GetBinContent(i * fRebinX + j);
+        temp[j] = den->GetBinContent(i * fRebinX + j + 1);
         sum += temp[j];
       }
       for (int j = 0; j < fRebinX; j++) {
-        weight[i * fRebinX + j] = temp[j] / sum;
-        if (sum == 0) weight[i * fRebinX + j] = 1.0 / ((Float_t) fRebinX);
+        weight[i * fRebinX + j] = (sum == 0) ? 1.0 / fRebinX : temp[j] / sum;
       }
     }
-    delete[] temp;
 
 
     for (int i = 0; i < fInTree->GetEntries(); i++) {
@@ -177,7 +176,7 @@ namespace Hal {
               for (int c = 0; c < fRebinZ; c++) {
                 const Int_t tZ = k * fRebinZ + c;
                 // Int_t bin      = mapL[tX][tY][tZ];
-                sum += den->GetBinContent(tX, tY, tZ);
+                sum += den->GetBinContent(tX + 1, tY + 1, tZ + 1);
               }
             }
           }
@@ -187,18 +186,17 @@ namespace Hal {
               const Int_t tY = j * fRebinY + b;
               for (int c = 0; c < fRebinZ; c++) {
                 const Int_t tZ   = k * fRebinZ + c;
-                mapW[tX][tY][tZ] = den->GetBinContent(tX, tY, tZ) / sum;
-                if (sum == 0) { mapW[tX][tY][tZ] = dummyScale; }
+                mapW[tX][tY][tZ] = (sum == 0) ? dummyScale : den->GetBinContent(tX + 1, tY + 1, tZ + 1) / sum;
               }
             }
           }
         }
       }
     }
-    Int_t step = fInTree->GetEntries() / 100;
+    const auto step = std::max<Long64_t>(1, fInTree->GetEntries() / 100);
     for (int iEv = 0; iEv < fInTree->GetEntries(); iEv++) {
       fInTree->GetEntry(iEv);
-      if (iEv % step) { Cout::ProgressBar(iEv, fInTree->GetEntries()); }
+      if (iEv % step == 0) { Cout::ProgressBar(iEv, fInTree->GetEntries()); }
       for (int i = 0; i < sizeXs; i++) {
         for (int j = 0; j < sizeYs; j++) {
           for (int k = 0; k < sizeZs; k++) {

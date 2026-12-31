@@ -49,12 +49,27 @@ namespace Hal {
   }
 
   TH2D* CorrFit1DSmearing::DoInversion(TH2D* h) const {
+    const int n = h->GetNbinsX();
+    if (n != h->GetNbinsY()) {
+      Cout::PrintInfo("Smearing matrix: different axis sizes", EInfo::kError);
+      return nullptr;
+    }
+    for (int i = 1; i <= n + 1; i++) {
+      if (h->GetXaxis()->GetBinLowEdge(i) != h->GetYaxis()->GetBinLowEdge(i)) {
+        Cout::PrintInfo("Smearing matrix: incompatible axes", EInfo::kError);
+        return nullptr;
+      }
+    }
     auto hx = (TH2D*) h->Clone();
     for (int i = 0; i <= h->GetNbinsX(); i++) {
       for (int j = 0; j <= h->GetNbinsY(); j++) {
         hx->SetBinContent(i, j, h->GetBinContent(j, i));
       }
     }
+    hx->GetXaxis()->SetTitle(h->GetYaxis()->GetTitle());
+    hx->GetYaxis()->SetTitle(h->GetXaxis()->GetTitle());
+    hx->ResetStats();
+    hx->SetEntries(h->GetEntries());
     return hx;
   }
 
@@ -109,6 +124,7 @@ namespace Hal {
   void CorrFit1DSmearing::FinishSmearing() {}
 
   Bool_t CorrFit1DSmearing::InitSmearing() {
+    if (!fSmearingMap) return kFALSE;
     auto CF_unsmeared    = fInputMap->GetHisto();
     fSmearedMap          = (Hal::CorrFitMapKstarRstar*) fInputMap->Clone();
     fRatio               = (TH2D*) CF_unsmeared->Clone();
@@ -186,8 +202,7 @@ namespace Hal {
           TMatrixD sim(corrected);
 
           for (int iter = 0; iter < 10; ++iter) {
-            TMatrixD smeared = TMatrixD(TMatrixD::kTransposed, M) * sim;
-
+            TMatrixD smeared = fAlgo->GetSmeared(sim);
             for (int i = 0; i < sim.GetNrows(); ++i)
               sim[i][0] = corrected[i][0] + sim[i][0] - smeared[i][0];
           }

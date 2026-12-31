@@ -1,0 +1,6 @@
+include("${CMAKE_CURRENT_LIST_DIR}/../HalExtraTests.cmake")
+if(HAL_TEST_CORRFIT)
+  hal_extra_test(corrfit Map MapGrid MapFixed MapRebin1D MapRebin3D MapInfoCopy)
+  hal_extra_test(corrfit Fit Gaussian1D Gaussian1DPRF GaussianFixed GaussianReorder Gaussian3D)
+  hal_extra_test(corrfit Smear SmearIdentity SmearAsymmetric SmearTranspose SmearConstant RecalcMatrix)
+endif()

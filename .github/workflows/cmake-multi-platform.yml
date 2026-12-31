@@ -132,7 +132,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        compiler: [gcc, clang]
+        compiler: [clang]
+# compiler: [gcc, clang] confict with homevew
 
     defaults:
       run:

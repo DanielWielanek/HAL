@@ -52,6 +52,7 @@ namespace Hal {
     void PrepareRaw();
     void EstimateActiveBins();
     void RecalculateFunction() const;
+    void SetErrors(TH1* num, const TH1* den) const;
     double GetChiTF(const double* par) const;
     double GetChiTFD(const double* par) const;
     double GetLogTFD(const double* par) const;

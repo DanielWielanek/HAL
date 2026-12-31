@@ -141,7 +141,7 @@ namespace Hal {
   void Femto3DCFQinv::AddScaled(const Hal::DividedHisto1D& other, Double_t scale) {
     const auto* cf = dynamic_cast<const Femto3DCFQinv*>(&other);
     if (!cf) return;
-    Hal::DividedHisto3D::AddScaled(other);
+    Hal::DividedHisto3D::AddScaled(other, scale);
     fPureNum->Add(cf->fPureNum, scale);
     fQinvNum->Add(cf->fQinvNum, scale);
   }

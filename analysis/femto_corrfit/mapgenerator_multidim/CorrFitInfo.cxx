@@ -38,7 +38,7 @@ namespace Hal {
     CorrFitInfo::SetName(other.GetName());
     fCF        = other.fCF->Clone();
     fMacroText = other.fMacroText;
-    fPairFile  = other.fMacroText;
+    fPairFile  = other.fPairFile;
     fSetup     = other.fSetup;
     fVertical  = other.fVertical;
   }

@@ -34,9 +34,9 @@ namespace Hal {
     CalculateBinsArrays(*mask3d);
     if (fUseHD == kFALSE) {
       for (int i = 0; i < fBinsX.GetSize(); i++) {
-        Int_t binX                                                     = den3d->GetNbinsX() + 1;
-        Int_t binY                                                     = den3d->GetNbinsY() + 1;
-        Int_t binZ                                                     = den3d->GetNbinsZ() + 1;
+        Int_t binX                                                     = fBinsX[i];
+        Int_t binY                                                     = fBinsY[i];
+        Int_t binZ                                                     = fBinsZ[i];
         fDenominatorHD[GetBinHD(binX)][GetBinHD(binY)][GetBinHD(binZ)] = den3d->GetBinContent(binX, binY, binZ);
         fDenominatorSum[binX][binY][binZ]                              = 1;
       }

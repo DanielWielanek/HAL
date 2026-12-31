@@ -61,6 +61,14 @@ namespace Hal {
     fPainter->SetOption(opt);
   }
 
+  void CorrFit1DCF::SetErrors(TH1* num, const TH1* /*den*/) const {
+    for (int i = 0; i <= num->GetNbinsX(); i++) {
+      Double_t e_num = num->GetBinError(i);
+      Double_t e_den = num->GetBinError(i);
+      num->SetBinError(i, TMath::Sqrt(e_num * e_num + e_den * e_den));
+    }
+  }
+
   void CorrFit1DCF::PrepareRaw() {
     Prepare();
     if (fCorrelationFunctionHistogram) delete fCorrelationFunctionHistogram;

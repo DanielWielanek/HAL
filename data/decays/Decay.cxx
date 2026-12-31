@@ -64,6 +64,13 @@ namespace Hal {
 
   Bool_t DecayChannel::Init() {
     fMassThres = 0.0;
+    auto* db   = TDatabasePDG::Instance();
+    for (auto pdg : fPdgCodes) {
+      auto* particle = db->GetParticle(pdg);
+      if (!particle) return kFALSE;
+      fMassThres += particle->Mass();
+    }
+
     if (!std::isfinite(fBranchRatio) || fBranchRatio < 0) { return false; }
     for (auto m : fMass) {
       fMassThres += m;
@@ -312,6 +319,14 @@ namespace Hal {
     auto pidpart = pids->GetParticle(fMotherPdg);
     if (!pidpart) return kFALSE;
     fMotherMass = pidpart->Mass();
+    if (!fBreightWigher) {
+      for (const auto& channel : fDecayChannels) {
+        if (!(fMotherMass > channel.GetMassThreshold())) {
+          Cout::PrintInfo("Decay: Kinematically forbidden decay channel", EInfo::kError);
+          return kFALSE;
+        }
+      }
+    }
     return kTRUE;
   }
 

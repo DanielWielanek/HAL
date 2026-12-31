@@ -46,7 +46,6 @@ namespace Hal {
 
   void FemtoFastCut::Init(FemtoPair* pair) {
     if (fInit) return;
-    fInit = true;
     if (fBins == 0) {
       Cout::PrintInfo("Empty femto fast cut, adding  large values", EInfo::kLowWarning);
       AddCutBin(-1E+9, 1E+9);
@@ -58,7 +57,8 @@ namespace Hal {
       fMaxTrue[i] = fMax[i];
     }
     fPair = pair;
-    if (fPair == NULL) { Cout::PrintInfo(Form("No FemtoPair in %s", this->ClassName()), EInfo::kCriticalError); }
+    if (!fPair) { Cout::PrintInfo(Form("No FemtoPair in %s", this->ClassName()), EInfo::kCriticalError); }
+    fInit = true;
   }
 
   void FemtoFastCut::AddCutBin(Double_t min, Double_t max, Option_t* /*opt*/) {

@@ -12,7 +12,7 @@
 
 namespace Hal {
 
-  VirtualEvent::VirtualEvent() : Event("VirtualTrack"), fVirtualEvent(NULL) {}
+  VirtualEvent::VirtualEvent() : Event("Hal::VirtualTrack"), fVirtualEvent(NULL) {}
 
   void VirtualEvent::Update(Hal::EventInterface* /*interface*/) {
     if (fVirtualEvent) {

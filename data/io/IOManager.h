@@ -59,6 +59,8 @@ namespace Hal {
     Int_t fEventJump = {1};
 
   protected:
+    TString fOutTreeName = {"HalTree"};
+    TString fOutFileName;
     InputDataInfo* fDataInfo = {nullptr};
     /**
      * list of branches
@@ -116,11 +118,6 @@ namespace Hal {
      * @param field
      */
     virtual void SetField(MagField* field) { fField = field; };
-    /**
-     * set name of the output file
-     * @param name
-     */
-    virtual void SetOutput(TString /*name*/) {};
     /**
      * return magnetic field for this data
      * @return
@@ -261,6 +258,16 @@ namespace Hal {
      * @return number of events to skip
      */
     Int_t GetEventJump() const { return fEventJump; }
+    /**
+     * set output tree name
+     * @param
+     */
+    void SetOutTreeName(TString name) { fOutTreeName = name; }
+    /**
+     * set name of the output file
+     * @param name
+     */
+    void SetOutput(TString name) { fOutFileName = name; }
     virtual ~IOManager();
     ClassDef(IOManager, 1)
   };

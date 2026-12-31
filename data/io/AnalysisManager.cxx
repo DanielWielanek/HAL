@@ -61,6 +61,7 @@ namespace Hal {
     Cout::PrintInfo("=== Setting up the manager ===", EInfo::kInfo);
     fManager->SetField(fField);
     fManager->SetOutput(fOutputFile);
+    fManager->SetOutTreeName(fOutTreeName);
     if (!fManager->Init()) {
       Cout::PrintInfo(Form("Can't init IO manager %s!", fManager->ClassName()), EInfo::kError);
       return kFALSE;

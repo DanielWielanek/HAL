@@ -8,7 +8,7 @@
  */
 #ifndef HALCORRFIT_H_
 #define HALCORRFIT_H_
-FemtoPseudoKernelMaker
+
 #include "Array.h"
 #include "CorrFitBaseFunc.h"
 #include "FitParam.h"

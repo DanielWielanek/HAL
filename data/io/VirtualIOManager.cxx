@@ -19,7 +19,6 @@ namespace Hal {
   VirtualIOManager::VirtualIOManager(VirtualSource* source, Int_t events) :
     Hal::IOManager(Hal::InputDataInfo("/dev/null")),
     fInFileName("/dev/null"),
-    fOutTreeName("HalTree"),
     fEntries(events),
     fInFile(nullptr),
     fOutFile(nullptr),

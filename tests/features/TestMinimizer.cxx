@@ -27,6 +27,7 @@ namespace {
     };
     ROOT::Math::Functor f(chi, 2);
     Hal::Minimizer m;
+    m.RealisticErrorEstim(correlated);
     m.SetMinimizerType(method);
     m.SetNDF(1);
     m.UseDiscreteFit();

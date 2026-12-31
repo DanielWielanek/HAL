@@ -350,14 +350,12 @@ namespace Hal {
     for (int i = 0; i < GetNParams(); i++) {
       fParamsMin[i] = fAllowedValues[i][fStateVectorMin[i]];
     }
+
+    EstimateErrors();
+    fCovarianceValid = kFALSE;
     if (fUseCov) {
-      bool good = EstimateCovariance();
-      if (!good) {
-        std::cout << "Cannot use covariances" << std::endl;
-        EstimateErrors();
-      }
-    } else {
-      EstimateErrors();
+      fCovarianceValid = EstimateCovariance();
+      if (!fCovarianceValid) { std::cout << "Cannot use covariances" << std::endl; }
     }
     delete[] fTempParams;
     fTempParams = nullptr;

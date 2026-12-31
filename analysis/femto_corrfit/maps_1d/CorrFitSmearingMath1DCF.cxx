@@ -176,7 +176,7 @@ namespace Hal {
       }
       if (!fSmearing1->Init()) return false;
       fPdg1 = fSmearing1->GetPid();
-      fPdg1 = fPdg2;
+      fPdg2 = fPdg1;
     } else {
       if (!fSmearing1) {
         Hal::Cout::PrintInfo("CorrFitSmearingMath no smearing algo for first particle !", EInfo::kError);

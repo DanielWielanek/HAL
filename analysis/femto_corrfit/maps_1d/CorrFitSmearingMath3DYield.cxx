@@ -37,16 +37,14 @@ namespace Hal {
         for (int i = 0; i < fNtracks; i++) {
           Double_t pt, eta, phi;
           h->GetRandom3(eta, pt, phi);
-          tracks[i] = Hal::Std::LorentzGenerator::PtEtaM(pt, eta, m);
-          tracks[i].RotateZ(phi);
+          tracks[i] = Hal::Std::LorentzGenerator::PtEtaM(pt, eta, m, phi);
         }
       } break;
       case EMode::kYPtPhi: {
         for (int i = 0; i < fNtracks; i++) {
           Double_t pt, eta, phi;
           h->GetRandom3(eta, pt, phi);
-          tracks[i] = Hal::Std::LorentzGenerator::PtYM(pt, eta, m);
-          tracks[i].RotateZ(phi);
+          tracks[i] = Hal::Std::LorentzGenerator::PtYM(pt, eta, m, phi);
         }
       } break;
     }

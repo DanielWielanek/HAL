@@ -20,7 +20,7 @@ namespace Hal {
     if (TrackCut::Init(format_id) == kFALSE) return kFALSE;
     const Event* ev = DataFormatManager::Instance()->GetFormat(format_id, EFormatDepth::kNonBuffered);
     if (dynamic_cast<const Hal::ExpEvent*>(ev)) { return kTRUE; }
-    return kTRUE;
+    return kFALSE;
   }
 
   TrackExpCut::~TrackExpCut() {}

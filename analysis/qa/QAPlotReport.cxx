@@ -84,13 +84,21 @@ namespace Hal {
     return *this;
   }
 
-  void QAPlotReport::TranslateFlag(TString flag, Int_t& hist1, Int_t& hist2, Char_t& op) const {
-    if (flag.Contains("/")) { op = '/'; }
-    if (flag.Contains("+")) { op = '+'; }
-    if (flag.Contains("-")) { op = '-'; }
-    std::vector<TString> arr = Hal::Std::String::ExplodeString(flag, op);
-    hist1                    = arr[0].Atoi();
-    hist2                    = arr[1].Atoi();
+  Bool_t QAPlotReport::TranslateFlag(TString flag, Int_t& hist1, Int_t& hist2, Char_t& op) const {
+    if (flag.Contains("/"))
+      op = '/';
+    else if (flag.Contains("+"))
+      op = '+';
+    else if (flag.Contains("-"))
+      op = '-';
+    else
+      return kFALSE;
+    auto arr = Hal::Std::String::ExplodeString(flag, op);
+    if (arr.size() != 2) return kFALSE;
+    if (!arr[0].IsDigit() || !arr[1].IsDigit()) return kFALSE;
+    hist1 = arr[0].Atoi();
+    hist2 = arr[1].Atoi();
+    return kTRUE;
   }
 
   void QAPlotReport::Operate(TH1* h0, TH1* h1, TH1* h2, Char_t op) const {
@@ -98,7 +106,7 @@ namespace Hal {
     TString title = h0->GetTitle();
     TString xAxis = h0->GetXaxis()->GetTitle();
     TString yAxis = h0->GetYaxis()->GetTitle();
-    TString zAxis = h0->GetXaxis()->GetTitle();
+    TString zAxis = h0->GetZaxis()->GetTitle();
     //  h0->Reset();
     h1->Copy(*h0);
     /** overwrite title if old title present **/
@@ -122,8 +130,12 @@ namespace Hal {
   }
 
   void QAPlotReport::Add(const Object* pack) {
-    QAPlotReport* qa = (QAPlotReport*) pack;
-    if (fExtraInfo) fExtraInfo->Add(qa->fExtraInfo);
+    const auto* qa = dynamic_cast<const QAPlotReport*>(pack);
+    if (!qa || f1dFlags != qa->f1dFlags || f2dFlags != qa->f2dFlags || f3dFlags != qa->f3dFlags) {
+      Cout::PrintInfo("Cannot merge incompatible QAPlotReports", EInfo::kError);
+      return;
+    }
+    if (fExtraInfo && qa->fExtraInfo) fExtraInfo->Add(qa->fExtraInfo);
     for (int i = 0; i < GetSize1D(); i++) {
       f1dHistos->At(i)->Add(qa->f1dHistos->At(i));
     }
@@ -146,7 +158,8 @@ namespace Hal {
     Char_t oper;
     for (int i = 0; i < GetSize1D(); i++) {
       if (f1dFlags[i].Length() < 3) continue;
-      TranslateFlag(f1dFlags[i], h1, h2, oper);
+      if (!TranslateFlag(f1dFlags[i], h1, h2, oper)) continue;
+      if (!CheckFlag(i, oper, h1, h2, 1)) continue;
       TH1* H0 = f1dHistos->At(i);
       TH1* H1 = f1dHistos->At(h1);
       TH1* H2 = f1dHistos->At(h2);
@@ -154,7 +167,8 @@ namespace Hal {
     }
     for (int i = 0; i < GetSize2D(); i++) {
       if (f2dFlags[i].Length() < 3) continue;
-      TranslateFlag(f2dFlags[i], h1, h2, oper);
+      if (!TranslateFlag(f2dFlags[i], h1, h2, oper)) continue;
+      if (!CheckFlag(i, oper, h1, h2, 2)) continue;
       TH1* H0 = f2dHistos->At(i);
       TH1* H1 = f2dHistos->At(h1);
       TH1* H2 = f2dHistos->At(h2);
@@ -162,7 +176,8 @@ namespace Hal {
     }
     for (int i = 0; i < GetSize3D(); i++) {
       if (f3dFlags[i].Length() < 3) continue;
-      TranslateFlag(f3dFlags[i], h1, h2, oper);
+      if (!TranslateFlag(f3dFlags[i], h1, h2, oper)) continue;
+      if (!CheckFlag(i, oper, h1, h2, 3)) continue;
       TH1* H0 = f3dHistos->At(i);
       TH1* H1 = f3dHistos->At(h1);
       TH1* H2 = f3dHistos->At(h2);
@@ -183,6 +198,7 @@ namespace Hal {
   }
 
   void QAPlotReport::SetExtraInfo(Object* p) {
+    if (fExtraInfo == p) return;
     if (fExtraInfo) delete fExtraInfo;
     fExtraInfo = p;
   }
@@ -340,7 +356,7 @@ namespace Hal {
       TString subDir;
       TString path;
       HtmlTable* table;
-      QAPlotReport* rep;
+      const QAPlotReport* rep;
       Int_t no;
       Int_t dim;
     };
@@ -350,6 +366,7 @@ namespace Hal {
     data.path      = path;
     data.no        = no_ext;
     data.table     = &table;
+    data.rep       = this;  // DODAJ TUTAJ
 
     auto makeRow = [](Int_t nu, TH1* h, constRowData dat) {
       HtmlRow rowElement2("", dat.className, "display:none");

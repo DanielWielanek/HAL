@@ -36,6 +36,10 @@ namespace Hal {
     ComplexTrack* tr = (ComplexTrack*) track;
     Track* re_tr     = tr->GetRealTrack();
     Track* im_tr     = tr->GetImgTrack();
+    if (!im_tr) {
+      SetValue(-kMaxInt);
+      return ForcedUpdate(kFALSE);
+    }
     TLorentzVector re_mom, im_mom;
     im_mom = im_tr->GetMomentum();
     re_mom.SetXYZM(re_tr->GetPx(), re_tr->GetPy(), re_tr->GetPz(), im_tr->GetMass());

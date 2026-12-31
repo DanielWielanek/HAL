@@ -67,6 +67,7 @@ namespace Hal {
 
   Hal::Task::EInitFlag MultiplicityAna::Init() {
     auto status = Hal::TrackAna::Init();
+    if (status != Task::EInitFlag::kSUCCESS) return status;
     if (fEventCollectionsNo != (int) fEventNames.size()) {
       Cout::PrintInfo("Incomatible numer of event groups and event labels", EInfo::kWarning);
       fEventNames.clear();
@@ -75,6 +76,7 @@ namespace Hal {
     }
     if (fTrackCollectionsNo != (int) fTrackNames.size()) {
       Cout::PrintInfo("Incomatible numer of track groups and track labels", EInfo::kWarning);
+      fTrackNames.clear();
       for (int i = 0; i < fTrackCollectionsNo; i++)
         fTrackNames.push_back(Form("Track[%i]", i));
     }
@@ -104,7 +106,11 @@ namespace Hal {
 
   void MultiplicityAna::ProcessTrack() { fCounts[fCurrentTrackCollectionID]++; }
 
-  MultiplicityAna::~MultiplicityAna() {}
+  MultiplicityAna::~MultiplicityAna() {
+    delete fData;
+    for (auto* cov : fCovariances)
+      delete cov;
+  }
 
   Hal::Package* MultiplicityAna::Report() const {
     auto report = Hal::TrackAna::Report();
@@ -123,7 +129,6 @@ namespace Hal {
         report->AddObject(fCovariances[i]->Clone());
       }
     }
-    delete fData;
     return report;
   }
 

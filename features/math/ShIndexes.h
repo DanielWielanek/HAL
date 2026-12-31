@@ -174,7 +174,7 @@ namespace Hal {
        * @param m
        * @return index for given l and m
        */
-      inline Int_t GetIndex(Int_t l, Int_t m) const { return fIndexes.Get(l, fL + m); };
+      inline Int_t GetIndex(Int_t l, Int_t m) const { return fIndexes.Get(l, m); };
       virtual void Print(Option_t* option = "") const;
       /**
        * destructor

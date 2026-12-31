@@ -39,7 +39,7 @@ namespace Hal {
        * - assume that from overflow bins balance with if "forced" - try "magic map
        * rebinning"
        */
-      TH1D* SmearHistogram(TH1D* input_histogram, TH2D* smear_matrix, Option_t* opt = "");
+      TH1D* SmearHistogram(TH1D* input_histogram, const TH2D* smear_matrix, Option_t* opt = "");
       /**
        * make new histogram only with copy of the original histogram
        * @param h

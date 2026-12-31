@@ -21,7 +21,7 @@
 #include "Track.h"
 
 namespace Hal {
-  CompressionMap ComplexEvent::fgCompressionMap;
+  thread_local CompressionMap ComplexEvent::fgCompressionMap;
 
   ComplexEvent::ComplexEvent(Event* real, Event* img) : ComplexEvent("Hal::ComplexTrack", real, img) {}
 
@@ -31,8 +31,8 @@ namespace Hal {
   void ComplexEvent::Update(EventInterface* interface) {
     ComplexEventInterface* source = (ComplexEventInterface*) interface;
     Clear();
-    fImgEvent->Update(source->GetReal());
-    fRealEvent->Update(source->GetImag());
+    fImgEvent->Update(source->GetImag());
+    fRealEvent->Update(source->GetReal());
     Event::ShallowCopyEvent(fRealEvent);
     ClearHiddenInfo();
     if (fRealEvent->GetTotalTrackNo()) {
@@ -45,6 +45,7 @@ namespace Hal {
         to->Track::CopyData(tr);
         to->SetImgTrack((Track*) fImgEvent->GetTrack(i));
         to->SetRealTrack(tr);
+        to->SetMatchID(i);  // warning - assumend matching 1 to 1 !
       }
     } else {
       fTracks->Clear();
@@ -63,6 +64,16 @@ namespace Hal {
     fRealEvent = other.fRealEvent->GetNewEvent();
     fImgEvent->CopyData(other.fImgEvent);
     fRealEvent->CopyData(other.fRealEvent);
+    for (int i = 0; i < fTotalTracksNo; i++) {
+      auto track = (ComplexTrack*) GetTrack(i);
+      track->SetRealTrack(fRealEvent->GetTrack(i));
+      const int match = track->GetMatchID();
+      if (match >= 0) {
+        track->SetImgTrack(fImgEvent->GetTrack(match));
+      } else {
+        track->SetImgTrack(nullptr);
+      }
+    }
   }
 
   void ComplexEvent::Clear(Option_t* /*opt*/) {
@@ -159,7 +170,7 @@ namespace Hal {
   Bool_t ComplexEvent::IsCompatible(const Event* non_buffered) const {
     const ComplexEvent* ev = dynamic_cast<const ComplexEvent*>(non_buffered);
     if (ev == nullptr) return kFALSE;
-    if (Event::IsCompatible(non_buffered)) return kTRUE;
+    if (!Event::IsCompatible(non_buffered)) return kFALSE;
     if (!ev->GetImgEvent()->IsCompatible(ev->GetImgEvent())) return kFALSE;
     if (!ev->GetRealEvent()->IsCompatible(ev->GetRealEvent())) return kFALSE;
     return kTRUE;

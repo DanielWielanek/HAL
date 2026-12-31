@@ -13,6 +13,7 @@
 #include "Cut.h"
 #include "CutCollection.h"
 #include "CutContainer.h"
+#include "DataFormatManager.h"
 #include "EventVirtualCut.h"
 #include "MemoryMapManager.h"
 #include "MultiTrackAna.h"
@@ -73,22 +74,10 @@ namespace Hal {
   }
 
   void EventAnaChain::FinishTask() {
-    Package* pack         = Report();
-    Package* metadata_new = new Package();
-    metadata_new->SetName("RunInfo");
-    metadata_new->AddObject(new ParameterString("Software ver", HAL_PHYSICALANALYSYS_VER));
-    metadata_new->AddObject(new ParameterString("Date", Hal::Std::Core::GetDate(), 'f'));
-    metadata_new->AddObject(new ParameterString("Time", Hal::Std::Core::GetTime(), 'f'));
-    metadata_new->AddObject(new ParameterUInt("Processed_events", fProcessedEvents, '+'));
-    metadata_new->AddObject(new ParameterString("Input file", GetInputFileName(), 'f'));
+    Package* pack = Report();
     GoToDir("HalInfo");
     TDirectory* dir        = (TDirectory*) gFile;
     TDirectory* metadatata = (TDirectory*) dir->Get("HalInfo");
-    if (metadatata->Get("RunInfo")) {
-      delete metadata_new;
-    } else {
-      metadata_new->Write("RunInfo");
-    }
     GoToDir("HalPhysics");
     pack->Write(Form("AnaPackage_%i", GetTaskID()));
     if (pack) { delete pack; }
@@ -114,11 +103,12 @@ namespace Hal {
     Task::EInitFlag stat = EventAna::Init();
     if (stat == Task::EInitFlag::kSUCCESS) {
       for (int i = 0; i < fTaskNo; i++) {
-        fTask[i]->SetFormat(fCurrentEvent);
+        fTask[i]->SetFormat(fDataFormatManager->GetNewEvent(GetTaskID()));
         fTask[i]->AddCut(EventVirtualCut(), Form("{%ix1}", fEventCollectionsNo));
         SynchronizeCutContainers(fTask[i], kTRUE);
-        if (Task::EInitFlag::kFATAL == fTask[i]->Init()) {
+        if (fTask[i]->Init() != Task::EInitFlag::kSUCCESS) {
           RemoveTask(i);
+          --i;
           continue;
         }
         LinkTask(fTask[i]);

@@ -44,6 +44,7 @@ namespace Hal {
     virtual Bool_t ObjMonitor() const { return kTRUE; };
     virtual Bool_t AreSimilar(const CutMonitor& other) const;
     virtual Package* Report() const;
+    virtual TString GetLogName() const;
     virtual ~PropertyMonitorXY() {};
     ClassDef(PropertyMonitorXY, 1)
   };
@@ -75,6 +76,7 @@ namespace Hal {
     virtual void Update(Bool_t passed, TObject* obj);
     virtual Bool_t Init(Int_t task_id);
     virtual Bool_t AreSimilar(const CutMonitor& other) const;
+    virtual TString GetLogName() const;
     virtual ~EventFieldMonitorXY() {};
     ClassDef(EventFieldMonitorXY, 1)
   };
@@ -106,6 +108,7 @@ namespace Hal {
     virtual void Update(Bool_t passed, TObject* obj);
     virtual Bool_t AreSimilar(const CutMonitor& other) const;
     virtual Bool_t Init(Int_t task_id);
+    virtual TString GetLogName() const;
     virtual ~TrackFieldMonitorXY() {};
     ClassDef(TrackFieldMonitorXY, 1)
   };

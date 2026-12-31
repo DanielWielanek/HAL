@@ -15,6 +15,7 @@ namespace Hal {
   void EventInterface::ConnectToTree(eMode mode) {
     if (fConnected) return;
     ConnectToTreeInternal(mode);
+    fConnected = true;
   }
 
   EventInterface::~EventInterface() {}

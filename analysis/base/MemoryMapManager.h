@@ -110,6 +110,11 @@ namespace Hal {
      */
     Event* GetTemporaryEvent();
     /**
+     *
+     * @return pointer to the current event without map reloading
+     */
+    Event* GetRawPointerToEvent() const { return fCurrentEvent; }
+    /**
      *  call update on this event
      * @param event
      */

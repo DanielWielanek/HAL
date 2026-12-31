@@ -101,15 +101,15 @@ namespace Hal {
   }
   Bool_t SubCut::Validate() {
     for (Int_t i = 0; i < fSize; i++) {
-      if (fValue[i] > fMax[i] || fValue[i] < fMin[i]) { return kFALSE; }
+      if (!(fValue[i] >= fMin[i] && fValue[i] <= fMax[i])) return kFALSE;
     }
     return kTRUE;
   }
 
   Bool_t SubCut::ValidateAbs() {
     for (Int_t i = 0; i < fSize; i++) {
-      Double_t val = TMath::Abs(fValue[i]);
-      if (val > fMax[i] || val < fMin[i]) { return kFALSE; }
+      const Double_t val = TMath::Abs(fValue[i]);
+      if (!(val >= fMin[i] && val <= fMax[i])) return kFALSE;
     }
     return kTRUE;
   }
@@ -120,7 +120,7 @@ namespace Hal {
 
   SubCutHisto::SubCutHisto(const SubCutHisto& other) :
     TObject(other), fSize(other.fSize), fParX(other.fParX), fParY(other.fParY), fParZ(other.fParZ) {
-    if (other.fAcceptanceHistogram != NULL) {
+    if (other.fAcceptanceHistogram) {
       this->fAcceptanceHistogram = (TH1*) other.fAcceptanceHistogram->Clone();
       fAcceptanceHistogram->SetDirectory(0);
     }
@@ -157,7 +157,7 @@ namespace Hal {
     fAcceptanceHistogram->GetXaxis()->SetTitle(thisCut.GetUnit(par1));
     if (par2 != -1) fAcceptanceHistogram->GetYaxis()->SetTitle(thisCut.GetUnit(par2));
     if (par3 != -1) fAcceptanceHistogram->GetZaxis()->SetTitle(thisCut.GetUnit(par3));
-    return kFALSE;
+    return kTRUE;
   }
 
   Bool_t SubCutHisto::SetAcceptanceHistogram(const TH1& h) {
@@ -167,7 +167,7 @@ namespace Hal {
         for (int j = 0; j <= h.GetNbinsY() + 1; j++) {
           for (int k = 0; k <= h.GetNbinsZ() + 1; k++) {
             Double_t cont = h.GetBinContent(i, j, k);
-            if (cont < 0 || cont > 1) return kFALSE;
+            if (!(cont >= 0 && cont <= 1)) return kFALSE;
           }
         }
       }
@@ -176,32 +176,34 @@ namespace Hal {
       for (int i = 0; i <= h.GetNbinsX() + 1; i++) {
         for (int j = 0; j <= h.GetNbinsY() + 1; j++) {
           Double_t cont = h.GetBinContent(i, j);
-          if (cont < 0 || cont > 1) return kFALSE;
+          if (!(cont >= 0 && cont <= 1)) return kFALSE;
         }
       }
     } else {
       if (fSize != 1) return kFALSE;
       for (int i = 0; i <= h.GetNbinsX() + 1; i++) {
         Double_t cont = h.GetBinContent(i);
-        if (cont < 0 || cont > 1) return kFALSE;
+        if (!(cont >= 0 && cont <= 1)) return kFALSE;
       }
     }
-    fAcceptanceHistogram = (TH1*) h.Clone();
-    fAcceptanceHistogram->SetDirectory(0);
+    TH1* newHisto = (TH1*) h.Clone();
+    newHisto->SetDirectory(nullptr);
+    delete fAcceptanceHistogram;
+    fAcceptanceHistogram = newHisto;
     return kTRUE;
   }
 
   SubCutHisto& SubCutHisto::operator=(const SubCutHisto& other) {
-    if (this == &other) {
-      return *this;
-    } else {
-      this->fSize = other.fSize;
-      if (other.fAcceptanceHistogram != nullptr) {
-        this->fAcceptanceHistogram = (TH1*) other.fAcceptanceHistogram->Clone();
-        fAcceptanceHistogram->SetDirectory(0);
-      }
-      return *this;
-    }
+    if (this == &other) return *this;
+    TH1* newHisto = other.fAcceptanceHistogram ? (TH1*) other.fAcceptanceHistogram->Clone() : nullptr;
+    if (newHisto) newHisto->SetDirectory(nullptr);
+    delete fAcceptanceHistogram;
+    fAcceptanceHistogram = newHisto;
+    fSize                = other.fSize;
+    fParX                = other.fParX;
+    fParY                = other.fParY;
+    fParZ                = other.fParZ;
+    return *this;
   }
 
 

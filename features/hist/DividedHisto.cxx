@@ -566,10 +566,24 @@ namespace Hal {
 
   DividedHisto1D& DividedHisto1D::operator=(const DividedHisto1D& other) {
     if (this != &other) {
-      if (fNum) delete fNum;
-      if (fDen) delete fDen;
-      if (other.fNum != NULL) fNum = (TH1*) other.fNum->Clone();
-      if (other.fDen != NULL) fDen = (TH1*) other.fDen->Clone();
+      if (other.fDim != fDim) {
+        Cout::PrintInfo(
+          Form("Calling operator = for noncompatible divided histo (%s + %s)", this->ClassName(), other.ClassName()),
+          EInfo::kError);
+        return *this;
+      }
+
+      TH1* newNum = other.fNum ? (TH1*) other.fNum->Clone() : nullptr;
+      TH1* newDen = other.fDen ? (TH1*) other.fDen->Clone() : nullptr;
+      if (newNum) newNum->SetDirectory(nullptr);
+      if (newDen) newDen->SetDirectory(nullptr);
+      if (fNum && fNumIsCloned) delete fNum;
+      if (fDen && fDenIsCloned) delete fDen;
+      fNum         = newNum;
+      fDen         = newDen;
+      fNumIsCloned = (fNum != nullptr);
+      fDenIsCloned = (fDen != nullptr);
+
       for (int i = 0; i < fDim; i++) {
         fNormMin[i] = other.fNormMin[i];
         fNormMax[i] = other.fNormMax[i];
@@ -577,6 +591,7 @@ namespace Hal {
       fScale    = other.fScale;
       fAxisName = other.fAxisName;
       fComment  = other.fComment;
+      fBinomial = other.fBinomial;
       if (fLabels) {
         delete fLabels;
         fLabels = NULL;

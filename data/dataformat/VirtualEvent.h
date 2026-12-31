@@ -30,7 +30,7 @@ namespace Hal {
   };
 
   class VirtualEvent : public Event {
-    Event* fVirtualEvent;
+    Event* fVirtualEvent = {nullptr};
 
   public:
     VirtualEvent();

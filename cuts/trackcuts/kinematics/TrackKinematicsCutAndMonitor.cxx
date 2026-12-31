@@ -14,7 +14,7 @@
 namespace Hal {
 
   TrackKinematicsCutAndMonitor::TrackKinematicsCutAndMonitor() :
-    fEtaAxis("TrackPtCut", 0, 100, 0, 4), fPtAxis("TrackEtaCut", 0, 100, -4, 4) {
+    fEtaAxis("Hal::TrackEtaCut", 0, 100, 0, 4), fPtAxis("Hal::TrackPtCut", 0, 100, -4, 4) {
     AddCut(TrackPtCut());
     AddCut(TrackEtaCut());
   }
@@ -23,5 +23,5 @@ namespace Hal {
     // TODO Auto-generated destructor stub
   }
 
-  void TrackKinematicsCutAndMonitor::AddAllCutMonitorRequests() { AddCutMonitorRequest(fEtaAxis, fPtAxis); }
+  void TrackKinematicsCutAndMonitor::AddAllCutMonitorRequests(Option_t* /*opt*/) { AddCutMonitorRequest(fEtaAxis, fPtAxis); }
 }  // namespace Hal

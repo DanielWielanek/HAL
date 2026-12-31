@@ -36,6 +36,7 @@ namespace Hal {
     TrackAna(other), fEventQA(nullptr), fTempEventPlot(nullptr), fTrackQA(nullptr), fTempTrackPlot(nullptr) {
     if (other.fEventQA) {
       fEventQA = new TObjArray();
+      fEventQA->SetOwner(kTRUE);
       for (int i = 0; i < other.fEventQA->GetEntriesFast(); i++) {
         QAPlot* plot = (QAPlot*) other.fEventQA->UncheckedAt(i);
         fEventQA->Add(plot->MakeCopy());
@@ -56,11 +57,20 @@ namespace Hal {
   }
 
   void QATrackTask::SetQAPlot(const QAPlot& plot) {
+
     switch (plot.GetUpdateRatio()) {
       case ECutUpdate::kEvent: {
+        if (fTempEventPlot) {
+          delete fTempEventPlot;
+          fTempEventPlot = nullptr;
+        }
         fTempEventPlot = plot.MakeCopy();
       } break;
       case ECutUpdate::kTrack: {
+        if (fTempTrackPlot) {
+          delete fTempTrackPlot;
+          fTempTrackPlot = nullptr;
+        }
         fTempTrackPlot = plot.MakeCopy();
       } break;
       default: {
@@ -81,7 +91,7 @@ namespace Hal {
 
   Task::EInitFlag QATrackTask::Init() {
     Task::EInitFlag stat = TrackAna::Init();
-    if (stat == Task::EInitFlag::kFATAL) return stat;
+    if (stat != Task::EInitFlag::kSUCCESS) return stat;
     if (fTempEventPlot == nullptr) { fTempEventPlot = new QAPlot("Null", ECutUpdate::kEvent); }
     if (fTempTrackPlot == nullptr) {
       Cout::PrintInfo("Lack of Track QA", EInfo::kError);
@@ -90,7 +100,10 @@ namespace Hal {
     fEventQA = new TObjArray();
     for (int i = 0; i < fEventCollectionsNo; i++) {
       QAPlot* plot = fTempEventPlot->MakeCopy();
-      plot->Init(GetTaskID());
+      if (!plot->Init(GetTaskID())) {
+        delete plot;
+        return Task::EInitFlag::kFATAL;
+      }
       fEventQA->Add(plot);
     }
     delete fTempEventPlot;
@@ -109,14 +122,18 @@ namespace Hal {
 
   QATrackTask& QATrackTask::operator=(const QATrackTask& other) {
     if (this == &other) return *this;
-    if (other.fTempEventPlot) {
-      if (fTempEventPlot) delete fTempEventPlot;
-      fTempEventPlot = other.fTempEventPlot->MakeCopy();
+    if (fInit || other.fInit || fMemoryMap || other.fMemoryMap || fEventQA || other.fEventQA || fTrackQA || other.fTrackQA
+        || fTiers != other.fTiers) {
+      Cout::PrintInfo("Cannot assign initialized or incompatible QATrackTask", EInfo::kError);
+      return *this;
     }
-    if (other.fTempTrackPlot) {
-      if (fTempTrackPlot) delete fTempTrackPlot;
-      fTempTrackPlot = other.fTempTrackPlot->MakeCopy();
-    }
+    TrackAna::operator=(other);
+    auto* eventCopy = other.fTempEventPlot ? other.fTempEventPlot->MakeCopy() : nullptr;
+    delete fTempEventPlot;
+    fTempEventPlot  = eventCopy;
+    auto* trackCopy = other.fTempTrackPlot ? other.fTempTrackPlot->MakeCopy() : nullptr;
+    delete fTempTrackPlot;
+    fTempTrackPlot = trackCopy;
     fEventColNames = other.fEventColNames;
     fTrackColNames = other.fTrackColNames;
     return *this;

@@ -115,7 +115,7 @@ namespace Hal {
    */
   class FemtoFreezeoutGeneratorLAB : public FemtoFreezeoutGenerator {
   protected:
-    void Boost(FemtoPair* /*pair*/) {};
+    void Boost(FemtoPair* pair);
 
   public:
     FemtoFreezeoutGeneratorLAB() {};

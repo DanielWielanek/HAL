@@ -170,7 +170,7 @@ namespace Hal {
   }
 
   void FemtoCorrFunc2D::FillDenRotated(FemtoPair* pair) {
-    auto par  = GetPairValDenMix(pair);
+    auto par  = GetPairValDenRot(pair);
     Int_t bin = ConvertVal(par);
     if (bin < 0) return;
     fDenProp->Fill(par.first, par.second);
@@ -220,7 +220,8 @@ namespace Hal {
         break;
       }
     }
-    return xbin + ybin * (fRangeX.GetSize() - 1);
+    if (xbin < 0 || ybin < 0) return -1;
+    return xbin + ybin * (sizeX - 1);
   }
 
   FemtoCorrFunc2D::FemtoCorrFunc2D(const FemtoCorrFunc2D& other) :
@@ -245,6 +246,33 @@ namespace Hal {
     fNumProp->SetXTitle(fLabelX);
     fDenProp->SetYTitle(fLabelY);
     return kTRUE;
+  }
+
+  Bool_t FemtoCorrFunc2D::CanMerge(const Object* obj) const {
+    if (!FemtoCorrFunc::CanMerge(obj)) return kFALSE;
+    auto o = static_cast<const FemtoCorrFunc2D*>(obj);
+    if (fRangeX.GetSize() != o->fRangeX.GetSize()) return kFALSE;
+    if (fRangeY.GetSize() != o->fRangeY.GetSize()) return kFALSE;
+    for (int i = 0; i < fRangeX.GetSize(); i++) {
+      if (fRangeX.Get(i) != o->fRangeX.Get(i)) return kFALSE;
+    }
+    for (int i = 0; i < fRangeY.GetSize(); i++) {
+      if (fRangeY.Get(i) != o->fRangeY.Get(i)) return kFALSE;
+    }
+    return kTRUE;
+  }
+
+  void FemtoCorrFunc2D::Add(const Object* pack) {
+    if (!CanMerge(pack)) {
+      Hal::Cout::PrintInfo(Form("%s cannot merge", ClassName()), EInfo::kError);
+      return;
+    }
+    FemtoCorrFunc::Add(pack);
+    auto fcf = static_cast<const FemtoCorrFunc2D*>(pack);
+    if (fNumProp) {
+      fNumProp->Add(fcf->fNumProp);
+      fDenProp->Add(fcf->fDenProp);
+    }
   }
 
 } /* namespace Hal */

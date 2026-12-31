@@ -65,12 +65,6 @@ namespace Hal {
       CalculateCompressedMap(collection);
       Event* uevent = fEvents[collection]->At(fCounter[collection]);
       uevent->Build(fCurrentEvent, fCompression);
-      // we need to rebuild links
-      for (int iTrack = 0; iTrack < uevent->GetTotalTrackNo(); iTrack++) {
-        Track* track = uevent->GetTrack(iTrack);
-        track->TranslateLinks(fCompression);
-        // track->SetThisID(iTrack);
-      }
       fTotalTracks[collection] = uevent->GetTotalTrackNo();
     } else {
       Event* uevent = fEvents[collection]->At(fCounter[collection]);
@@ -182,12 +176,10 @@ namespace Hal {
 
   void MemoryMapManager::ResetEventCollection(Int_t collection) {
     fCounter[collection] = -1;
-    for (int i = 0; i < fEventToTrackNo[collection]; i++) {
-      for (int j = 0; j < fMixSize; j++)
-        fTrackCounter->Set(collection, i, j, 0);
-    }
-    for (Int_t i = 0; i < fMixSize; i++)
+    for (Int_t i = 0; i < fMixSize; i++) {
+      ResetTrackMaps(collection, i);  // KURWA
       fEvents[collection]->At(i)->Clear("C");
+    }
     fReadyToMix[collection] = kFALSE;
   }
 
@@ -281,7 +273,7 @@ namespace Hal {
 
   void MemoryMapManager::CalculateCompressedMap(Int_t eventCol) {
     int total_tracks = fCurrentEvent->GetTotalTrackNo();
-    int collections  = fEventToTrackNo[eventCol];
+    int collections  = fTrackCollectionsNo;  // EventToTrackNo[eventCol]; itera also over empty guys
 
     Int_t counter = fCounter[eventCol];
     fCompression.Reset(total_tracks);

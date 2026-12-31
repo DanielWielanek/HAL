@@ -157,6 +157,12 @@ namespace Hal {
      */
     Event(const Event& other);
     /**
+     * prevent simple assignement
+     * @param
+     * @return
+     */
+    Event& operator=(const Event&) = delete;
+    /**
      * make copy of event into this object, if map is specifed then build
      * "minievent"
      * @param event event to copy (will be the same class)

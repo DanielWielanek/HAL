@@ -30,10 +30,10 @@ namespace Hal {
     SetValue(mc_track->GetStatus(), Status);
     SetValue(mc_track->GetPdg(), Pdg);
     SetValue(mc_track->GetMomentum().Pt(), Pt);
-    Double_t p  = mc_track->GetMomentum().P();
+    double pt   = GetValue(Pt);
     Double_t pz = mc_track->GetMomentum().Pz();
-    if (p == pz) {
-      if (p >= 0)
+    if (pt == 0) {
+      if (pz > 0)
         SetValue(kMaxInt, Eta);
       else
         SetValue(-kMaxInt, Eta);

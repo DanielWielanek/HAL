@@ -188,6 +188,10 @@ namespace Hal {
   }
 
   void FemtoCorrFunc1D::Add(const Object* pack) {
+    if (!CanMerge(pack)) {
+      Hal::Cout::PrintInfo(Form("%s cannot merge", ClassName()), EInfo::kError);
+      return;
+    }
     FemtoCorrFunc::Add(pack);
     auto fcf = static_cast<const FemtoCorrFunc1D*>(pack);
     if (fNumProp) {
@@ -203,6 +207,16 @@ namespace Hal {
       if (val < fRange.Get(i)) { return i - 1; }
     }
     return -1;
+  }
+
+  Bool_t FemtoCorrFunc1D::CanMerge(const Object* obj) const {
+    if (!FemtoCorrFunc::CanMerge(obj)) return false;
+    auto o = static_cast<const FemtoCorrFunc1D*>(obj);
+    if (fRange.GetSize() != o->fRange.GetSize()) return kFALSE;
+    for (int i = 0; i < fRange.GetSize(); i++) {
+      if (fRange.Get(i) != o->fRange.Get(i)) return kFALSE;
+    }
+    return kTRUE;
   }
 
 } /* namespace Hal */

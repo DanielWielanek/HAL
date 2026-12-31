@@ -83,6 +83,10 @@ namespace Hal {
      */
     ECutUpdate fUpdateRatio = {ECutUpdate::kNo};
     /**
+     * set init status
+     */
+    TString fInitError;
+    /**
      * allocate histograms
      */
     virtual void CreateHistograms();
@@ -216,6 +220,7 @@ namespace Hal {
      * @return
      */
     virtual CutMonitor* MakeInnerCopy() const { return (CutMonitor*) this->Clone(); };
+
 
   public:
     /**
@@ -353,6 +358,20 @@ namespace Hal {
      * @return pointer to linked cut
      */
     Cut* GetCutLink(Int_t i) const { return fCut[i]; };
+    /**
+     * set initialization error
+     * @param error
+     */
+    void SetInitError(TString error) { fInitError = error; };
+    /**
+     *
+     * @return init error if present
+     */
+    TString GetInitError() const { return fInitError; }
+    /**
+     * @return cut monitor name as string
+     */
+    virtual TString GetLogName() const;
     virtual ~CutMonitor();
     ClassDef(CutMonitor, 2)
   };

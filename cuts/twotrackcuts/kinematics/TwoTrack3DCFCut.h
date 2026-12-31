@@ -14,7 +14,7 @@
 #include "TH3D.h"
 namespace Hal {
   class TwoTrack3DCFCut : public TwoTrackCut {
-    TH3D* fMap;
+    TH3D* fMap = {nullptr};
     Int_t fPID1, fPID2;
     Int_t fFrame;
     Bool_t fAbs;

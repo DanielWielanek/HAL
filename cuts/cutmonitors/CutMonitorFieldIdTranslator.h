@@ -9,6 +9,9 @@
 #define HAL_CUTS_CUTMONITORS_CUTMONITORFIELDIDTRANSLATOR_H_
 
 #include <TObject.h>
+#include <TString.h>
+
+#include <initializer_list>
 
 namespace Hal {
   /**
@@ -22,6 +25,7 @@ namespace Hal {
     void SetFieldId(Int_t val, Int_t idx) { fFieldIds[idx] = val; }
     void SwitchToRe();
     void SwitchToIm();
+    TString GetLogName(const TString& className, std::initializer_list<TString> names) const;
     Int_t GetFieldFull(Int_t id) const { return fFieldIds[id]; };
     virtual ~CutMonitorFieldIdTranslator() {};
     ClassDef(CutMonitorFieldIdTranslator, 1)

@@ -44,6 +44,7 @@ namespace Hal {
     if (source) {
       McTrackInterface* trinterface = (McTrackInterface*) source->GetTrackInterface();
       for (int i = 0; i < fTotalTracksNo; i++) {
+        source->FillTrackInterface(trinterface, i);
         McTrack* tr = (McTrack*) GetTrack(i);
         tr->SetPdg(trinterface->GetPdg());
         tr->SetStartPosition(

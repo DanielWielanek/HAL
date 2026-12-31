@@ -25,6 +25,8 @@ namespace Hal {
   /**
    * basic class for finding V0 particles
    * don't use AddCut AddCutMonitor mehtods here
+   *
+   * TODO add complex format support
    */
   class V0BasicFinder : public TrackAna {
   protected:
@@ -44,6 +46,8 @@ namespace Hal {
 
   public:
     V0BasicFinder();
+    V0BasicFinder(const V0BasicFinder&)            = delete;
+    V0BasicFinder& operator=(const V0BasicFinder&) = delete;
     void Write() { fWrite = kTRUE; };
     virtual void Exec(Option_t* option);
     /**

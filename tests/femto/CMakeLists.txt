@@ -1,0 +1,6 @@
+include("${CMAKE_CURRENT_LIST_DIR}/../HalExtraTests.cmake")
+set(cases PRF_ID PRF_NID LCMS_ID LCMS_NID QuantumWeight GaussianCF FastPhi QinvScale QinvReset SHRaw SHBelowRange SHRebin PidPN SHMerge PairUnmatchedRe PairUnmatchedIm FreezeoutLCMS FreezeoutPRF)
+if(HAL_TEST_SH_SOLVER)
+  list(APPEND cases SHSolver SHSolverRe22 SHSolverIm22 SHSolverAcceptance)
+endif()
+hal_extra_test(femto Femto ${cases})

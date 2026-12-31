@@ -38,12 +38,11 @@ namespace Hal {
   Bool_t FlowTrackFieldVariable::Init(Int_t taskId) {
     auto dfm           = Hal::DataFormatManager::Instance();
     const Event* event = dfm->GetFormat(taskId, EFormatDepth::kNonBuffered);
-    Track* track       = event->GetNewTrack();
-    TString fieldName  = track->GetFieldName(fFieldId);
+    std::unique_ptr<Track> track(event->GetNewTrack());
+    TString fieldName = track->GetFieldName(fFieldId);
     if (fieldName == "[]") return kFALSE;
     SetFieldName(Hal::Std::String::RemoveUnits(fieldName));
     SetFieldUnit(Hal::Std::String::GetUnits(fieldName));
-    delete track;
     return kTRUE;
   }
 

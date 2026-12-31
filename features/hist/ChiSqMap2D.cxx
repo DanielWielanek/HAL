@@ -162,8 +162,8 @@ namespace Hal {
   }
 
   Double_t ChiSqMap2D::GetFitXErrorUp() const {
-    if (!fLineYhigh) return 0;
-    return fLineYhigh->GetX1();
+    if (!fLineXhigh) return 0;
+    return fLineXhigh->GetX1();
   }
 
   Double_t ChiSqMap2D::GetFitXErrorLow() const {

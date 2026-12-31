@@ -84,25 +84,25 @@ namespace Hal {
     // tPy = -tPy;
     // X1.Boost(0,0,tPz/tEs);
     // tRout = gRandom->Gaus(0,1);
-    Double_t tXout  = (tPx * tRout + tPy * tRside) / tPt;
-    Double_t tXside = (tPy * tRout - tPx * tRside) / tPt;
+    // Double_t tXout  = (tPx * tRout + tPy * tRside) / tPt;
+    // Double_t tXside = (tPy * tRout - tPx * tRside) / tPt;
     // why ?
-    // tXout = (tRout*tPx - tRside*tPy)/tPt;
-    // tXside = (tRside*tPx + tRout*tPy)/tPt;
+    Double_t tXout   = (tRout * tPx - tRside * tPy) / tPt;
+    Double_t tXside  = (tRside * tPx + tRout * tPy) / tPt;
     Double_t tBetaz  = tPz / tEs;
     Double_t tGammaz = 1.0 / TMath::Sqrt(1 - tBetaz * tBetaz);
 
     Double_t tXlong = tGammaz * (tRlong + tBetaz * 0.0);
     Double_t tXtime = tGammaz * (0.0 + tBetaz * tRlong);
 
-    pair->SetX1(0);
-    pair->SetY1(0);
-    pair->SetZ1(0);
-    pair->SetT1(0);
-    pair->SetX2(tXout);
-    pair->SetY2(tXside);
-    pair->SetZ2(tXlong);
-    pair->SetT2(tXtime);
+    pair->SetX1(tXout);
+    pair->SetY1(tXside);
+    pair->SetZ1(tXlong);
+    pair->SetT1(tXtime);
+    pair->SetX2(0);
+    pair->SetY2(0);
+    pair->SetZ2(0);
+    pair->SetT2(0);
 
 #ifdef _kinetic_debug
     std::cout << "source generator" << std::endl;
@@ -171,6 +171,11 @@ namespace Hal {
     Package* pack = FemtoFreezeoutGenerator::Report();
     pack->AddObject(new ParameterString("source kinematics", "LAB"));
     return pack;
+  }
+
+  void FemtoFreezeoutGeneratorLAB::Boost(FemtoPair* pair) {
+    pair->SetFreezeoutCoord1(fModel->GetROut(), fModel->GetRSide(), fModel->GetRLong(), 0.0);
+    pair->SetFreezeoutCoord2(0, 0, 0, 0);
   }
 
 }  // namespace Hal

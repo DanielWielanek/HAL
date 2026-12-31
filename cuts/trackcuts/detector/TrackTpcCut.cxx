@@ -9,9 +9,10 @@
 
 #include "TrackTpcCut.h"
 
-
 #include <TString.h>
+#include <cmath>
 
+#include "Const.h"
 #include "Cout.h"
 #include "Cut.h"
 #include "DataFormat.h"
@@ -100,7 +101,12 @@ namespace Hal {
 
   Bool_t TrackTpcCut::Pass(Track* track) {
     TpcTrack* tpc = (TpcTrack*) ((ExpTrack*) track)->GetDetTrack(DetectorID::kTPC);
-    if (tpc == NULL) return ForcedUpdate(kFALSE);
+    if (tpc == nullptr) {
+      for (int i = 0; i < GetCutSize(); i++) {
+        SetValue(Hal::Const::DummyVal(), i);
+      }
+      return ForcedUpdate(kFALSE);
+    }
     SetValue(track->GetCharge(), Charge);
     SetValue(tpc->GetDeDx(), DeDx);
     SetValue(tpc->GetNHits(), TpcHits);
@@ -115,6 +121,8 @@ namespace Hal {
     switch (fMode) {
       case kGood: {
         for (int i = SigmaPion; i < SigmaPion + 4; i++) {
+          const double val = GetValue(i);
+          if (std::isnan(val)) return kFALSE;
           if (i == fParticleType) {  // inside "banana bounds"
             if (GetValue(i) < GetMin(i)) return kFALSE;
             if (GetValue(i) > GetMax(i)) return kFALSE;
@@ -126,6 +134,7 @@ namespace Hal {
       } break;
       case kNotBad: {
         // inside banana
+        if (std::isnan(GetValue(fParticleType))) return kFALSE;
         if (GetValue(fParticleType) < GetMin(fParticleType)) return kFALSE;
         if (GetValue(fParticleType) > GetMax(fParticleType)) return kFALSE;
       } break;

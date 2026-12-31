@@ -33,11 +33,7 @@ namespace Hal {
   class Spline1D : public TObject {
     TAxis* fXaxis;
     Int_t fNbins;
-    Double_t* fA;   //[fNbins]
-    Double_t* fB;   //[fNbins]
-    Double_t* fC;   //[fNbins]
-    Double_t* fAe;  //[fNbins]
-    Double_t* fBe;  //[fNbins]
+    std::vector<double> fA, fB, fC, fAe;
     void CalcParams(Double_t x1,
                     Double_t y1,
                     Double_t x2,
@@ -51,7 +47,7 @@ namespace Hal {
     void SetLastBin(TH1* h, Double_t enval, Bool_t use_endval = kFALSE);
 
   public:
-    Spline1D(TH1* h = NULL, Double_t begval = 0, Double_t endval = 0);
+    Spline1D(const TH1* h = NULL, Double_t begval = 0, Double_t endval = 0);
     /**
      * use to overwrite this class without time-consuming redelcaration of
      * object, IMPORATH NOTE: h - will be modified!
@@ -134,7 +130,7 @@ namespace Hal {
      * assunming that upper bin is equal to first bin and underflow bin is the
      * same as last bin
      */
-    Spline2D(TH2* h = NULL, Option_t* interpolation = "");
+    Spline2D(const TH2* h = NULL, Option_t* interpolation = "");
     Spline2D(const Spline2D& other);
     /**
      * smear this histogram
@@ -227,9 +223,9 @@ namespace Hal {
    * value of histogram.
    */
   class Spline3D : public TObject {
-    TAxis* fXaxis;
-    TAxis* fYaxis;
-    TAxis* fZaxis;
+    TAxis* fXaxis = {nullptr};
+    TAxis* fYaxis = {nullptr};
+    TAxis* fZaxis = {nullptr};
     Int_t fNbinsX;
     Int_t fNbinsY;
     Int_t fNbinsZ;
@@ -247,7 +243,7 @@ namespace Hal {
      * center value must agree with value of intepolated histogram
      *
      */
-    Spline3D(TH3* h = NULL, Option_t* interpolation = "");
+    Spline3D(const TH3* h = NULL, Option_t* interpolation = "");
     /**
      * recalculate this histogram without reallocation of resources
      * @param h

@@ -63,14 +63,9 @@ namespace Hal {
 
   template<typename T>
   Array_1<T>& Array_1<T>::operator+=(const Array_1<T>& rhs) {
-    if (this != &rhs) {
-      if (rhs.fSize == this->fSize) {
-        for (int i = 0; i < fSize; i++) {
-          this->fArray[i] += rhs.fArray[i];
-        }
-      } else {
-        std::cout << __FILE__ << " " << __LINE__ << "different sizes of arrays!" << std::endl;
-      }
+    if (rhs.GetSize() != this->GetSize()) return *this;
+    for (int i = 0; i < GetSize(); i++) {
+      fArray[i] += rhs.fArray[i];
     }
     return *this;
   }
@@ -85,45 +80,40 @@ namespace Hal {
   }
 
   template<typename T>
-  Array_1<T>& Array_1<T>::operator+(const Array_1<T>& rhs) {
-    if (rhs.GetSize() != this->GetSize()) return *this;
-    for (int i = 0; i < GetSize(); i++) {
-      fArray[i] += rhs.fArray[i];
-    }
-    return *this;
+  Array_1<T> Array_1<T>::operator+(const Array_1<T>& rhs) {
+    Array_1<T> res(*this);
+    res += rhs;
+    return res;
   }
 
   template<typename T>
-  Array_1<T>& Array_1<T>::operator-(const Array_1<T>& rhs) {
-    if (rhs.GetSize() != this->GetSize()) return *this;
-    for (int i = 0; i < GetSize(); i++) {
-      fArray[i] -= rhs.fArray[i];
-    }
-    return *this;
+  Array_1<T> Array_1<T>::operator-(const Array_1<T>& rhs) {
+    Array_1<T> res(*this);
+    res -= rhs;
+    return res;
   }
 
   template<typename T>
-  Array_1<T>& Array_1<T>::operator*(const T& val) {
-    for (int i = 0; i < GetSize(); i++) {
-      fArray[i] *= val;
-    }
-    return *this;
+  Array_1<T> Array_1<T>::operator*(const T& val) {
+    Array_1<T> res(*this);
+    res *= val;
+    return res;
   }
 
   template<>
-  Array_1<Bool_t>& Array_1<Bool_t>::operator*(const Bool_t& val) {
+  Array_1<Bool_t> Array_1<Bool_t>::operator*(const Bool_t& val) {
+    Array_1<Bool_t> res(*this);
     for (int i = 0; i < GetSize(); i++) {
-      fArray[i] = fArray[i] && val;
+      res.fArray[i] = fArray[i] && val;
     }
-    return *this;
+    return res;
   }
 
   template<typename T>
-  Array_1<T>& Array_1<T>::operator/(const T& val) {
-    for (int i = 0; i < GetSize(); i++) {
-      fArray[i] /= val;
-    }
-    return *this;
+  Array_1<T> Array_1<T>::operator/(const T& val) {
+    Array_1<T> res(*this);
+    res /= val;
+    return res;
   }
 
   template<typename T>
@@ -164,9 +154,9 @@ namespace Hal {
 
   template<typename T>
   T Array_1<T>::FindMax(Int_t& index) const {
-    T max = std::numeric_limits<T>::min();
+    T max = std::numeric_limits<T>::lowest();
     for (int i = 0; i < fSize; i++) {
-      if (max > fArray[i]) {
+      if (max < fArray[i]) {
         index = i;
         max   = fArray[i];
       }
@@ -236,14 +226,12 @@ namespace Hal {
 
   template<typename T>
   Array_2<T>& Array_2<T>::operator+=(const Array_2<T>& rhs) {
-    if (this != &rhs) {
-      if (this->fSize != rhs.fSize) {
-        std::cout << __LINE__ << " " << __FILE__ << " incompatible arrays" << std::endl;
-        return *this;
-      }
-      for (int i = 0; i < fSize; i++) {
-        fArray[i] += rhs.fArray[i];
-      }
+    if (this->fSize != rhs.fSize) {
+      std::cout << __LINE__ << " " << __FILE__ << " incompatible arrays" << std::endl;
+      return *this;
+    }
+    for (int i = 0; i < fSize; i++) {
+      fArray[i] += rhs.fArray[i];
     }
     return *this;
   }
@@ -302,11 +290,9 @@ namespace Hal {
 
   template<typename T>
   Array_3<T>& Array_3<T>::operator+=(const Array_3<T>& rhs) {
-    if (this != &rhs) {
-      if (this->fSize != rhs.fSize) { return *this; }
-      for (int i = 0; i < fSize; i++) {
-        fArray[i] += rhs.fArray[i];
-      }
+    if (this->fSize != rhs.fSize) { return *this; }
+    for (int i = 0; i < fSize; i++) {
+      fArray[i] += rhs.fArray[i];
     }
     return *this;
   }
@@ -347,18 +333,16 @@ namespace Hal {
 
   template<typename T>
   Array_4<T>& Array_4<T>::operator=(const Array_4<T>& rhs) {
-    if (this != &rhs) {
-      if (this->fSize != rhs.fSize) {
-        if (fArray) delete[] fArray;
-        fSize = rhs.fSize;
-        if (fSize > 0)
-          fArray = new Array_3<T>[fSize];
-        else
-          fArray = nullptr;
-      }
-      for (int i = 0; i < fSize; i++) {
-        fArray[i] = rhs.fArray[i];
-      }
+    if (this->fSize != rhs.fSize) {
+      if (fArray) delete[] fArray;
+      fSize = rhs.fSize;
+      if (fSize > 0)
+        fArray = new Array_3<T>[fSize];
+      else
+        fArray = nullptr;
+    }
+    for (int i = 0; i < fSize; i++) {
+      fArray[i] = rhs.fArray[i];
     }
     return *this;
   }

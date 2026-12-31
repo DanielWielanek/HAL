@@ -45,7 +45,7 @@ namespace Hal {
     Int_t fAssumedV0Pdg = {-1};
 
   public:
-    XiTrack2(Int_t size) : XiTrack(3) {};
+    XiTrack2() : XiTrack(3) {};
     virtual void CopyData(HiddenTrackInfo* other);
     void SetV0Pdg(Int_t pid) { fAssumedV0Pdg = pid; }
     void SetV0Id(Int_t id) { fData[2] = id; };

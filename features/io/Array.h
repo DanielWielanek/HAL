@@ -80,13 +80,13 @@ namespace Hal {
 
     Array_1<T>& operator-=(const Array_1<T>& rhs);
 
-    Array_1<T>& operator+(const Array_1<T>& rhs);
+    Array_1<T> operator+(const Array_1<T>& rhs);
 
-    Array_1<T>& operator-(const Array_1<T>& rhs);
+    Array_1<T> operator-(const Array_1<T>& rhs);
 
-    Array_1<T>& operator*(const T& val);
+    Array_1<T> operator*(const T& val);
 
-    Array_1<T>& operator/(const T& val);
+    Array_1<T> operator/(const T& val);
 
     Array_1<T>& operator*=(const T& val);
 

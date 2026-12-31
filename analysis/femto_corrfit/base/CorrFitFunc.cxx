@@ -140,7 +140,7 @@ namespace Hal {
                               Double_t& cfe) const {
     cf          = Num / Den;
     Double_t D2 = Den * Den;
-    cfe         = TMath::Sqrt((NumErr * NumErr + Num * Num / D2 * DenErr) / D2);
+    cfe         = TMath::Sqrt((NumErr * NumErr + Num * Num / D2 * DenErr * DenErr) / D2);
   }
 
   void CorrFitFunc::NumericalMinimization() {
@@ -164,7 +164,7 @@ namespace Hal {
       if (Hal::Cout::GetVerboseMode() <= Hal::EInfo::kInfo || fTrace) std::cout << "Switching to second minimizer " << std::endl;
       const double* parameters_guess = min->X();
       const double* errors_guess     = min->Errors();
-      PrepareSecondMiminizer(min, parameters_guess, errors_guess);
+      PrepareSecondMiminizer(min2, parameters_guess, errors_guess);
       SetParsOfMinimizer(min2);
       min2->Minimize();
     }
@@ -194,6 +194,10 @@ namespace Hal {
 
     ParametersChanged();
     fChi[0] = GetChiTF(parameters);
+    fChi[1] = min2->MinValue();
+    if (min2 != min && !dynamic_cast<Hal::Minimizer*>(min2)) { delete min2; }
+
+    if (!dynamic_cast<Hal::Minimizer*>(min)) { delete min; }
   }
 
   ChiSqMap2D*
@@ -204,7 +208,7 @@ namespace Hal {
                            fParameters[par1].GetMax(),
                            par2,
                            par2_steps,
-                           fParameters[par1].GetMin(),
+                           fParameters[par2].GetMin(),
                            fParameters[par2].GetMax(),
                            scale,
                            algo);
@@ -309,13 +313,13 @@ namespace Hal {
 
   double CorrFitFunc::FunctorChiTFD(const double* params) {
     for (int i = 0; i < GetParametersNo(); i++)
-      fTempParamsEval[i] = params[i];
+      fTempParamsEval[fFitOrder[i]] = params[i];
     ParametersChanged();
-    Double_t f = GetChiTFD(params);
+    Double_t f = GetChiTFD(fTempParamsEval);
     if (fTrace) {
       std::cout << "*** <ChiTFD> ***" << f << " / " << fActiveBins << std::endl;
       for (int i = 0; i < GetParametersNo(); i++) {
-        std::cout << "\t" << GetParameterName(i) << Form("%4.5f", params[i]) << std::endl;
+        std::cout << "\t" << GetParameterName(i) << Form("%4.5f", fTempParamsEval[i]) << std::endl;
       }
     }
     return f;
@@ -323,13 +327,13 @@ namespace Hal {
 
   double CorrFitFunc::FunctorChiTF(const double* params) {
     for (int i = 0; i < GetParametersNo(); i++)
-      fTempParamsEval[i] = params[i];
+      fTempParamsEval[fFitOrder[i]] = params[i];
     ParametersChanged();
-    Double_t f = GetChiTF(params);
+    Double_t f = GetChiTF(fTempParamsEval);
     if (fTrace) {
       std::cout << "*** <ChiTF> ***" << f << " / " << fActiveBins << std::endl;
       for (int i = 0; i < GetParametersNo(); i++) {
-        std::cout << "\t" << GetParameterName(i) << Form("%4.5f", params[i]) << std::endl;
+        std::cout << "\t" << GetParameterName(i) << Form("%4.5f", fTempParamsEval[i]) << std::endl;
       }
     }
     return f;
@@ -337,13 +341,13 @@ namespace Hal {
 
   double CorrFitFunc::FunctorLogTFD(const double* params) {
     for (int i = 0; i < GetParametersNo(); i++)
-      fTempParamsEval[i] = params[i];
+      fTempParamsEval[fFitOrder[i]] = params[i];
     ParametersChanged();
-    Double_t f = GetLogTFD(params);
+    Double_t f = GetLogTFD(fTempParamsEval);
     if (fTrace) {
       std::cout << "*** <LogTFD> ***" << f << " / " << fActiveBins << std::endl;
       for (int i = 0; i < GetParametersNo(); i++) {
-        std::cout << "\t" << GetParameterName(i) << Form("%4.5f", params[i]) << std::endl;
+        std::cout << "\t" << GetParameterName(i) << Form("%4.5f", fTempParamsEval[i]) << std::endl;
       }
     }
     return f;
@@ -449,7 +453,7 @@ namespace Hal {
       } else {
         if (TMath::IsNaN(Param.GetStartVal())) { Cout::Text(Form(" Par No. %i Is Nan parameter", fFitOrder[i]), "M", kRed); }
         Double_t step = TMath::Max(Param.GetStepSize(), (Param.GetMax() - Param.GetMin()) / 100.0);
-        min->SetLimitedVariable(i, Param.GetParName().Data(), Param.GetMin(), step, Param.GetMin(), Param.GetMax());
+        min->SetLimitedVariable(i, Param.GetParName().Data(), Param.GetStartVal(), step, Param.GetMin(), Param.GetMax());
       }
     }
   }
@@ -493,38 +497,42 @@ namespace Hal {
     }
     min->SetFunction(f);
 
-    min->Minimize();
+    if (!min->Minimize()) Cout::PrintInfo(Form("First minimizer failed, status: %i", min->Status()), EInfo::kWarning);
     const double* parameters = min->X();
 
     if (bins == 0) {
       for (int i = 0; i < GetParametersNo(); i++) {
-        if (!fParameters[i].IsFixed()) {
-          std::cout << "Estimated minimum of parameter " << fParameters[i].GetName() << " is " << Form("%4.4f", parameters[i]);
+        const int id = fFitOrder[i];
+        if (!fParameters[id].IsFixed()) {
+          std::cout << "Estimated minimum of parameter " << fParameters[id].GetName() << " is " << Form("%4.4f", parameters[i]);
         }
       }
     } else if (bins > 0) {
       double scale = bins;
       for (int i = 0; i < GetParametersNo(); i++) {
-        if (!fParameters[i].IsFixed()) {
+        const int id = fFitOrder[i];
+        if (!fParameters[id].IsFixed()) {
           FitParam p = minx->GetParConf(i);
           p.Init();
           double dx = p.GetStepSize();
-          SetParLimits(i, parameters[i] - scale * dx, parameters[i] + scale * dx);
+          SetParLimits(id, parameters[i] - scale * dx, parameters[i] + scale * dx);
           std::cout << "PRESCALED " << p.GetParName() << " " << (parameters[i] - scale * dx) << " "
                     << (parameters[i] + scale * dx) << std::endl;
         }
       }
     } else if (bins < 0) {
       for (int i = 0; i < GetParametersNo(); i++) {
-        if (!fParameters[i].IsFixed()) {
+        const int id = fFitOrder[i];
+        if (!fParameters[id].IsFixed()) {
           FitParam p = minx->GetParConf(i);
           p.Init();
-          double dx = p.GetStepSize();
-          SetParLimits(i, parameters[i] - dx, parameters[i] + dx);
-          MinimizerStepConf conf;
-          double npoints = dx / bins + 1;
-          conf.ConfigureParameter(p.GetParName(), npoints, parameters[i] - dx, parameters[i] + dx);
-          minx->SetParamConf(conf, false);
+          const double dx = p.GetStepSize();
+          SetParLimits(id, parameters[i] - dx, parameters[i] + dx);
+          // MinimizerStepConf conf;
+          double step = dx / TMath::Abs(bins);
+          fDiscretteMinimzerConf.ConfigureParameter(p.GetParName(), step, parameters[i] - dx, parameters[i] + dx);
+          // conf.ConfigureParameter(p.GetParName(), step, parameters[i] - dx, parameters[i] + dx);
+          // minx->SetParamConf(conf, false);
         }
       }
     }
@@ -538,6 +546,7 @@ namespace Hal {
 
     ParametersChanged();
     fChi[0] = GetChiTF(parameters);
+    fChi[1] = min->MinValue();
   }
 
   void CorrFitFunc::SetMinimizerConf(TString xmlFile) { fDiscretteMinimzerConf.LoadFromXML(xmlFile); }

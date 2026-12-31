@@ -147,8 +147,8 @@ namespace Hal {
     fpy2  = other.GetPy2();
     fpz1  = other.GetPz1();
     fpz2  = other.GetPz2();
-    fe1   = other.TrueE1();
-    fe2   = other.TrueE2();
+    fe1   = other.GetE1();
+    fe2   = other.GetE2();
     fPdg1 = other.GetPdg1();
     fPdg2 = other.GetPdg2();
     fX1   = other.GetX1();
@@ -167,20 +167,18 @@ namespace Hal {
     fTrack2 = tracks->GetTrack2();
     switch (fMode) {
       case kMC: {
-        McTrack* track1           = (McTrack*) fTrack1;
-        McTrack* track2           = (McTrack*) fTrack2;
-        const TLorentzVector& p1  = track1->GetMomentum();
-        const TLorentzVector& p2  = track2->GetMomentum();
-        const TLorentzVector& pt1 = track1->GetMomentum();
-        const TLorentzVector& pt2 = track2->GetMomentum();
-        fPdg1                     = track1->GetPdg();
-        fPdg2                     = track2->GetPdg();
-        const TLorentzVector& x1  = track1->GetFreezeoutPosition();
-        const TLorentzVector& x2  = track2->GetFreezeoutPosition();
+        McTrack* track1          = (McTrack*) fTrack1;
+        McTrack* track2          = (McTrack*) fTrack2;
+        const TLorentzVector& p1 = track1->GetMomentum();
+        const TLorentzVector& p2 = track2->GetMomentum();
+        const TLorentzVector& x1 = track1->GetFreezeoutPosition();
+        const TLorentzVector& x2 = track2->GetFreezeoutPosition();
+        fPdg1                    = track1->GetPdg();
+        fPdg2                    = track2->GetPdg();
         SetFreezeoutCoord1(x1.X(), x1.Y(), x1.Z(), x1.T());
         SetFreezeoutCoord2(x2.X(), x2.Y(), x2.Z(), x2.T());
-        SetTrueMomenta1(pt1.Px(), pt1.Py(), pt1.Pz(), pt1.E());
-        SetTrueMomenta2(pt2.Px(), pt2.Py(), pt2.Pz(), pt2.E());
+        SetTrueMomenta1(p1.Px(), p1.Py(), p1.Pz(), p1.E());
+        SetTrueMomenta2(p2.Px(), p2.Py(), p2.Pz(), p2.E());
         SetMomenta1(p1.Px(), p1.Py(), p1.Pz());
         SetMomenta2(p2.Px(), p2.Py(), p2.Pz());
 
@@ -189,29 +187,31 @@ namespace Hal {
         McTrack* imtr1 = (McTrack*) ((ComplexTrack*) fTrack1)->GetImgTrack();
         McTrack* imtr2 = (McTrack*) ((ComplexTrack*) fTrack2)->GetImgTrack();
         if (imtr1 && imtr2) {
-          const TLorentzVector& pt1 = imtr1->GetMomentum();
-          const TLorentzVector& pt2 = imtr2->GetMomentum();
-          const TLorentzVector& x1  = imtr1->GetFreezeoutPosition();
-          const TLorentzVector& x2  = imtr2->GetFreezeoutPosition();
-          fPdg1                     = imtr1->GetPdg();
-          fPdg2                     = imtr2->GetPdg();
+          const TLorentzVector& p1 = imtr1->GetMomentum();
+          const TLorentzVector& p2 = imtr2->GetMomentum();
+          const TLorentzVector& x1 = imtr1->GetFreezeoutPosition();
+          const TLorentzVector& x2 = imtr2->GetFreezeoutPosition();
+          fPdg1                    = imtr1->GetPdg();
+          fPdg2                    = imtr2->GetPdg();
           SetFreezeoutCoord1(x1.X(), x1.Y(), x1.Z(), x1.T());
           SetFreezeoutCoord2(x2.X(), x2.Y(), x2.Z(), x2.T());
-          SetTrueMomenta1(pt1.Px(), pt1.Py(), pt1.Pz(), pt1.E());
-          SetTrueMomenta2(pt2.Px(), pt2.Py(), pt2.Pz(), pt2.E());
+          SetTrueMomenta1(p1.Px(), p1.Py(), p1.Pz(), p1.E());
+          SetTrueMomenta2(p2.Px(), p2.Py(), p2.Pz(), p2.E());
+          SetMomenta1(p1.Px(), p1.Py(), p1.Pz());
+          SetMomenta2(p2.Px(), p2.Py(), p2.Pz());
 
         } else {
-          const TLorentzVector& p1  = fTrack1->GetMomentum();
-          const TLorentzVector& p2  = fTrack2->GetMomentum();
-          const TLorentzVector& pt1 = p1;
-          const TLorentzVector& pt2 = p2;
-          SetTrueMomenta1(pt1.Px(), pt1.Py(), pt1.Pz());
-          SetTrueMomenta2(pt2.Px(), pt2.Py(), pt2.Pz());
+          const TLorentzVector& p1 = fTrack1->GetMomentum();
+          const TLorentzVector& p2 = fTrack2->GetMomentum();
+          SetTrueMomenta1(p1.Px(), p1.Py(), p1.Pz());
+          SetTrueMomenta2(p2.Px(), p2.Py(), p2.Pz());
+          SetMomenta1(p1.Px(), p1.Py(), p1.Pz());
+          SetMomenta2(p2.Px(), p2.Py(), p2.Pz());
+          double l = 1E+6;
+          SetFreezeoutCoord1(l, l, l, l);
+          SetFreezeoutCoord2(-l, -l, -l, -l);
+          fPdg1 = fPdg2 = Hal::Const::DummyPID();
         }
-        const TLorentzVector& p1 = imtr1->GetMomentum();
-        const TLorentzVector& p2 = imtr2->GetMomentum();
-        SetMomenta1(p1.Px(), p1.Py(), p1.Pz());
-        SetMomenta2(p2.Px(), p2.Py(), p2.Pz());
 
       } break;
       case kComplexRe: {
@@ -233,17 +233,19 @@ namespace Hal {
         } else {
           SetTrueMomenta1(p1.Px(), p1.Py(), p1.Pz());
           SetTrueMomenta2(p2.Px(), p2.Py(), p2.Pz());
+          fPdg1 = fPdg2      = Hal::Const::DummyPID();
+          constexpr double l = 1E+6;
+          SetFreezeoutCoord1(l, l, l, l);
+          SetFreezeoutCoord2(-l, -l, -l, -l);
         }
         SetMomenta1(p1.Px(), p1.Py(), p1.Pz());
         SetMomenta2(p2.Px(), p2.Py(), p2.Pz());
       } break;
       case kNoMC: {
-        const TLorentzVector& p1  = fTrack1->GetMomentum();
-        const TLorentzVector& p2  = fTrack2->GetMomentum();
-        const TLorentzVector& pt1 = p1;
-        const TLorentzVector& pt2 = p2;
-        SetTrueMomenta1(pt1.Px(), pt1.Py(), pt1.Pz());
-        SetTrueMomenta2(pt2.Px(), pt2.Py(), pt2.Pz());
+        const TLorentzVector& p1 = fTrack1->GetMomentum();
+        const TLorentzVector& p2 = fTrack2->GetMomentum();
+        SetTrueMomenta1(p1.Px(), p1.Py(), p1.Pz());
+        SetTrueMomenta2(p2.Px(), p2.Py(), p2.Pz());
         SetMomenta1(p1.Px(), p1.Py(), p1.Pz());
         SetMomenta2(p2.Px(), p2.Py(), p2.Pz());
         return;

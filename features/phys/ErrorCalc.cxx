@@ -59,7 +59,7 @@ namespace Hal {
       Hal::Cout::Database({"Value", getForm(GetMeasuredValue()), " "});
       std::cout << Hal::Cout::GetDisableColor();
     }
-    return totalErr;
+    return fTotalSysError;
   }
 
   ErrorCalc::ErrorCalc(TString name, Double_t val, Double_t err) {
@@ -77,7 +77,7 @@ namespace Hal {
   }
 
   void ErrorCalc::AddSysError(TString name, Double_t value, Double_t statUncert) {
-    if (statUncert == -1) {
+    if (statUncert == -2) {
       statUncert = TMath::Abs(fMeasurement - value);
     } else if (statUncert < 0) {
       statUncert = fStatisticalUncert;

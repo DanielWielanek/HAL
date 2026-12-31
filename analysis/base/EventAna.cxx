@@ -49,6 +49,10 @@ namespace Hal {
   }
 
   Task::EInitFlag EventAna::Init() {
+    if (fInit) {
+      Cout::PrintInfo("EventAna: already initialized", EInfo::kError);
+      return Task::EInitFlag::kERROR;
+    }
     /* trying to set magfield */
     fPDG = TDatabasePDG::Instance();
 
@@ -188,21 +192,24 @@ namespace Hal {
   EventAna::EventAna(const EventAna& ana) :
     Task(),
     fFormatOption(ana.fFormatOption),
-    fProcessedEvents(ana.fProcessedEvents),
+    fProcessedEvents(0),
     fMixSize(ana.fMixSize),
     fEventCollectionsNo(ana.fEventCollectionsNo),
     fTiers(ana.fTiers),
     fPDG(ana.fPDG),
-    fComment(""),
+    fComment(ana.fComment),
     fInChain(ana.fInChain),
+    fTagList(ana.fTagList),
     fInFileName(ana.fInFileName),
     fDataFormatManager(ana.fDataFormatManager) {
     if (ana.fInit) { Cout::PrintInfo("EventAna: This object has been initialized, this may result in crash", EInfo::kWarning); }
     if (ana.fCutContainer) { fCutContainer = new CutContainer(*ana.fCutContainer); }
     fCurrentEventCollectionID = 0;
     fTaskID                   = fDataFormatManager->RegisterFormat();
-    if (fDataFormatManager->GetFormat(ana.fTaskID)) {
-      EventAna::SetFormat(fDataFormatManager->GetFormat(ana.fTaskID)->GetNewEvent());
+
+    for (auto depth : {EFormatDepth::kBuffered, EFormatDepth::kNonBuffered}) {
+      const Event* format = fDataFormatManager->GetFormat(ana.fTaskID, depth);
+      if (format) { fDataFormatManager->SetFormat(format->GetNewEvent(), fTaskID, depth); }
     }
   }
 

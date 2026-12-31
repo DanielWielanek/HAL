@@ -70,8 +70,13 @@ namespace Hal {
   CorrFit1DCF_Sum::~CorrFit1DCF_Sum() {}
 
   Double_t CorrFit1DCF_SumRsame::CalculateCF(const Double_t* x, const Double_t* params) const {
-    for (int i = 0; i < GetSubFunction(1)->GetParametersNo(); i++) {
-      fNewParams[i] = params[i + GetSubFunction(0)->GetParametersNo()];
+    int idx = GetSubFunction(0)->GetParametersNo();
+    for (int i = 0; i < fSecondParamtersNo; i++) {
+      if (i == fSecondRadius) {
+        fNewParams[i] = params[fFirstRadius];
+      } else {
+        fNewParams[i] = params[idx++];
+      }
     }
     fNewParams[fSecondRadius] = params[fFirstRadius];
     return Call(0, x, params) + Call(1, x, fNewParams);
@@ -81,44 +86,34 @@ namespace Hal {
     CorrFitMath1DCF(f1->GetParametersNo() + f2->GetParametersNo() - 1, 2) {
     SetSubfunction(f1, 0);
     SetSubfunction(f2, 1);
+    fFirstRadius       = f1->RadiusID();
+    fSecondRadius      = f2->RadiusID();
     fSecondParamtersNo = f2->GetParametersNo();
     fNewParams         = new Double_t[fSecondParamtersNo];
-    Int_t par1         = f1->GetParametersNo();
-    for (int i = 0; i < f1->GetParametersNo(); i++) {
-      SetParameterName(i, f1->GetParameterName(i));
-      if (f1->IsParFixed(i)) {
-        FixParameter(i, f1->GetParMin(i));
+    auto copyPar       = [&](CorrFit1DCF* f, int src, int dst) {
+      SetParameterName(dst, f->GetParameterName(src));
+      if (f->IsParFixed(src)) {
+        FixParameter(dst, f->GetParMin(src));
       } else {
-        SetParLimits(i, f1->GetParMin(i), f1->GetParMax(i));
+        SetParLimits(dst, f->GetParMin(src), f->GetParMax(src));
       }
-      if (i == RadiusID()) { fFirstRadius = i; }
+    };
+    const int par1 = f1->GetParametersNo();
+    for (int i = 0; i < par1; i++) {
+      copyPar(f1, i, i);
     }
-    for (int i = 0; i < f2->GetParametersNo(); i++) {
-      if (i == RadiusID()) { fSecondRadius = i; }
-      SetParameterName(i + par1, f2->GetParameterName(i));
-      if (i == RadiusID()) {
-        if (f2->IsParFixed(i)) {
-          FixParameter(i + par1, f1->GetParMin(i));
-        } else {
-          SetParLimits(i + par1, f1->GetParMin(i), f1->GetParMax(i));
-        }
-      } else {
-        if (f2->IsParFixed(i)) {
-          FixParameter(i + par1, f2->GetParMin(i));
-        } else {
-          SetParLimits(i + par1, f2->GetParMin(i), f2->GetParMax(i));
+    int idx = par1;
+    for (int i = 0; i < fSecondParamtersNo; i++) {
+      if (i == fSecondRadius) continue;
+      copyPar(f2, i, idx);
+      for (int j = 0; j < par1; j++) {
+        if (j == fFirstRadius) continue;
+        if (f1->GetParameterName(j) == f2->GetParameterName(i)) {
+          SetParameterName(j, f1->GetParameterName(j) + "_{1}");
+          SetParameterName(idx, f2->GetParameterName(i) + "_{2}");
         }
       }
-    }
-    for (int i = 0; i < f1->GetParametersNo(); i++) {
-      if (i == RadiusID()) continue;
-      for (int j = 0; j < f2->GetParametersNo(); j++) {
-        if (j == RadiusID()) continue;
-        if ((f1->GetParameterName(i) == f2->GetParameterName(j))) {
-          SetParameterName(i, GetParameterName(i) + "_{1}");
-          SetParameterName(par1 + j, GetParameterName(j + par1) + "_{2}");
-        }
-      }
+      ++idx;
     }
   }
 

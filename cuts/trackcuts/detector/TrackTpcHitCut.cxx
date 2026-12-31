@@ -8,13 +8,15 @@
  */
 #include "TrackTpcHitCut.h"
 
+#include "DataFormat.h"
 #include "ExpTrack.h"
 namespace Hal {
   TrackTpcHitCut::TrackTpcHitCut() : TrackExpCut(1) { SetUnitName("TpcHits [N]"); }
 
   Bool_t TrackTpcHitCut::Pass(Track* tr) {
     ExpTrack* track = (ExpTrack*) tr;
-    SetValue(track->GetNHits());
+    auto tpc        = (Hal::TpcTrack*) track->GetDetTrack(Hal::DetectorID::kTPC);
+    SetValue(tpc->GetNHits());
     return Validate();
   }
 

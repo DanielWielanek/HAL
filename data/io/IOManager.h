@@ -9,6 +9,7 @@
 #ifndef HAL_FEATURES_IO_STEER_IOMANAGER_H_
 #define HAL_FEATURES_IO_STEER_IOMANAGER_H_
 
+#include "StdTypes.h"
 #include <TList.h>
 #include <TObject.h>
 #include <TString.h>
@@ -58,6 +59,8 @@ namespace Hal {
     Int_t fEventJump = {1};
 
   protected:
+    TString fOutTreeName = {"HalTree"};
+    TString fOutFileName;
     InputDataInfo* fDataInfo = {nullptr};
     /**
      * list of branches
@@ -102,9 +105,9 @@ namespace Hal {
      * get entry from data
      * @param i entry number
      * @param flag entry flag if 1 get all branches
-     * @return
+     * @return 1 if ok, negative if something goes wrong
      */
-    virtual Int_t GetEntry(Int_t i, Int_t flag) = 0;
+    virtual ETripletStatus GetEntry(Int_t i, Int_t flag) = 0;
     /**
      * initialize this task
      * @return
@@ -115,11 +118,6 @@ namespace Hal {
      * @param field
      */
     virtual void SetField(MagField* field) { fField = field; };
-    /**
-     * set name of the output file
-     * @param name
-     */
-    virtual void SetOutput(TString /*name*/) {};
     /**
      * return magnetic field for this data
      * @return
@@ -260,6 +258,16 @@ namespace Hal {
      * @return number of events to skip
      */
     Int_t GetEventJump() const { return fEventJump; }
+    /**
+     * set output tree name
+     * @param
+     */
+    void SetOutTreeName(TString name) { fOutTreeName = name; }
+    /**
+     * set name of the output file
+     * @param name
+     */
+    void SetOutput(TString name) { fOutFileName = name; }
     virtual ~IOManager();
     ClassDef(IOManager, 1)
   };

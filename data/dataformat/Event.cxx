@@ -66,12 +66,16 @@ namespace Hal {
     for (auto i : other.fHiddenInfo) {
       fHiddenInfo.push_back(new TClonesArray(*i));
     }
+    for (int i = 0; i < fTotalTracksNo; i++) {
+      auto track = GetTrack(i);
+      track->SetEvent(this);
+    }
   }
 
   Event::~Event() {
+    delete fTracks;
+    delete fVertex;
     if (fTracks) {
-      delete fTracks;
-      delete fVertex;
       for (auto i : fHiddenInfo)
         delete i;
     }
@@ -127,6 +131,12 @@ namespace Hal {
   void Event::Compress(const CompressionMap& map) {
     Hal::Std::Core::CompressArray(fTracks, map);
     fTotalTracksNo = fTracks->GetEntriesFast();
+    for (int i = 0; i < fTotalTracksNo; i++) {
+      auto track = GetTrack(i);
+      track->SetThisID(i);
+      track->TranslateLinks(map);
+      if (track->fHiddenInfoType >= 0) { track->GetHiddenInfo()->SetId(i); }
+    }
   }
 
   void Event::ClearHiddenInfo(TString opt) {
@@ -171,10 +181,10 @@ namespace Hal {
       fTracks->ExpandCreateFast(fTotalTracksNo);
       TrackInterface* trInterface = source->GetTrackInterface();
       for (int i = 0; i < fTotalTracksNo; i++) {
+        source->FillTrackInterface(trInterface, i);
         Track* from = GetTrack(i);
         from->ResetTrack(i, this);
         from->SetID(trInterface->GetID());
-        source->FillTrackInterface(trInterface, i);
         from->SetCharge(trInterface->GetCharge());
         from->SetMotherIndex(trInterface->GetMotherIndex());
         if (trInterface->IsPrimary()) {
@@ -183,7 +193,7 @@ namespace Hal {
           from->SetSecondary(kFALSE);
         }
         from->EnableV0(kFALSE, kFALSE);
-        from->SetMomentum(trInterface->GetPz(), trInterface->GetPy(), trInterface->GetPz(), trInterface->GetE());
+        from->SetMomentum(trInterface->GetPx(), trInterface->GetPy(), trInterface->GetPz(), trInterface->GetE());
       }
     }
   }

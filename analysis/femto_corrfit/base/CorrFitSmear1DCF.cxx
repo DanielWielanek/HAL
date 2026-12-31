@@ -56,11 +56,11 @@ namespace Hal {
     TH2D newMatrix("newMatrix", "newMatrix", binsX, minX, maxX, binsX, minX, maxX);
     Hal::Spline2D spline(&matrix, "const");
     for (int i = 1; i <= binsX; i++) {
-      double x = matrix.GetXaxis()->GetBinCenter(i);
+      double x = newMatrix.GetXaxis()->GetBinCenter(i);
       for (int j = 1; j <= binsX; j++) {
-        double y   = matrix.GetYaxis()->GetBinCenter(j);
+        double y   = newMatrix.GetYaxis()->GetBinCenter(j);
         double val = spline.Eval(x, y);
-        newMatrix.GetBinContent(i, j, val);
+        newMatrix.SetBinContent(i, j, val);
       }
     }
     return newMatrix;
@@ -330,7 +330,7 @@ namespace Hal {
       }
     }
     Std::Math::DiagonalOnEmpty(smearMT);
-    Std::Math::NormalizeMatrix(smearMT, Std::Math::ENorm::kByColum);
+    Std::Math::NormalizeMatrix(smearMT, Std::Math::ENorm::kByColumn);
     auto rev    = smearMT.Invert();
     auto newDen = reversed * rev;
     TMatrixD reversedDen(nbins, 1);

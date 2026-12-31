@@ -14,10 +14,22 @@
 #include "ObjectMatrix.h"
 
 namespace Hal {
+  void ObjectMatrix_1::CleanUp() {
+    if (fArray) {
+      for (int i = 0; i < fSize; i++) {
+        delete fArray[i];
+      }
+      delete[] fArray;
+      delete[] fComments;
+      fArray    = nullptr;
+      fComments = nullptr;
+    }
+    fSize = 0;
+  }
   ObjectMatrix_1::ObjectMatrix_1(const ObjectMatrix_1& manager) :
     TNamed(manager), fSize(manager.fSize), fComments(NULL), fArray(NULL) {
     if (manager.fComments) {
-      fComments = new TString(fSize);
+      fComments = new TString[fSize];
       fArray    = new TObject*[fSize];
       for (int i = 0; i < fSize; i++) {
         fComments[i] = manager.fComments[i];
@@ -28,18 +40,10 @@ namespace Hal {
 
   ObjectMatrix_1& ObjectMatrix_1::operator=(const ObjectMatrix_1& manager) {
     if (this == &manager) { return *this; }
-    if (fSize > 0) {
-      for (int i = 0; i < fSize; i++) {
-        delete fArray[i];
-      }
-      delete[] fArray;
-      delete[] fComments;
-      fArray    = NULL;
-      fComments = NULL;
-    }
+    CleanUp();
     fSize = manager.fSize;
     if (manager.fSize > 0) {
-      fComments = new TString(fSize);
+      fComments = new TString[fSize];
       fArray    = new TObject*[fSize];
       for (int i = 0; i < fSize; i++) {
         fComments[i] = manager.fComments[i];
@@ -50,6 +54,7 @@ namespace Hal {
   }
 
   void ObjectMatrix_1::Init(Int_t size, const TObject* temp) {
+    CleanUp();
     fSize         = size;
     fArray        = new TObject*[fSize];
     fComments     = new TString[fSize];
@@ -60,10 +65,13 @@ namespace Hal {
     }
   }
 
-  Package* ObjectMatrix_1::Report() const {
+  Package* ObjectMatrix_1::Report(Bool_t clone) const {
     Package* pack = new Package(this);
     for (int i = 0; i < fSize; i++) {
-      pack->AddObject(fArray[i]);
+      if (clone) {
+        pack->AddObject(fArray[i]->Clone());
+      } else
+        pack->AddObject(fArray[i]);
     }
     return pack;
   }
@@ -77,6 +85,17 @@ namespace Hal {
     return list;
   }
 
+  void ObjectMatrix_2::CleanUp() {
+    if (fArray) {
+      for (int i = 0; i < fSize; i++) {
+        delete fArray[i];
+      }
+      delete[] fArray;
+      fArray = nullptr;
+    }
+    fSize = 0;
+  }
+
   ObjectMatrix_2::ObjectMatrix_2(const ObjectMatrix_2& manager) : TNamed(manager), fSize(manager.fSize), fArray(NULL) {
     if (manager.fArray) {
       fArray = new ObjectMatrix_1*[fSize];
@@ -88,10 +107,7 @@ namespace Hal {
 
   ObjectMatrix_2& ObjectMatrix_2::operator=(const ObjectMatrix_2& manager) {
     if (this == &manager) { return *this; }
-    if (fSize > 0) {
-      delete[] fArray;
-      fArray = NULL;
-    }
+    CleanUp();
     fSize = manager.fSize;
     if (manager.fSize > 0) {
       fArray = new ObjectMatrix_1*[fSize];
@@ -103,6 +119,7 @@ namespace Hal {
   }
 
   void ObjectMatrix_2::Init(Int_t sizeX, Int_t sizeY, const TObject* temp) {
+    CleanUp();
     fSize         = sizeX;
     fArray        = new ObjectMatrix_1*[fSize];
     TString title = Form("%s[%%i]", temp->GetName());
@@ -115,10 +132,10 @@ namespace Hal {
     }
   }
 
-  Package* ObjectMatrix_2::Report() const {
+  Package* ObjectMatrix_2::Report(Bool_t clone) const {
     Package* pack = new Package(this);
     for (int i = 0; i < fSize; i++) {
-      pack->AddObject(fArray[i]->Report());
+      pack->AddObject(fArray[i]->Report(clone));
     }
     return pack;
   }
@@ -134,12 +151,7 @@ namespace Hal {
     return list;
   }
 
-  ObjectMatrix_2::~ObjectMatrix_2() {
-    if (fArray == NULL) return;
-    for (int i = 0; i < fSize; i++)
-      delete fArray[i];
-    delete[] fArray;
-  }
+  ObjectMatrix_2::~ObjectMatrix_2() { CleanUp(); }
 
   ObjectMatrix_3::ObjectMatrix_3(const ObjectMatrix_3& manager) : TNamed(manager), fSize(manager.fSize), fArray(NULL) {
     if (manager.fArray) {
@@ -152,10 +164,7 @@ namespace Hal {
 
   ObjectMatrix_3& ObjectMatrix_3::operator=(const ObjectMatrix_3& manager) {
     if (this == &manager) { return *this; }
-    if (fSize > 0) {
-      delete[] fArray;
-      fArray = NULL;
-    }
+    CleanUp();
     fSize = manager.fSize;
     if (manager.fSize > 0) {
       fArray = new ObjectMatrix_2*[fSize];
@@ -167,6 +176,7 @@ namespace Hal {
   }
 
   void ObjectMatrix_3::Init(Int_t sizeX, Int_t sizeY, Int_t sizeZ, const TObject* temp) {
+    CleanUp();
     fSize        = sizeX;
     fArray       = new ObjectMatrix_2*[fSize];
     TString name = "";
@@ -180,10 +190,10 @@ namespace Hal {
     }
   }
 
-  Package* ObjectMatrix_3::Report() const {
+  Package* ObjectMatrix_3::Report(Bool_t clone) const {
     Package* pack = new Package(this);
     for (int i = 0; i < fSize; i++) {
-      pack->AddObject(fArray[i]->Report());
+      pack->AddObject(fArray[i]->Report(clone));
     }
     return pack;
   }
@@ -201,12 +211,18 @@ namespace Hal {
     return list;
   }
 
-  ObjectMatrix_3::~ObjectMatrix_3() {
-    if (fArray == NULL) return;
-    for (int i = 0; i < fSize; i++)
-      delete fArray[i];
-    delete[] fArray;
+  void ObjectMatrix_3::CleanUp() {
+    if (fArray) {
+      for (int i = 0; i < fSize; i++) {
+        delete fArray[i];
+      }
+      delete[] fArray;
+      fArray = nullptr;
+    }
+    fSize = 0;
   }
+
+  ObjectMatrix_3::~ObjectMatrix_3() { CleanUp(); }
 
   ObjectMatrix_4::ObjectMatrix_4(const ObjectMatrix_4& manager) : TNamed(manager), fSize(manager.fSize), fArray(NULL) {
     if (manager.fArray) {
@@ -219,10 +235,7 @@ namespace Hal {
 
   ObjectMatrix_4& ObjectMatrix_4::operator=(const ObjectMatrix_4& manager) {
     if (this == &manager) { return *this; }
-    if (fSize > 0) {
-      delete[] fArray;
-      fArray = NULL;
-    }
+    CleanUp();
     fSize = manager.fSize;
     if (manager.fSize > 0) {
       fArray = new ObjectMatrix_3*[fSize];
@@ -234,6 +247,7 @@ namespace Hal {
   }
 
   void ObjectMatrix_4::Init(Int_t sizeX, Int_t sizeY, Int_t sizeZ, Int_t sizeD, const TObject* temp) {
+    CleanUp();
     fSize         = sizeX;
     fArray        = new ObjectMatrix_3*[fSize];
     TString title = Form("%s[%%i]", temp->GetName());
@@ -246,10 +260,10 @@ namespace Hal {
     }
   }
 
-  Package* ObjectMatrix_4::Report() const {
+  Package* ObjectMatrix_4::Report(Bool_t clone) const {
     Package* pack = new Package(this);
     for (int i = 0; i < fSize; i++) {
-      pack->AddObject(fArray[i]->Report());
+      pack->AddObject(fArray[i]->Report(clone));
     }
     return pack;
   }
@@ -269,10 +283,16 @@ namespace Hal {
     return list;
   }
 
-  ObjectMatrix_4::~ObjectMatrix_4() {
-    if (fArray == NULL) return;
-    for (int i = 0; i < fSize; i++)
-      delete fArray[i];
-    delete[] fArray;
+  void ObjectMatrix_4::CleanUp() {
+    if (fArray) {
+      for (int i = 0; i < fSize; i++) {
+        delete fArray[i];
+      }
+      delete[] fArray;
+      fArray = nullptr;
+    }
+    fSize = 0;
   }
+
+  ObjectMatrix_4::~ObjectMatrix_4() { CleanUp(); }
 }  // namespace Hal

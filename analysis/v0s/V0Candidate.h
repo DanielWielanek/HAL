@@ -29,7 +29,7 @@ namespace Hal {
      * @param mPos mass of positive daughter
      * @param mNeg mass of negative daughter
      */
-    virtual void MakeV0(Double_t mPos, Double_t mNeg, Int_t pidThis, Int_t pidPos, Int_t pidNeg) = 0;
+    virtual Bool_t MakeV0(Double_t mPos, Double_t mNeg, Int_t pidThis, Int_t pidPos, Int_t pidNeg) = 0;
     /**
      *
      * @return reference to V0Track
@@ -40,6 +40,7 @@ namespace Hal {
      * @return
      */
     const TVector3& GetDCA() const { return fDCA; }
+    Bool_t Init(Int_t taskId) { return kFALSE; }
     virtual ~V0Candidate();
     ClassDef(V0Candidate, 1)
   };

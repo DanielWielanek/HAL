@@ -21,6 +21,7 @@ namespace Hal {
   enum class ECutUpdate { kNo = -1, kEvent = 0, kTrack = 1, kTwoTrack = 2, kTwoTrackBackground = 3 };
 
   enum class EFormatDepth { kAll, kBuffered, kNonBuffered };
+  enum class ETripletStatus { kGood, kUndefined, kBad };
 
 }  // namespace Hal
 

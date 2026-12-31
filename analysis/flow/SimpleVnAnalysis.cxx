@@ -25,18 +25,7 @@
 
 namespace Hal {
   SimpleVnAnalysis::SimpleVnAnalysis(Double_t n) :
-    TrackAna(),
-    fBinsX(1),
-    fBinsY(1),
-    fVarX(NULL),
-    fVarY(NULL),
-    fMinX(0),
-    fMinY(0),
-    fMaxX(1),
-    fMaxY(0),
-    fN(n),
-    fPhi(0.0),
-    fNDim(2) {}
+    TrackAna(), fBinsX(1), fBinsY(1), fMinX(0), fMinY(0), fMaxX(1), fMaxY(0), fN(n), fPhi(0.0), fNDim(2) {}
 
   void SimpleVnAnalysis::ProcessTrack() {
     Double_t px     = fCurrentTrack->GetPx();
@@ -100,7 +89,7 @@ namespace Hal {
         Cout::PrintInfo("No FlowVariable on Y, it will be empty", EInfo::kLowWarning);
         fVarY = new FlowVirtualVariable();
         fNDim = 1;
-        SetAxis(1, 0, 1, 1);
+        SetAxis(1, 0, 1, 'y');
       }
       if (!fVarX->Init(GetTaskID())) { return Task::EInitFlag::kERROR; }
       if (!fVarY->Init(GetTaskID()) && fNDim == 2) { return Task::EInitFlag::kERROR; }
@@ -184,10 +173,14 @@ namespace Hal {
   }
 
   SimpleVnAnalysis::~SimpleVnAnalysis() {
-    for (int i = 0; i < fTrackCollectionsNo; i++) {
-      delete fHistos[i];
+    if (fHistos) {
+      for (int i = 0; i < fTrackCollectionsNo; i++) {
+        delete fHistos[i];
+      }
+      delete[] fHistos;
     }
-    delete[] fHistos;
+    delete fVarX;
+    delete fVarY;
   }
 
   void SimpleVnAnalysis::SetFlowVariableX(const FlowVariable& var) { fVarX = var.MakeCopy(); }

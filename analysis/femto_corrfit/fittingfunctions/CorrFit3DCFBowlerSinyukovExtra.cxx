@@ -9,6 +9,7 @@
 #include "CorrFit3DCFBowlerSinyukovExtra.h"
 
 #include <TVector3.h>
+#include <iostream>
 
 namespace Hal {
   Double_t CorrFit3DCFBowlerSinyukovEllipse::CalculateCF(const Double_t* x, const Double_t* params) const {

@@ -19,7 +19,6 @@ namespace Hal {
   VirtualIOManager::VirtualIOManager(VirtualSource* source, Int_t events) :
     Hal::IOManager(Hal::InputDataInfo("/dev/null")),
     fInFileName("/dev/null"),
-    fOutTreeName("HalTree"),
     fEntries(events),
     fInFile(nullptr),
     fOutFile(nullptr),
@@ -43,12 +42,12 @@ namespace Hal {
     if (toFile) { fOutTree->Branch(name, obj); }
   }
 
-  Int_t VirtualIOManager::GetEntry(Int_t i, Int_t flag) {
+  ETripletStatus VirtualIOManager::GetEntry(Int_t i, Int_t flag) {
     if (i < fEntries) {
       if (fSource) fSource->GetEvent(i, flag);
-      return 1;
+      return ETripletStatus::kGood;
     }
-    return 0;
+    return ETripletStatus::kBad;
   }
 
   TFile* VirtualIOManager::GetInFile() { return fInFile; }

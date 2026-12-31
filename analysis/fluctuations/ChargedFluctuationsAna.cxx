@@ -11,6 +11,7 @@
 
 #include "Cout.h"
 #include "CutContainer.h"
+#include "CutOptions.h"
 #include "CutsAndMonitors.h"
 #include "DataFormat.h"
 #include "DataFormatManager.h"
@@ -51,7 +52,7 @@ namespace Hal {
         if (fCutContainer->PassTrack(fCurrentTrack, j + step)) ++fCounts[j];
       }
     }
-    for (int j = 0; j < fTrackColsHalf * 2; j += 2) {
+    for (int j = 0; j < fTrackColsHalf; j++) {
       fHistogram->Fill(fCurrentEventCollectionID, j, fCounts[2 * j], fCounts[2 * j + 1], evProperty);
     }
   }
@@ -59,7 +60,10 @@ namespace Hal {
   Task::EInitFlag ChargedFluctuationsAna::Init() {
     if (TrackAna::Init() == Task::EInitFlag::kFATAL) return Task::EInitFlag::kFATAL;
     fTrackColsHalf = fCutContainer->GetTrackCollectionsNo() / fCutContainer->GetEventCollectionsNo();
-    if (fTrackColsHalf % 2 == 1) return Task::EInitFlag::kFATAL;
+    if (fTrackColsHalf != 8) {
+      Cout::PrintInfo("ChargedFluctuationsAna requires exactly 8 track collections per event collection", EInfo::kError);
+      return Task::EInitFlag::kFATAL;
+    }
     fCounts.resize(fTrackColsHalf);
     fTrackColsHalf = fTrackColsHalf / 2;
     fHistogram     = new HistogramManager_2_3D<TH3D>();
@@ -92,7 +96,7 @@ namespace Hal {
     Package* report = TrackAna::Report();
     for (int i = 0; i < fHistogram->GetSize(); i++) {
       for (int j = 0; j < fHistogram->Get(i)->GetSize(); j++) {
-        report->AddObject(fHistogram->At(i, j));
+        report->AddObject(fHistogram->At(i, j)->Clone());
       }
     }
     return report;
@@ -158,30 +162,19 @@ namespace Hal {
     fEventMax  = max;
   }
 
-  TString ChargedFluctuationsAna::CleanOpt(Option_t* opt, Int_t cut) const {
-    TString newOpt = opt;
-    TPRegexp reg("{[x0-9]*}");
-    reg.Substitute(newOpt, "", "g");
-    while (newOpt.Contains("++"))
-      newOpt = newOpt.ReplaceAll("++", "+");
-    if (newOpt.BeginsWith("+")) newOpt = newOpt(1, newOpt.Length() - 1);
-    if (newOpt.EndsWith("+")) newOpt = newOpt(0, newOpt.Length() - 1);
-    if (cut < 0) return newOpt;
-    if (newOpt.Length() > 0)
-      newOpt = Form("%s+{%i}", newOpt.Data(), cut);
-    else
-      newOpt = Form("{%i}", cut);
-    return newOpt;
-  }
-
   void ChargedFluctuationsAna::AddCut(const TrackCut& pos, const TrackCut& neg, Option_t* opt) {
-    if (pos.GetCollectionID() == neg.GetCollectionID()) {
-      Cout::PrintInfo("cannot add two cuts with the same collection ID by ChargedFluctuationsAna::AddCut!", EInfo::kLowWarning);
+    const auto posIDs = CutOptions(opt, pos.GetCollectionID()).GetCollectionsIds();
+    const auto negIDs = CutOptions(opt, neg.GetCollectionID()).GetCollectionsIds();
+    if (posIDs.size() != negIDs.size()) {
+      Cout::PrintInfo("Incompatible number of collections", EInfo::kError);
+      return;
     }
-    if (TMath::Abs(pos.GetCollectionID() - neg.GetCollectionID()) != 1) {
-      Cout::PrintInfo("cannot add two cuts with delta collection ID!=1 by ChargedFluctuationsAna::AddCut!", EInfo::kLowWarning);
+    for (size_t i = 0; i < posIDs.size(); i++) {
+      if (posIDs[i] < 0 || posIDs[i] > 6 || posIDs[i] % 2 != 0 || negIDs[i] != posIDs[i] + 1) {
+        Cout::PrintInfo("Invalid pair of collection IDs", EInfo::kError);
+        return;
+      }
     }
-    TString option = CleanOpt(opt, -1);
     TrackAna::AddCut(pos, opt);
     TrackAna::AddCut(neg, opt);
   }
@@ -191,6 +184,10 @@ namespace Hal {
   void ChargedFluctuationsAna::AddCutsAndMonitors(const CutsAndMonitors& posTrack,
                                                   const CutsAndMonitors& negTrack,
                                                   Option_t* /*opt*/) {
+    if (posTrack.GetNCuts() == 0 || negTrack.GetNCuts() == 0) {
+      Cout::PrintInfo("ChargedFluctuationsAna: Empty cut collection", EInfo::kError);
+      return;
+    }
     if (posTrack.GetCut(0)->GetCollectionID() == negTrack.GetCut(0)->GetCollectionID()) {
       Cout::PrintInfo("cannot add two cuts with the same collection ID by NicaChargedFluctuationsAna::AddCut!",
                       EInfo::kLowWarning);

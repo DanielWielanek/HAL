@@ -44,9 +44,11 @@ namespace Hal {
   }
 
   void FastHist1D::LabelizeAxis(const std::vector<TString>& labels) {
-    fLabelsX = labels;
-    fMinX    = -0.5;
-    fMaxX    = -0.5 + labels.size();
+    fLabelsX     = labels;
+    fMinX        = -0.5;
+    fMaxX        = -0.5 + labels.size();
+    fBinsNoX     = labels.size() + 2;
+    fTotalBinsNo = fBinsNoX;
     Initialize();
   }
 
@@ -108,10 +110,12 @@ namespace Hal {
       fMinX    = -0.5;
       fMaxX    = -0.5 + labels.size();
       fLabelsX = labels;
+      fBinsNoX = labels.size() + 2;
     } else {
       fMinY    = -0.5;
       fMaxY    = -0.5 + labels.size();
       fLabelsY = labels;
+      fBinsNoY = labels.size() + 2;
     }
     Initialize();
   }
@@ -217,14 +221,17 @@ namespace Hal {
       fMinX    = -0.5;
       fMaxX    = -0.5 + labels.size();
       fLabelsX = labels;
+      fBinsNoX = labels.size() + 2;
     } else if (axis == 'y') {
       fMinY    = -0.5;
       fMaxY    = -0.5 + labels.size();
       fLabelsY = labels;
+      fBinsNoY = labels.size() + 2;
     } else {
       fMinZ    = -0.5;
       fMaxZ    = -0.5 + labels.size();
       fLabelsZ = labels;
+      fBinsNoZ = labels.size() + 2;
     }
     Initialize();
   }

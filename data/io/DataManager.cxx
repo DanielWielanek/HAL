@@ -28,7 +28,7 @@ namespace Hal {
 
   Int_t DataManager::GetEntries() const { return fManager->GetEntries(); }
 
-  Int_t DataManager::GetEntry(Int_t i, Int_t flag) { return fManager->GetEntry(i, flag); }
+  ETripletStatus DataManager::GetEntry(Int_t i, Int_t flag) { return fManager->GetEntry(i, flag); }
 
   Bool_t DataManager::Init() { return fManager->Init(); }
 

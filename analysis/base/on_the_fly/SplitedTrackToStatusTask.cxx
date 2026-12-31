@@ -33,7 +33,7 @@ namespace Hal {
     if (stat == Task::EInitFlag::kFATAL) return stat;
     const Event* ev = DataFormatManager::Instance()->GetFormat(GetTaskID(), EFormatDepth::kNonBuffered);
     if (ev->InheritsFrom("Hal::ComplexEvent")) {
-      fCurrentEvent          = fMemoryMap->GetTemporaryEvent();
+      fCurrentEvent          = fMemoryMap->GetRawPointerToEvent();
       DataManager* ioManager = DataManager::Instance();
       ioManager->Register(Form("%s.", fCurrentEvent->ClassName()), "HalEvents", fCurrentEvent, kFALSE);
       return Task::EInitFlag::kSUCCESS;
@@ -80,7 +80,6 @@ namespace Hal {
       Track* mc_track             = complex_track->GetImgTrack();
       Track* reco_track           = complex_track->GetRealTrack();
       if (mc_track != nullptr) {
-        mc_track->SetStatus(0);
         Int_t mc_id = mc_track->GetThisID();
         if (fArraySim[mc_id] == 0) {
           reco_track->SetStatus(0);  // good reconstructed mc-track

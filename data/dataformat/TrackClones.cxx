@@ -16,7 +16,10 @@
 namespace Hal {
   TrackClones::TrackClones(TString className, TString branchname, TString dirname) :
     fBranchName(branchname), fDirName(dirname), fClones(NULL) {
-    if (className != "") { fClones = new TClonesArray(className); }
+    if (className != "") {
+      fOwnClones = kTRUE;
+      fClones    = new TClonesArray(className);
+    }
   }
 
   void TrackClones::Register(Bool_t write) {
@@ -26,13 +29,14 @@ namespace Hal {
 
   void TrackClones::GetFromTree() {
     if (fClones) { delete fClones; }
-    fClones = NULL;
-    fClones = (TClonesArray*) DataManager::Instance()->GetObject(fBranchName);
+    fClones    = NULL;
+    fClones    = (TClonesArray*) DataManager::Instance()->GetObject(fBranchName);
+    fOwnClones = false;
     if (fClones == NULL) { Cout::PrintInfo(Form("Branch %s not found!", fBranchName.Data()), EInfo::kError); }
   }
 
   TrackClones::~TrackClones() {
-    if (fClones) delete fClones;
+    if (fClones && fOwnClones) delete fClones;
   }
 
   Bool_t TrackClones::ExistInTree() const {

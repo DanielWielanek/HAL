@@ -9,6 +9,7 @@
 
 #include "DataFormat.h"
 
+
 namespace Hal {
 
   void CutMonitorFieldIdTranslator::SwitchToRe() {
@@ -21,6 +22,22 @@ namespace Hal {
     for (int i = 0; i < 3; i++) {
       if (!Hal::DataFieldID::IsIm(fFieldIds[i])) fFieldIds[i] += Hal::DataFieldID::ImStep;
     }
+  }
+
+  TString CutMonitorFieldIdTranslator::GetLogName(const TString& className, std::initializer_list<TString> names) const {
+    TString result = className + "(";
+    int i          = 0;
+    for (const auto& name : names) {
+      if (i > 0) result += ", ";
+      if (name.IsNull() || name == "[]" || name == ",") {
+        result += Form("ID=%i", GetFieldFull(i));
+      } else {
+        result += Form("%s[ID=%i]", name.Data(), GetFieldFull(i));
+      }
+      i++;
+    }
+    result += ")";
+    return result;
   }
 
 } /* namespace Hal */

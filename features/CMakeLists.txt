@@ -101,7 +101,7 @@ Set(LINKDEF HalFeaturesLinkDef.h)
 Set(LIBRARY_NAME HalFeatures)
 Set(DEPENDENCIES ROOT::Gui ROOT::Core ROOT::RIO ROOT::Net ROOT::Hist ROOT::Graf ROOT::Graf3d ROOT::Gpad 
   ROOT::Tree ROOT::Rint ROOT::Postscript ROOT::Matrix ROOT::Physics ROOT::MathCore 
-  ROOT::Thread ROOT::XMLParser ROOT::XMLIO ROOT::SQLIO ROOT::EG GSL::gsl GSL::gslcblas )
+  ROOT::Thread ROOT::XMLParser ROOT::XMLIO ROOT::EG GSL::gsl GSL::gslcblas )
 
 
 if(WARNING_FLAGS)

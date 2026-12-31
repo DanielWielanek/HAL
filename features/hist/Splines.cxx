@@ -22,44 +22,47 @@
 #include <TMathBase.h>
 #include <TMatrixDfwd.h>
 #include <TMatrixT.h>
+
 #include <iostream>
+#include <memory>
 
 namespace Hal {
-  Spline1D::Spline1D(TH1* h, Double_t begval, Double_t endval) :
-    fXaxis(NULL), fNbins(0), fA(NULL), fB(NULL), fC(NULL), fAe(NULL) {
+  Spline1D::Spline1D(const TH1* h, Double_t begval, Double_t endval) : fXaxis(NULL), fNbins(0) {
     if (h == NULL) return;
-    fXaxis = (TAxis*) h->GetXaxis()->Clone();
-    fNbins = fXaxis->GetNbins();
-    fA     = new Double_t[fNbins + 1];
-    fB     = new Double_t[fNbins + 1];
-    fC     = new Double_t[fNbins + 1];
-    fAe    = new Double_t[fNbins + 1];
-    fBe    = new Double_t[fNbins + 1];
-    SetFirstBin(h, begval, (Bool_t) begval);
-    SetLastBin(h, endval, (Bool_t) endval);
+    auto copyH = std::unique_ptr<TH1>(static_cast<TH1*>(h->Clone()));
+    fXaxis     = (TAxis*) h->GetXaxis()->Clone();
+    fNbins     = fXaxis->GetNbins();
+    Hal::Std::Core::ResizeVector1D(fA, fNbins + 1);
+    Hal::Std::Core::ResizeVector1D(fB, fNbins + 1);
+    Hal::Std::Core::ResizeVector1D(fAe, fNbins + 1);
+    Hal::Std::Core::ResizeVector1D(fC, fNbins + 1);
+    SetFirstBin(copyH.get(), begval, (Bool_t) begval);
+    SetLastBin(copyH.get(), endval, (Bool_t) endval);
     for (int i = 2; i < fXaxis->GetNbins(); i++) {
-      Double_t x1 = h->GetBinCenter(i - 1);
-      Double_t x2 = h->GetBinCenter(i);
-      Double_t x3 = h->GetBinCenter(i + 1);
-      Double_t y1 = h->GetBinContent(i - 1);
-      Double_t y2 = h->GetBinContent(i);
-      Double_t y3 = h->GetBinContent(i + 1);
+      Double_t x1 = copyH->GetBinCenter(i - 1);
+      Double_t x2 = copyH->GetBinCenter(i);
+      Double_t x3 = copyH->GetBinCenter(i + 1);
+      Double_t y1 = copyH->GetBinContent(i - 1);
+      Double_t y2 = copyH->GetBinContent(i);
+      Double_t y3 = copyH->GetBinContent(i + 1);
       Double_t A, B, C;
       CalcParams(x1, y1, x2, y2, x3, y3, A, B, C);
       fA[i]  = A;
       fB[i]  = B;
       fC[i]  = C;
-      fAe[i] = TMath::Abs(A * h->GetBinContent(i) / h->GetBinError(i));
+      fAe[i] = copyH->GetBinError(i);
     }
   }
 
   Double_t Spline1D::Eval(Double_t x) const {
     Int_t bin = fXaxis->FindBin(x);
+    bin       = std::clamp(bin, 1, fNbins);
     return fA[bin] + fB[bin] * x + fC[bin] * x * x;
   }
 
   Double_t Spline1D::GetError(Double_t x) const {
     Int_t bin = fXaxis->FindBin(x);
+    bin       = std::clamp(bin, 1, fNbins);
     return fAe[bin];
   }
 
@@ -112,38 +115,29 @@ namespace Hal {
   }
 
   void Spline1D::Refit() {
-    Double_t* tempA = new Double_t[fNbins + 1];
-    Double_t* tempB = new Double_t[fNbins + 1];
-    Double_t* tempC = new Double_t[fNbins + 1];
+    std::vector<double> tempA(fNbins + 1), tempB(fNbins + 1), tempC(fNbins + 1);
+    auto eval = [&](int bin, double x) {
+      bin = std::clamp(bin, 1, fNbins);
+      return fA[bin] + x * (fB[bin] + x * fC[bin]);
+    };
+    Double_t A, B, C;
     for (int i = 1; i <= fNbins; i++) {
-      Double_t bin_width = fXaxis->GetBinWidth(i);
-      Double_t x2        = fXaxis->GetBinCenter(i);
-      Double_t x1        = x2 - bin_width * 0.5;
-      Double_t x3        = x2 + bin_width * 0.5;
-      Double_t y2        = Eval(x2);
-      Double_t epsilon   = bin_width * 0.001;
-      Double_t y1_p      = Eval(x1 + epsilon);
-      Double_t y1_m      = Eval(x1 - epsilon);
-      if (i == 1) { y1_m = y1_p = Eval(x1 - bin_width * 0.5); }
-      Double_t y3_p = Eval(x3 + epsilon);
-      Double_t y3_m = Eval(x3 - epsilon);
-      if (i == fNbins) { y3_p = y3_m = Eval(x3); }
-      Double_t y1 = (y1_p + y1_m) * 0.5;
-      Double_t y3 = (y3_p + y3_m) * 0.5;
-      Double_t A, B, C;
+      double x1 = fXaxis->GetBinLowEdge(i);
+      double x2 = fXaxis->GetBinCenter(i);
+      double x3 = fXaxis->GetBinUpEdge(i);
+
+      double y1 = 0.5 * (eval(i - 1, x1) + eval(i, x1));
+      double y2 = eval(i, x2);
+      double y3 = 0.5 * (eval(i, x3) + eval(i + 1, x3));
       CalcParams(x1, y1, x2, y2, x3, y3, A, B, C);
       tempA[i] = A;
       tempB[i] = B;
       tempC[i] = C;
     }
-    for (int i = 0; i <= fNbins; i++) {
-      fA[i] = tempA[i];
-      fB[i] = tempB[i];
-      fC[i] = tempC[i];
-    }
-    delete[] tempA;
-    delete[] tempB;
-    delete[] tempC;
+
+    fA = tempA;
+    fB = tempB;
+    fC = tempC;
   }
 
   void Spline1D::SetFirstBin(TH1* h, Double_t begval, Bool_t use_begval) {
@@ -171,15 +165,14 @@ namespace Hal {
     Double_t x2 = h->GetBinCenter(fNbins);
     Double_t y2 = h->GetBinContent(fNbins);
     Double_t y1 = h->GetBinContent(fNbins - 1);
-    Double_t x1, x3, y3;
+    Double_t x1 = h->GetBinCenter(fNbins - 1);
+    Double_t x3, y3;
     if (use_endval) {
-      x1 = h->GetBinCenter(fNbins - 1);
       x3 = h->GetXaxis()->GetBinUpEdge(fNbins);
       y3 = endval;
     } else {
-      x1 = h->GetBinCenter(fNbins - 1);
       x3 = x2 + h->GetBinWidth(fNbins) * 0.5 + h->GetBinWidth(fNbins - 1) * 0.5;
-      y3 = y1 + (y2 - y1);
+      y3 = y2 + (y2 - y1);
     }
     Double_t A, B, C;
     CalcParams(x1, y1, x2, y2, x3, y3, A, B, C);
@@ -192,7 +185,7 @@ namespace Hal {
   TH1D* Spline1D::GetTHD(TString name) const {
     TH1D* res = new TH1D(name, name, fXaxis->GetNbins(), fXaxis->GetXmin(), fXaxis->GetXmax());
     res->SetXTitle(fXaxis->GetTitle());
-    for (int i = 0; i <= fXaxis->GetNbins() + 2; i++) {
+    for (int i = 0; i <= fXaxis->GetNbins() + 1; i++) {
       Double_t x = fXaxis->GetBinCenter(i);
       //	Double_t y =  fA[i]+fB[i]*x+fC[i]*x*x;
       res->SetBinContent(i, Eval(x));
@@ -202,16 +195,10 @@ namespace Hal {
   }
 
   Spline1D::~Spline1D() {
-    if (fXaxis) {
-      delete fXaxis;
-      delete[] fA;
-      delete[] fB;
-      delete[] fAe;
-      delete[] fC;
-    }
+    if (fXaxis) { delete fXaxis; }
   }
 
-  Spline2D::Spline2D(TH2* h, Option_t* opt_int) : fXaxis(NULL), fYaxis(NULL), fNbinsX(0), fNbinsY(0), fA() {
+  Spline2D::Spline2D(const TH2* h, Option_t* opt_int) : fXaxis(NULL), fYaxis(NULL), fNbinsX(0), fNbinsY(0), fA() {
     if (h == nullptr) {
       Hal::Cout::Text("making copy Spline with null histogram");
       return;
@@ -276,14 +263,15 @@ namespace Hal {
     }
     // fix conrners
     for (int p = 0; p < 9; p++) {
-      fA[0][0][p]                 = fA[1][1][p];
-      fA[fNbinsX + 1][0][p]       = fA[fNbinsX][1][p];
-      fA[0][fNbinsY + 1][p]       = fA[1][fNbinsY][p];
-      fA[fNbinsX + 1][fNbinsY][p] = fA[fNbinsX][fNbinsY][p];
+      fA[0][0][p]                     = fA[1][1][p];
+      fA[fNbinsX + 1][0][p]           = fA[fNbinsX][1][p];
+      fA[0][fNbinsY + 1][p]           = fA[1][fNbinsY][p];
+      fA[fNbinsX + 1][fNbinsY + 1][p] = fA[fNbinsX][fNbinsY][p];
     }
 
     delete temp_histo;
   }
+
   Spline2D::Spline2D(const Spline2D& other) : TObject(other) {
     if (other.fXaxis) fXaxis = (TAxis*) other.fXaxis->Clone();
     if (other.fYaxis) fYaxis = (TAxis*) other.fYaxis->Clone();
@@ -294,52 +282,39 @@ namespace Hal {
   }
 
   void Spline2D::Refit() {
-    Double_t Params[9];
-    Array_3<Double_t> tempA(fXaxis->GetNbins() + 2, fYaxis->GetNbins() + 2, 9);
+    Double_t params[9];
+    Array_3<Double_t> tempA(fA);
+    auto eval = [&](int ix, int iy, double x, double y) {
+      double x2 = x * x;
+      double y2 = y * y;
+      return fA[ix][iy][0] + fA[ix][iy][1] * x + fA[ix][iy][2] * y + fA[ix][iy][3] * x * y + fA[ix][iy][4] * x2
+             + fA[ix][iy][5] * y2 + fA[ix][iy][6] * x2 * y + fA[ix][iy][7] * x * y2 + fA[ix][iy][8] * x2 * y2;
+    };
     for (int i = 1; i <= fNbinsX; i++) {
-      Double_t x[3];
-      Double_t dx = fXaxis->GetBinWidth(i) * 0.5;
-      x[0]        = fXaxis->GetBinCenter(i) - dx;
-      x[1]        = fXaxis->GetBinCenter(i);
-      x[2]        = fXaxis->GetBinCenter(i) + dx;
-
-      Double_t ex  = dx * 0.01;
-      Double_t x0p = x[0] + ex;
-      Double_t x0m = x[0] - ex;
-      Double_t x2p = x[2] + ex;
-      Double_t x2m = x[2] - ex;
-      Double_t X   = x[1];
-
-      for (int j = 1; j <= fYaxis->GetNbins(); j++) {
-        Double_t y[3];
-        Double_t dy = fYaxis->GetBinWidth(j) * 0.5;
-        Double_t ey = dy * 0.01;
-        y[0]        = fYaxis->GetBinCenter(j) - dy;
-        y[1]        = fYaxis->GetBinCenter(j);
-        y[2]        = fYaxis->GetBinCenter(j) + dy;
-
-        Double_t y0p = y[0] + ey;
-        Double_t y0m = y[0] - ey;
-        Double_t y2p = y[2] + ey;
-        Double_t y2m = y[2] - ey;
-        Double_t Y   = y[1];
-
-        Double_t z[3][3];
-        z[0][0] = 0.25 * (Eval(x0m, y0m) + Eval(x0p, y0m) + Eval(x0m, y0p) + Eval(x0p, y0p));
-        z[0][1] = 0.5 * (Eval(x0p, Y) + Eval(x0m, Y));
-        z[0][2] = 0.25 * (Eval(x0m, y2m) + Eval(x0p, y2m) + Eval(x0m, y2p) + Eval(x0p, y2p));
-
-        z[1][0] = 0.5 * (Eval(X, y0m) + Eval(X, y0p));
-        z[1][1] = Eval(X, Y);
-        z[1][2] = 0.5 * (Eval(X, y2m) + Eval(X, y2p));
-
-        z[2][0] = 0.25 * (Eval(x2m, y0p) + Eval(x2m, y0m) + Eval(x2p, y0p) + Eval(x2p, y0m));
-        z[2][1] = 0.5 * (Eval(x2p, Y) + Eval(x2m, Y));
-        z[2][2] = 0.25 * (Eval(x2m, y2m) + Eval(x2p, y2m) + Eval(x2m, y2p) + Eval(x2p, y2p));
-
-        CalcParams(x, y, z, Params);
+      double x[3] = {fXaxis->GetBinLowEdge(i), fXaxis->GetBinCenter(i), fXaxis->GetBinUpEdge(i)};
+      for (int j = 1; j <= fNbinsY; j++) {
+        double y[3] = {fYaxis->GetBinLowEdge(j), fYaxis->GetBinCenter(j), fYaxis->GetBinUpEdge(j)};
+        double z[3][3];
+        for (int a = 0; a < 3; a++) {
+          for (int b = 0; b < 3; b++) {
+            int minX   = i - (a == 0);
+            int maxX   = i + (a == 2);
+            int minY   = j - (b == 0);
+            int maxY   = j + (b == 2);
+            double sum = 0;
+            int count  = 0;
+            for (int ix = minX; ix <= maxX; ix++) {
+              for (int iy = minY; iy <= maxY; iy++) {
+                sum += eval(ix, iy, x[a], y[b]);
+                count++;
+              }
+            }
+            z[a][b] = sum / count;
+          }
+        }
+        CalcParams(x, y, z, params);
         for (int p = 0; p < 9; p++) {
-          tempA[i][j][p] = Params[p];
+          tempA[i][j][p] = params[p];
         }
       }
     }
@@ -362,8 +337,6 @@ namespace Hal {
                 << fA.Get(ix, iy, 8) * x2 * y2 << std::endl;
 #endif
     return res;
-    return fA.Get(ix, iy, 0) + fA.Get(ix, iy, 1) * x + fA.Get(ix, iy, 2) * y + fA.Get(ix, iy, 3) * x * y + fA.Get(ix, iy, 4) * x2
-           + fA.Get(ix, iy, 5) * y2 + fA.Get(ix, iy, 6) * x2 * y + fA.Get(ix, iy, 7) * x * y2 + fA.Get(ix, iy, 8) * x2 * y2;
   }
 
   Double_t Spline2D::EvalBin(Int_t ix, Int_t iy) const {
@@ -508,7 +481,10 @@ namespace Hal {
     return fAe.Get(ix, iy);
   }
 
-  Spline2D::~Spline2D() {}
+  Spline2D::~Spline2D() {
+    if (fXaxis) delete fXaxis;
+    if (fYaxis) delete fYaxis;
+  }
 
   void Spline1D::FastOverwrite(TH1D* h, Double_t begval, Double_t endval) {
     SetFirstBin(h, begval, (Bool_t) begval);
@@ -571,7 +547,8 @@ namespace Hal {
     }
   }
 
-  Spline3D::Spline3D(TH3* h, Option_t* interpolation) {
+  Spline3D::Spline3D(const TH3* h, Option_t* interpolation) {
+    if (!h) { return; }
     Bool_t mid = kFALSE;
     fXaxis     = (TAxis*) h->GetXaxis()->Clone();
     fYaxis     = (TAxis*) h->GetYaxis()->Clone();
@@ -592,6 +569,7 @@ namespace Hal {
               fA[i][j][k][a] = 0;
             }
             fA[i][j][k][0] = h->GetBinContent(i, j, k);
+            fAe[i][j][k]   = h->GetBinError(i, j, k);
           }
         }
       }
@@ -763,7 +741,7 @@ namespace Hal {
         Double_t y = fYaxis->GetBinCenter(j);
         for (int k = 0; k <= fZaxis->GetNbins() + 1; k++) {
           Double_t z = fZaxis->GetBinCenter(k);
-          res->SetBinContent(i, j, Eval(x, y, z));
+          res->SetBinContent(i, j, k, Eval(x, y, z));
           res->SetBinError(i, j, k, GetError(x, y, z));
         }
       }

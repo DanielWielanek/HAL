@@ -42,11 +42,15 @@ namespace Hal {
     }
   }
 
-  QAPlot::QAPlot(TString name, ECutUpdate upd) : fUpdate(upd), fReport(nullptr) { SetName(name); }
+  QAPlot::QAPlot(TString name, ECutUpdate upd) : fUpdate(upd), fReport(nullptr) { QAPlot::SetName(name); }
 
   Bool_t QAPlot::Init(Int_t task_id) {
     const Event* ev = DataFormatManager::Instance()->GetFormat(task_id, EFormatDepth::kNonBuffered);
     if (ev == nullptr) return kFALSE;
+    if (fReport) {
+      Cout::PrintInfo("QAPlot already initialized", EInfo::kWarning);
+      return kFALSE;
+    }
     switch (fUpdate) {
       case ECutUpdate::kEvent: {
         for (int j = 0; j < 3; j++) {
@@ -71,18 +75,18 @@ namespace Hal {
         }
       } break;
       case ECutUpdate::kTrack: {
-        Track* track         = ev->GetNewTrack();
-        ComplexEvent* zEvent = static_cast<ComplexEvent*>(ev->GetNewEvent());
-        track->SetEvent(zEvent);
+        Track* track = ev->GetNewTrack();
+        Event* event = ev->GetNewEvent();
+        track->SetEvent(event);
         Track* re_track         = nullptr;
         Track* im_track         = nullptr;
         const ComplexEvent* zev = dynamic_cast<const ComplexEvent*>(ev);
         if (zev) {
           ComplexTrack* z_track = (ComplexTrack*) track;
           re_track              = zev->GetNewRealTrack();
-          re_track->SetEvent(zEvent->GetRealEvent());
+          re_track->SetEvent(zev->GetRealEvent());
           im_track = zev->GetNewImgTrack();
-          im_track->SetEvent(zEvent->GetImgEvent());
+          im_track->SetEvent(zev->GetImgEvent());
           z_track->SetImgTrack(im_track);
           z_track->SetRealTrack(re_track);
         }
@@ -108,7 +112,7 @@ namespace Hal {
           }
         }
         delete track;
-        delete zEvent;
+        delete event;
         if (re_track) delete re_track;
         if (im_track) delete im_track;
       } break;

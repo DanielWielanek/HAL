@@ -45,6 +45,8 @@ namespace Hal {
      * default constructor
      */
     SpectraAna();
+    SpectraAna(const SpectraAna&)            = delete;
+    SpectraAna& operator=(const SpectraAna&) = delete;
     /**
      * configure pt axis
      * @param bins

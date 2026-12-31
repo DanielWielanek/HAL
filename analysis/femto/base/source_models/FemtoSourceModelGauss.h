@@ -86,12 +86,12 @@ namespace Hal {
      * set side radius
      * @param side radius
      */
-    void SetOutLongRadius(Double_t sl) { SetParameter(4, sl); };
+    void SetOutLongRadius(Double_t ol) { SetParameter(4, ol); };
     /**
      * set long radius
      * @param longr radius
      */
-    void SetSideLongRadius(Double_t ol) { SetParameter(5, ol); };
+    void SetSideLongRadius(Double_t sl) { SetParameter(5, sl); };
 
     Double_t GetOutSide() const { return GetParameter(3); };
     Double_t GetOutLong() const { return GetParameter(4); };

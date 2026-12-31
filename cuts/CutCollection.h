@@ -50,9 +50,9 @@ namespace Hal {
 
   class CutCollection : public TObject {
   private:
-    TObjArray* fCutMonitors = {nullptr};
-    TObjArray* fCuts        = {nullptr};
-    TObjArray* fFastCuts    = {nullptr};
+    std::vector<Cut*> fCuts;
+    std::vector<Cut*> fFastCuts;
+    std::vector<CutMonitor*> fCutMonitors;
     ULong64_t fPassedSlow = {0}, fFailedSlow = {0}, fPassedFast = {0}, fFailedFast = {0};
     Int_t fFastCutsNo    = {0};
     Int_t fSlowCutsNo    = {0};
@@ -143,7 +143,7 @@ namespace Hal {
      * @param cut cut
      * @param opt adding options of cuts
      */
-    void AddCut(Cut* cut, Hal::CutOptions opt = Hal::CutOptions());
+    void AddCut(const Cut& cut, Hal::CutOptions opt = Hal::CutOptions());
     /**
      * mark this cut container as dummy (all cuts ad cuts monitor are removed and
      * will not be used anymore
@@ -198,7 +198,7 @@ namespace Hal {
      *
      * @return number of "slow" cuts
      */
-    Int_t GetCutNo() const { return fCuts->GetEntriesFast(); };
+    Int_t GetCutNo() const { return (int) fCuts.size(); };
     /**
      *
      * @return collection number of this object
@@ -208,12 +208,12 @@ namespace Hal {
      *
      * @return number of "fast" cuts
      */
-    Int_t GetFastCutNo() const { return fFastCuts->GetEntriesFast(); };
+    Int_t GetFastCutNo() const { return (int) fFastCuts.size(); };
     /**
      *
      * @return number of cut monitors
      */
-    Int_t GetCutMonitorNo() const { return fCutMonitors->GetEntriesFast(); };
+    Int_t GetCutMonitorNo() const { return (int) fCutMonitors.size(); };
     /**
      * check event cuts
      * @param obj event to check
@@ -252,13 +252,13 @@ namespace Hal {
      * @param index cut position
      * @return slow cut
      */
-    Cut* GetCut(Int_t index) const { return (Cut*) fCuts->UncheckedAt(index); };
+    Cut* GetCut(Int_t index) const { return fCuts[index]; };
     /**
      * return fast cut with given position
      * @param index cut position
      * @return fast cut
      */
-    Cut* GetFastCut(Int_t index) const { return (Cut*) fFastCuts->UncheckedAt(index); };
+    Cut* GetFastCut(Int_t index) const { return fFastCuts[index]; };
     /**
      * return cut with given name
      * @param name cut name (name of class)

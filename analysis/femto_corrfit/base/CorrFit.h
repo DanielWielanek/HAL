@@ -171,6 +171,8 @@ namespace Hal {
 
   public:
     CorrFit(Int_t parameters_no = 2);
+    CorrFit(const CorrFit&)            = delete;
+    CorrFit& operator=(const CorrFit&) = delete;
     /**
      * set litms on given parameter
      * @param par parameter number

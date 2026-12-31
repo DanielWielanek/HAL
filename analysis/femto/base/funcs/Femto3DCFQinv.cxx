@@ -109,6 +109,11 @@ namespace Hal {
     }
     fPureNum = (TH3D*) GetNum()->Clone("qinvN");
     fQinvNum = (TH3D*) GetNum()->Clone("qinvD");
+    fPureNum->Reset();
+    fQinvNum->Reset();
+
+    fPureNum->SetDirectory(nullptr);
+    fQinvNum->SetDirectory(nullptr);
   }
 
   void Femto3DCFQinv::AddDen(TH1* den, Option_t* opt) { Femto3DCF::AddDen(den, opt); }
@@ -134,10 +139,11 @@ namespace Hal {
   }
 
   void Femto3DCFQinv::AddScaled(const Hal::DividedHisto1D& other, Double_t scale) {
-    Hal::DividedHisto3D::AddScaled(other);
-    auto other2 = dynamic_cast<const Hal::Femto3DCFQinv&>(other);
-    fPureNum->Add(other2.fPureNum, scale);
-    fQinvNum->Add(other2.fQinvNum, scale);
+    const auto* cf = dynamic_cast<const Femto3DCFQinv*>(&other);
+    if (!cf) return;
+    Hal::DividedHisto3D::AddScaled(other, scale);
+    fPureNum->Add(cf->fPureNum, scale);
+    fQinvNum->Add(cf->fQinvNum, scale);
   }
 
 }  // namespace Hal

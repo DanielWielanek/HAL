@@ -54,9 +54,9 @@ namespace HalDbg {
 
   void IOManager::SetInChain(TChain* /*tempChain*/, Int_t /*ident*/) {}
 
-  Int_t IOManager::GetEntry(Int_t i, Int_t /*flag*/) {
-    if (i < fEntries) return 1;
-    return -1;
+  Hal::ETripletStatus IOManager::GetEntry(Int_t i, Int_t /*flag*/) {
+    if (i < fEntries) return Hal::ETripletStatus::kGood;
+    return Hal::ETripletStatus::kBad;
   }
 
   void IOManager::FillTree() { fOutTree->Fill(); }

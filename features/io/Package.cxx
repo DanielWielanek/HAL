@@ -207,7 +207,8 @@ namespace Hal {
   }
 
   void Package::AddObject(TObject* object) {
-    if (object != NULL) {
+    if (object) {
+      if (auto h = dynamic_cast<TH1*>(object)) h->SetDirectory(nullptr);
       fArrayObjects->AddLast(object);
       fNo++;
     } else {

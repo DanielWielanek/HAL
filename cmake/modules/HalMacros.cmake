@@ -73,9 +73,9 @@ Function(GENERATE_LIBRARY_HAL)
   set(Int_SRCS ${SRCS})
 
   if(NOT DICTIONARY)
-    set(DICTIONARY "${CMAKE_CURRENT_BINARY_DIR}/G__${Int_LIB}Dict")
-  elseif(NOT IS_ABSOLUTE "${DICTIONARY}")
-    set(DICTIONARY "${CMAKE_CURRENT_SOURCE_DIR}/${DICTIONARY}")
+    set(DICTIONARY "G__${Int_LIB}Dict")
+  else()
+    get_filename_component(DICTIONARY "${DICTIONARY}" NAME)
   endif()
 
   if(HEADERS)
@@ -96,12 +96,13 @@ Function(GENERATE_LIBRARY_HAL)
     else()
       set(Int_LINKDEF "${CMAKE_CURRENT_SOURCE_DIR}/${LINKDEF}")
     endif()
+       ROOT_GENERATE_DICTIONARY( ${DICTIONARY} ${HDRS} LINKDEF ${Int_LINKDEF} MODULE ${Int_LIB})
 
-    ROOT_GENERATE_DICTIONARY(${DICTIONARY} ${HDRS} LINKDEF ${Int_LINKDEF} MODULE ${Int_LIB} )
+    set(DICT_SRC "${CMAKE_CURRENT_BINARY_DIR}/${DICTIONARY}.cxx")
 
-    list(APPEND Int_SRCS ${DICTIONARY})
+    list(APPEND Int_SRCS ${DICT_SRC})
 
-    set_source_files_properties(${DICTIONARY} PROPERTIES COMPILE_FLAGS "-Wno-old-style-cast")
+    set_source_files_properties(${DICT_SRC} PROPERTIES COMPILE_FLAGS "-Wno-old-style-cast")
   endif()
 
 

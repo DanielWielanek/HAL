@@ -27,6 +27,8 @@
 #include <TClass.h>
 #include <TCollection.h>
 #include <TList.h>
+#include <algorithm>
+#include <memory>
 
 
 // template CutCollection<UEvent,UParticle>//
@@ -35,36 +37,30 @@ namespace Hal {
     fContainerSize(cont_size),
     fCutContainerArr(container)  // this is needed to link cut monitors in case of cloning
   {
-    fCutMonitors  = new TObjArray();
-    fCuts         = new TObjArray();
-    fFastCuts     = new TObjArray();
     fMode         = mode;
     fCollectionID = collectionNo;
   }
 
-  void CutCollection::AddCut(Cut* cut, Hal::CutOptions opts) {
+  void CutCollection::AddCut(const Cut& cut, Hal::CutOptions opts) {
+    if (fDummy) return;
     Bool_t fast       = opts.IsFast();
     Bool_t keepDouble = opts.IsKeepDouble();
-    if (fDummy) return;
-    if (cut == NULL) {
-      Cout::PrintInfo("CutCollection: Empty cut", EInfo::kLowWarning);
-      return;
-    }
-
-    auto compare = [](Cut* localcut, TObjArray* array) {
-      for (int i = 0; i < array->GetEntriesFast(); i++) {
-        if (localcut->CutName() == ((Cut*) array->UncheckedAt(i))->CutName()) return kTRUE;
+    std::unique_ptr<Cut> guard(cut.MakeCopy());
+    if (!guard) return;
+    auto compare = [](Cut* localcut, std::vector<Cut*>& array) {
+      for (int i = 0; i < array.size(); i++) {
+        if (localcut->CutName() == array[i]->CutName()) return kTRUE;
       }
       return kFALSE;
     };
-    Bool_t sameCut     = compare(cut, fCuts);
-    Bool_t sameFastCut = compare(cut, fFastCuts);
+    Bool_t sameCut     = compare(guard.get(), fCuts);
+    Bool_t sameFastCut = compare(guard.get(), fFastCuts);
 
     if (!fast) {  // add normal cut
       if (sameCut) {
         Cout::PrintInfo(Form("CutCollection: Cut used %s in collection no %i, cut will be removed",
-                             cut->CutName().Data(),
-                             cut->GetCollectionID()),
+                             guard->CutName().Data(),
+                             guard->GetCollectionID()),
                         EInfo::kLowWarning);
         return;
       }
@@ -73,34 +69,34 @@ namespace Hal {
           Cout::PrintInfo(Form("CutCollection: Cut used %s in collection no %i in fast cuts group,  cut will "
                                "be "
                                "removed",
-                               cut->ClassName(),
-                               cut->GetCollectionID()),
+                               guard->ClassName(),
+                               guard->GetCollectionID()),
                           EInfo::kLowWarning);
           return;
         }
       }
-      cut->SetCollectionID(fCollectionID);
-      fCuts->AddLast(cut);
+      guard->SetCollectionID(fCollectionID);
+      fCuts.push_back(guard.release());
     } else {
       if (sameFastCut) {
         Cout::PrintInfo(Form("CutCollection: Cut used %s in collection no %i in as fast, cut will be "
                              "removed",
-                             cut->CutName().Data(),
-                             cut->GetCollectionID()),
+                             guard->CutName().Data(),
+                             guard->GetCollectionID()),
                         EInfo::kLowWarning);
         return;
       }
       if (!keepDouble) {
         if (sameCut) {
           Cout::PrintInfo(Form("CutCollection: Cut used %s in collection no %i but cut will be removed",
-                               cut->CutName().Data(),
-                               cut->GetCollectionID()),
+                               guard->CutName().Data(),
+                               guard->GetCollectionID()),
                           EInfo::kLowWarning);
           return;
         }
       }
-      cut->SetCollectionID(fCollectionID);
-      fFastCuts->AddLast(cut);
+      guard->SetCollectionID(fCollectionID);
+      fFastCuts.push_back(guard.release());
     }
   }
 
@@ -118,13 +114,13 @@ namespace Hal {
       return;
     }
 
-    for (int i = 0; i < fCutMonitors->GetEntriesFast(); i++) {
-      if (monitor == (CutMonitor*) fCutMonitors->UncheckedAt(i)) {
+    for (unsigned int i = 0; i < fCutMonitors.size(); i++) {
+      if (monitor == fCutMonitors[i]) {
         Cout::PrintInfo("CutCollection: Monitor cut used", EInfo::kLowWarning);
         return;
       }
     }
-    fCutMonitors->AddLast(monitor);
+    fCutMonitors.push_back(monitor);
   }
 
   void CutCollection::Update(Bool_t val, TObject* obj) {
@@ -134,7 +130,7 @@ namespace Hal {
       ++fFailedSlow;
     }
     for (int i = 0; i < fCutMonitorsNo; i++)
-      ((CutMonitor*) fCutMonitors->UncheckedAt(i))->Update(val, obj);
+      fCutMonitors[i]->Update(val, obj);
   }
 
   void CutCollection::Init(Int_t task_id) {
@@ -157,27 +153,29 @@ namespace Hal {
         if (!status) { Hal::Cout::PrintInfo(Form("Failed to init %s cut", info.Data()), EInfo::kLowWarning); }
       }
     };
+    std::vector<TString> LogsClass, LogsReason, LogsFlags;
+
     if (fInit) {
       Cout::PrintInfo("CutCollection: CutCollection has been initialized", EInfo::kError);
     } else {
       Cout::PrintInfo(Form("CutCollection: cut initialization"), EInfo::kDebugInfo);
-      for (int i = 0; i < fCuts->GetEntriesFast(); i++) {
-        Bool_t ok       = ((Cut*) fCuts->UncheckedAt(i))->Init(task_id);
-        TString cutName = ((Cut*) fCuts->UncheckedAt(i))->CutName();
+      for (unsigned int i = 0; i < fCuts.size(); i++) {
+        Bool_t ok       = fCuts[i]->Init(task_id);
+        TString cutName = fCuts[i]->CutName();
         if (!ok) {
-          fCuts->RemoveAt(i);
-          fCuts->Compress();
+          delete fCuts[i];
+          fCuts.erase(fCuts.begin() + i);
           i--;
         }
         printInfoFailed(cutName, ok);
       }
       Cout::PrintInfo(Form("CutCollection: fast cut initialization"), EInfo::kDebugInfo);
-      for (int i = 0; i < fFastCuts->GetEntriesFast(); i++) {
-        Bool_t ok       = ((Cut*) fFastCuts->UncheckedAt(i))->Init(task_id);
-        TString cutName = ((Cut*) fFastCuts->UncheckedAt(i))->CutName();
+      for (unsigned int i = 0; i < fFastCuts.size(); i++) {
+        Bool_t ok       = fFastCuts[i]->Init(task_id);
+        TString cutName = fFastCuts[i]->CutName();
         if (!ok) {
-          fFastCuts->RemoveAt(i);
-          fFastCuts->Compress();
+          delete fFastCuts[i];
+          fFastCuts.erase(fFastCuts.begin() + i);
           i--;
         }
         printInfoFailed(cutName, ok);
@@ -196,9 +194,9 @@ namespace Hal {
         fPrev.MakeUsed();
       }
     }
-    fFastCutsNo    = fFastCuts->GetEntriesFast();
-    fSlowCutsNo    = fCuts->GetEntriesFast();
-    fCutMonitorsNo = fCutMonitors->GetEntriesFast();
+    fFastCutsNo    = (int) fFastCuts.size();
+    fSlowCutsNo    = (int) fCuts.size();
+    fCutMonitorsNo = (int) fCutMonitors.size();
   }
 
   Int_t CutCollection::MatchCut(Cut* adreess, CutCollection* input) {
@@ -208,7 +206,7 @@ namespace Hal {
     return -1;
   }
 
-  CutMonitor* CutCollection::GetCutMonitor(Int_t index) const { return (CutMonitor*) fCutMonitors->At(index); }
+  CutMonitor* CutCollection::GetCutMonitor(Int_t index) const { return fCutMonitors[index]; }
 
   void CutCollection::AddPreviousAddr(Int_t value, Bool_t backround) {
     if (fDummy) return;
@@ -232,10 +230,10 @@ namespace Hal {
 #ifdef HAL_DEBUG
     Cout::PrintInfo(Form("CutCollection: Looking for %s in subcontainer %i", name.Data(), GetCollectionID()), EInfo::kDebugInfo);
 #endif
-    for (int i = 0; i < fCuts->GetEntriesFast(); i++) {
-      TString name2 = ((Cut*) fCuts->UncheckedAt(i))->CutName();
-      if (name2 == name) { return (Cut*) fCuts->UncheckedAt(i); }
-    }  // cut not found in standard cuts, looking in complex cuts
+    for (auto& cut : fCuts) {
+      TString name2 = cut->CutName();
+      if (name2 == name) return cut;
+    }
     return NULL;
   }
 
@@ -247,31 +245,17 @@ namespace Hal {
     }
     CutCollection* clone = new CutCollection(fCutContainerArr, fContainerSize, fMode, new_collection);
     clone->fStep         = this->fStep;
-    for (int i = 0; i < this->fCuts->GetEntriesFast(); i++) {
-      Hal::CutOptions opts("double");
-      Cut* cut = ((Cut*) fCuts->UncheckedAt(i))->MakeCopy();
-      cut->SetCollectionID(new_collection);
-      clone->AddCut(cut, opts);
-    }
-    for (int i = 0; i < fFastCuts->GetEntriesFast(); i++) {
-      Cut* cut = ((Cut*) fFastCuts->UncheckedAt(i))->MakeCopy();
-      cut->SetCollectionID(new_collection);
-      clone->fFastCuts->AddLast(cut);
-    }
-    for (int i = 0; i < this->fCutMonitors->GetEntriesFast(); i++) {
-      TString orig = fCutMonitors->UncheckedAt(i)->ClassName();
-      if (orig == "Hal::CutMonitorX") {
-        CutMonitorX* cutmon = new CutMonitorX(*(CutMonitorX*) fCutMonitors->UncheckedAt(i));
-        clone->AddCutMonitor(cutmon);
-      } else if (orig == "Hal::CutMonitorXY") {
-        CutMonitorXY* cutmon = new CutMonitorXY(*(CutMonitorXY*) fCutMonitors->UncheckedAt(i));
-        clone->AddCutMonitor(cutmon);
-      } else if (orig == "Hal::CutMonitorXYZ") {
-        CutMonitorXYZ* cutmon = new CutMonitorXYZ(*(CutMonitorXYZ*) fCutMonitors->UncheckedAt(i));
-        clone->AddCutMonitor(cutmon);
-      } else {
-        clone->AddCutMonitor((CutMonitor*) fCutMonitors->UncheckedAt(i)->Clone());
-      }
+    Hal::CutOptions opts("double");
+    for (auto oriCut : fCuts)
+      clone->AddCut(*oriCut, opts);
+
+    Hal::CutOptions optsFast("fast+double");
+    for (auto oriCut : fFastCuts)
+      clone->AddCut(*oriCut, optsFast);
+
+    for (auto mon : fCutMonitors) {
+      std::unique_ptr<Hal::CutMonitor> moni(mon->MakeCopy());
+      clone->AddCutMonitor(moni.release());
     }
     clone->fCutMonitorsNo = fCutMonitorsNo;
     clone->fFastCutsNo    = fFastCutsNo;
@@ -281,7 +265,7 @@ namespace Hal {
 
   void CutCollection::AdvancedMonitorInitialization(Int_t task_id) {
     // linking cuts by names with pointers with cuts
-    Int_t oryginal_monitors_no = fCutMonitors->GetEntries();
+    Int_t oryginal_monitors_no = (int) fCutMonitors.size();
     Int_t prev_size            = 0;
     auto printInfoFailed       = [](TString info, Bool_t status) {
       if (Hal::Cout::GetVerboseMode() <= EInfo::kDebugInfo) {
@@ -297,17 +281,19 @@ namespace Hal {
       }
     };
     if (fPrev.IsUsed()) prev_size = fPrev.GetSize();
+    std::vector<CutMonitor*> newMonitors;
     for (int i = 0; i < oryginal_monitors_no; i++) {
-      CutMonitor* cutmon = (CutMonitor*) fCutMonitors->UncheckedAt(i);
+      CutMonitor* cutmon = fCutMonitors[i];
       TString monName    = cutmon->ClassName();
       if (cutmon->ObjMonitor()) {
         cutmon->SetCollectionID(fCollectionID);
         Bool_t init = cutmon->Init(task_id);
         if (init == kFALSE) {
           Cout::PrintInfo(Form("CutCollection: Problem with initalization obj monitor [%s]", monName.Data()), EInfo::kLowWarning);
-          fCutMonitors->RemoveAt(i);
         } else {
           Cout::PrintInfo(Form("CutCollection: Intialized obj monitor [%s]", monName.Data()), EInfo::kDebugInfo);
+          newMonitors.push_back(cutmon);
+          fCutMonitors[i] = nullptr;
         }
         continue;
       }
@@ -315,46 +301,54 @@ namespace Hal {
       if (monName == "Hal::CutMonitorX") {
         auto cuts = BasicCheckMonitor(cutmon);
         if (cuts.size() != 1) {
-          fCutMonitors->RemoveAt(i);
           Cout::PrintInfo(sizeIssue, EInfo::kDebugInfo);
         } else {
           cutmon->AddForcedCut(cuts[0], 0);
+          newMonitors.push_back(cutmon);
+          fCutMonitors[i] = nullptr;
         }
       } else if (monName == "Hal::CutMonitorXY") {
         auto cuts = BasicCheckMonitor(cutmon);
         if (cuts.size() != 2 || prev_size > 1) {
-          fCutMonitors->RemoveAt(i);
           Cout::PrintInfo(sizeIssue, EInfo::kDebugInfo);
         } else {
           cutmon->AddForcedCut(cuts[0], 0);
           cutmon->AddForcedCut(cuts[1], 1);
+          newMonitors.push_back(cutmon);
+          fCutMonitors[i] = nullptr;
         }
       } else if (monName == "Hal::CutMonitorXYZ") {
         auto cuts = BasicCheckMonitor(cutmon);
         if (cuts.size() != 3 || prev_size > 1) {
-          fCutMonitors->RemoveAt(i);
-
         } else {
           cutmon->AddForcedCut(cuts[0], 0);
           cutmon->AddForcedCut(cuts[1], 1);
           cutmon->AddForcedCut(cuts[2], 2);
+          newMonitors.push_back(cutmon);
+          fCutMonitors[i] = nullptr;
         }
       } else {
         Cout::PrintInfo(Form("CutCollection: Problems with class name %s of cuts this is an critial error", monName.Data()),
                         EInfo::kCriticalError);
       }
     }
+    for (auto i : fCutMonitors) {
+      delete i;
+    }
+    fCutMonitors = newMonitors;
+    newMonitors.clear();
 
     std::vector<int> toRemove;
-    for (int i = 0; i < fCutMonitors->GetEntries(); i++) {
-      auto a = (CutMonitor*) fCutMonitors->UncheckedAt(i);
-      if (a == nullptr) continue;
-      for (int j = i + 1; j < fCutMonitors->GetEntries(); j++) {
-        auto b = (CutMonitor*) fCutMonitors->UncheckedAt(j);
-        if (b == nullptr) continue;
+    for (unsigned int i = 0; i < fCutMonitors.size(); i++) {
+      auto a = (CutMonitor*) fCutMonitors[i];
+      if (!a) continue;
+      for (unsigned int j = i + 1; j < fCutMonitors.size(); j++) {
+        auto b = (CutMonitor*) fCutMonitors[j];
+        if (!b) continue;
         if (a->AreSimilar(*b)) {
-          fCutMonitors->RemoveAt(j);
           Cout::PrintInfo(Form("CutCollection: Removed duplicates [%s] [%s]", a->ClassName(), b->ClassName()), EInfo::kDebugInfo);
+          delete fCutMonitors[j];
+          fCutMonitors[j] = nullptr;
         }
       }
     }
@@ -376,11 +370,9 @@ namespace Hal {
             }
           }
         }**/
-    fCutMonitors->Compress();
-
+    fCutMonitors.erase(std::remove(fCutMonitors.begin(), fCutMonitors.end(), nullptr), fCutMonitors.end());
     // standard initialization
-    for (int i = 0; i < fCutMonitors->GetEntriesFast(); i++) {
-      CutMonitor* mon = ((CutMonitor*) fCutMonitors->UncheckedAt(i));
+    for (auto mon : fCutMonitors) {
       mon->SetCollectionID(this->fCollectionID);
       if (!mon->ObjMonitor()) {
         auto stat = mon->Init(task_id);
@@ -446,33 +438,32 @@ namespace Hal {
       default: Cout::PrintInfo("CutCollection: Unknown update mode inf CutCollection", EInfo::kLowWarning); break;
     }
     Cout::Text(Form("Mode %s", mode.Data()), "L", kYellow);
-    for (int i = 0; i < fCuts->GetEntriesFast(); i++) {
-      Cout::Text(fCuts->UncheckedAt(i)->ClassName(), "L");
+    for (auto cut : fCuts) {
+      Cout::Text(cut->ClassName(), "L");
     }
 
     Cout::Text("Fast cuts", "L", kYellow);
-    for (int i = 0; i < fFastCuts->GetEntriesFast(); i++) {
-      Cout::Text(fFastCuts->UncheckedAt(i)->ClassName(), "L");
+    for (auto fastCut : fFastCuts) {
+      Cout::Text(fastCut->ClassName(), "L");
     }
 
-    for (int i = 0; i < fCutMonitors->GetEntriesFast(); i++) {
-      Cout::Text(fCutMonitors->UncheckedAt(i)->ClassName(), "L");
-      CutMonitor* cutmon = (CutMonitor*) fCutMonitors->UncheckedAt(i);
-      Cout::Database({cutmon->GetCutName(0)});
+    for (auto mon : fCutMonitors) {
+      Cout::Text(mon->ClassName(), "L");
+      Cout::Database({mon->GetCutName(0)});
     }
   }
 
   Bool_t CutCollection::PassEvent(Event* obj) {
     Bool_t result = kTRUE;
     for (int i = 0; i < fFastCutsNo; i++) {
-      if (kFALSE == ((EventCut*) fFastCuts->UncheckedAt(i))->Pass(obj)) {
+      if (kFALSE == ((EventCut*) fFastCuts[i])->Pass(obj)) {
         ++fFailedFast;
         return kFALSE;
       }
     }
     ++fPassedFast;
     for (int i = 0; i < fSlowCutsNo; i++) {
-      if (kFALSE == ((EventCut*) fCuts->UncheckedAt(i))->Pass(obj)) { result = kFALSE; }
+      if (kFALSE == ((EventCut*) fCuts[i])->Pass(obj)) { result = kFALSE; }
     }
     Update(result, obj);
     return result;
@@ -481,14 +472,14 @@ namespace Hal {
   Bool_t CutCollection::PassTrack(Track* obj) {
     Bool_t result = kTRUE;
     for (int i = 0; i < fFastCutsNo; i++) {
-      if (kFALSE == ((TrackCut*) fFastCuts->UncheckedAt(i))->Pass(obj)) {
+      if (kFALSE == ((TrackCut*) fFastCuts[i])->Pass(obj)) {
         ++fFailedFast;
         return kFALSE;
       }
     }
     ++fPassedFast;
     for (int i = 0; i < fSlowCutsNo; i++) {
-      if (kFALSE == ((TrackCut*) fCuts->UncheckedAt(i))->Pass(obj)) { result = kFALSE; }
+      if (kFALSE == ((TrackCut*) fCuts[i])->Pass(obj)) { result = kFALSE; }
     }
     Update(result, obj);
     return result;
@@ -497,14 +488,14 @@ namespace Hal {
   Bool_t CutCollection::PassTwoTrack(TwoTrack* pair) {
     Bool_t result = kTRUE;
     for (int i = 0; i < fFastCutsNo; i++) {
-      if (kFALSE == ((TwoTrackCut*) fFastCuts->UncheckedAt(i))->Pass(pair)) {
+      if (kFALSE == ((TwoTrackCut*) fFastCuts[i])->Pass(pair)) {
         ++fFailedFast;
         return kFALSE;
       }
     }
     ++fPassedFast;
     for (int i = 0; i < fSlowCutsNo; i++) {
-      if (kFALSE == ((TwoTrackCut*) fCuts->UncheckedAt(i))->Pass(pair)) { result = kFALSE; }
+      if (kFALSE == ((TwoTrackCut*) fCuts[i])->Pass(pair)) { result = kFALSE; }
     }
     Update(result, pair);
     return result;
@@ -525,8 +516,8 @@ namespace Hal {
       default: pack->AddObject(new ParameterString("UpdateMode", "Unknown")); break;
     }
     pack->AddObject(new ParameterInt("CollectionID", fCollectionID));
-    pack->AddObject(new ParameterInt("CutMonitorNo", fCutMonitors->GetEntriesFast()));
-    pack->AddObject(new ParameterInt("CutNo", fCuts->GetEntriesFast()));
+    pack->AddObject(new ParameterInt("CutMonitorNo", (int) fCutMonitors.size()));
+    pack->AddObject(new ParameterInt("CutNo", (int) fCuts.size()));
     pack->AddObject(new ParameterULong64("PassedFast", fPassedFast, '+'));
     pack->AddObject(new ParameterULong64("FailedFast", fFailedFast, '+'));
     pack->AddObject(new ParameterULong64("PassedSlow", fPassedSlow, '+'));
@@ -564,20 +555,20 @@ namespace Hal {
     TList* CutMonitorList = new TList();
     CutMonitorList->SetOwner(kTRUE);
     CutMonitorList->SetName("CutMonitorList");
-    for (int i = 0; i < fCutMonitors->GetEntriesFast(); i++)
-      CutMonitorList->Add(((CutMonitor*) fCutMonitors->At(i))->Report());
+    for (auto cutMon : fCutMonitors)
+      CutMonitorList->Add(cutMon->Report());
     TList* CutList = new TList();
     CutList->SetOwner(kTRUE);
     CutList->SetName("CutList");
-    for (int i = 0; i < fCuts->GetEntriesFast(); i++)
-      CutList->Add(((Cut*) fCuts->At(i))->Report());
+    for (auto cut : fCuts)
+      CutList->Add(cut->Report());
     pack->AddObject(CutMonitorList);
     pack->AddObject(CutList);
     TList* CutList2 = new TList();
     CutList2->SetOwner(kTRUE);
     CutList2->SetName("FastCutList");
-    for (int i = 0; i < fFastCuts->GetEntriesFast(); i++)
-      CutList2->Add(((Cut*) fFastCuts->At(i))->Report());
+    for (auto cut : fFastCuts)
+      CutList2->Add(cut->Report());
     pack->AddObject(CutList2);
     pack->AddObject(new ParameterInt("Step", fStep, '='));
     return pack;
@@ -589,23 +580,30 @@ namespace Hal {
 
   CutCollection* CutCollection::MakeNewCopy(TObjArray** container) const {
     CutCollection* subcont = new CutCollection(container, this->fContainerSize, this->fMode, this->fCollectionID);
-    for (int i = 0; i < fCutMonitors->GetEntriesFast(); i++) {
-      subcont->fCutMonitors->Add(((CutMonitor*) fCutMonitors->UncheckedAt(i))->MakeCopy());
+    for (auto mon : fCutMonitors) {
+      subcont->fCutMonitors.push_back(mon->MakeCopy());
     }
-    for (int i = 0; i < fCuts->GetEntriesFast(); i++) {
-      subcont->fCuts->Add(((Cut*) fCuts->UncheckedAt(i))->MakeCopy());
+    for (auto cut : fCuts) {
+      subcont->fCuts.push_back(cut->MakeCopy());
     }
-    for (int i = 0; i < fFastCuts->GetEntriesFast(); i++) {
-      subcont->fFastCuts->Add(((Cut*) fFastCuts->UncheckedAt(i))->MakeCopy());
+    for (auto cut : fFastCuts) {
+      subcont->fFastCuts.push_back(cut->MakeCopy());
     }
     return subcont;
   }
 
   void CutCollection::MakeDummyCopy(const CutCollection* copy, Bool_t copy_high_links) {
+    if (this == copy) return;
     if (fDummy == kFALSE) {
-      delete fCutMonitors;
-      delete fCuts;
-      delete fFastCuts;
+      for (auto i : fCutMonitors)
+        delete i;
+      for (auto i : fCuts)
+        delete i;
+      for (auto i : fFastCuts)
+        delete i;
+      fCutMonitors.clear();
+      fFastCuts.clear();
+      fCuts.clear();
     }
     fCutMonitors   = copy->fCutMonitors;
     fCuts          = copy->fCuts;
@@ -637,11 +635,12 @@ namespace Hal {
 
   CutCollection::~CutCollection() {
     if (fDummy == kFALSE) {
-      if (fCuts) fCuts->Delete();
-      if (fCutMonitors) fCutMonitors->Delete();
-      delete fCuts;
-      delete fFastCuts;
-      delete fCutMonitors;
+      for (auto i : fCutMonitors)
+        delete i;
+      for (auto i : fCuts)
+        delete i;
+      for (auto i : fFastCuts)
+        delete i;
     }
   }
 

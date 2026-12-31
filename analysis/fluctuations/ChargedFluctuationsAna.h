@@ -35,7 +35,6 @@ namespace Hal {
     std::vector<TString> fTrackLabels;
     TString HistoName(Int_t id, TString pattern) const;
     TString HistoTitle(Int_t id, TString pattern) const;
-    TString CleanOpt(Option_t* opt, Int_t col) const;
     HistogramManager_2_3D<TH3D>* fHistogram;
 
   protected:

@@ -18,7 +18,7 @@ namespace Hal {
     Double_t pt1 = TMath::Sqrt(px * px + py * py);
     px           = pair->GetTrack2()->GetPx();
     py           = pair->GetTrack2()->GetPy();
-    Double_t pt2 = TMath::Sqrt(px * py + py * py);
+    Double_t pt2 = TMath::Sqrt(px * px + py * py);
     SetValue((pt1 + pt2) / 2.0);
     return Validate();
   }

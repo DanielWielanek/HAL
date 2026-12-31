@@ -21,6 +21,7 @@
  */
 namespace Hal {
   class Track;
+  class Event;
   class V0Track : public HiddenTrackInfo {
   protected:
     Int_t fAssumedPdg;
@@ -240,6 +241,13 @@ namespace Hal {
      * @return dca of V0
      */
     virtual TVector3 Recalc(const Track& track);
+    /**
+     * like recalc
+     * @param mom V0 momentum
+     * @param event pointer to event
+     * @return
+     */
+    virtual TVector3 Recalc(const TVector3& mom, Hal::Event* event);
     virtual ~V0Track();
     ClassDef(V0Track, 1)
   };

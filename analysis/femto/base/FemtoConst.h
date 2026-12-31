@@ -57,7 +57,7 @@ namespace Hal {
       kKaonZeroKaonZeroBar = 16,
 
       kNeutronNeutron   = 117,
-      kNeutronProton    = 118,
+      kProtonNeutron    = 118,
       kPionZeroPionZero = 19,
       kNeutronLambda    = 20,
 

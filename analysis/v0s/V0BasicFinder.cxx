@@ -36,7 +36,7 @@ namespace Hal {
     TrackAna(ECutUpdate::kTwoTrack),
     fPosPdg(2212),
     fNegPdg(-211),
-    fV0Pdg(3312),
+    fV0Pdg(3122),
     fPosMass(0),
     fNegMass(0),
     fV0Mass(0),
@@ -46,18 +46,14 @@ namespace Hal {
     fV0Tracks(nullptr) {}
 
   Task::EInitFlag V0BasicFinder::Init() {
-    DataManager* mngr = DataManager::Instance();
-    if (mngr->CheckBranch("V0Tracks") != 0) {
-      fFirstV0Finder = kFALSE;
-      fV0Tracks      = (TClonesArray*) mngr->GetObject("V0Tracks");
-    } else {
-      fV0Tracks = new TClonesArray("Hal::V0Track");
-      mngr->Register("V0Tracks", "V0", fV0Tracks, fWrite);
-    }
-
     Task::EInitFlag stat = TrackAna::Init();
+    if (stat != Task::EInitFlag::kSUCCESS) return stat;
     if (fV0Candiate == nullptr) {
       Cout::PrintInfo("No VO candidate class!", EInfo::kError);
+      return Task::EInitFlag::kFATAL;
+    }
+    if (!fV0Candiate->Init(GetTaskID())) {
+      Cout::PrintInfo("Cannot initialize V0 candidate", EInfo::kError);
       return Task::EInitFlag::kFATAL;
     }
     TDatabasePDG* db       = TDatabasePDG::Instance();
@@ -69,7 +65,15 @@ namespace Hal {
     fPosMass = particle->Mass();
     particle = db->GetParticle(fNegPdg);
     if (particle == nullptr) return Task::EInitFlag::kFATAL;
-    fNegMass = particle->Mass();
+    fNegMass          = particle->Mass();
+    DataManager* mngr = DataManager::Instance();
+    if (mngr->CheckBranch("V0Tracks") != 0) {
+      fFirstV0Finder = kFALSE;
+      fV0Tracks      = (TClonesArray*) mngr->GetObject("V0Tracks");
+    } else {
+      fV0Tracks = new TClonesArray("Hal::V0Track");
+      mngr->Register("V0Tracks", "V0", fV0Tracks, fWrite);
+    }
     return stat;
   }
 
@@ -87,7 +91,8 @@ namespace Hal {
       fV0Candiate->AddFirstTrack(fMemoryMap->GetTemporaryTrack(fCurrentEventCollectionID, 0, i));
       for (int j = 0; j < fMemoryMap->GetTracksNo(fCurrentEventCollectionID, 1); j++) {
         fV0Candiate->AddSecondTrack(fMemoryMap->GetTemporaryTrack(fCurrentEventCollectionID, 1, j));
-        fV0Candiate->MakeV0(fPosMass, fNegMass, fV0Pdg, fPosPdg, fNegPdg);
+        if (fV0Candiate->GetTrack1() == fV0Candiate->GetTrack2()) continue;
+        if (!fV0Candiate->MakeV0(fPosMass, fNegMass, fV0Pdg, fPosPdg, fNegPdg)) continue;
         //		if(TMath::Abs(fV0Candiate->GetV0Track().GetMom().M()-1.115)<0.05)
         if (fCutContainer->PassSignalPair(fV0Candiate, 0)) {
           V0Track* v0 = (V0Track*) fV0Tracks->ConstructedAt(fV0Tracks->GetEntriesFast());
@@ -102,24 +107,24 @@ namespace Hal {
     TrackAna::Exec(option);
   }
 
-  V0BasicFinder::~V0BasicFinder() {}
+  V0BasicFinder::~V0BasicFinder() { delete fV0Candiate; }
 
   void V0BasicFinder::AddNegDauCut(const TrackCut& dau_neg, Option_t* opt) {
     TString option = opt;
-    TString optz   = "";
-    if (Hal::Std::String::FindParam(option, "fast")) { optz = "fast"; }
+    TString optz   = "{1}";
+    if (Hal::Std::String::FindParam(option, "fast")) { optz += "+fast"; }
     if (Hal::Std::String::FindParam(option, "re")) { optz = optz + "+re"; }
     if (Hal::Std::String::FindParam(option, "im")) { optz = optz + "+im"; }
-    TrackAna::AddCut(dau_neg, optz + "{1}");
+    TrackAna::AddCut(dau_neg, optz);
   }
 
   void V0BasicFinder::AddPosDauCut(const TrackCut& pos_cut, Option_t* opt) {
     TString option = opt;
-    TString optz   = "";
-    if (Hal::Std::String::FindParam(option, "fast")) { optz = "fast"; }
+    TString optz   = "{0}";
+    if (Hal::Std::String::FindParam(option, "fast")) { optz += "+fast"; }
     if (Hal::Std::String::FindParam(option, "re")) { optz = optz + "+re"; }
     if (Hal::Std::String::FindParam(option, "im")) { optz = optz + "+im"; }
-    TrackAna::AddCut(pos_cut, optz + "{0}");
+    TrackAna::AddCut(pos_cut, optz);
   }
 
   void V0BasicFinder::AddCandicateCut(const TwoTrackCut& obj, Option_t* opt) { TrackAna::AddCut(obj, opt); }
@@ -132,7 +137,11 @@ namespace Hal {
     fV0Pdg  = v0;
   }
 
-  void V0BasicFinder::SetV0Container(const V0Candidate& vo) { fV0Candiate = (V0Candidate*) vo.Clone("v0 candidate"); }
+  void V0BasicFinder::SetV0Container(const V0Candidate& vo) {
+    delete fV0Candiate;
+    fV0Candiate = nullptr;
+    fV0Candiate = (V0Candidate*) vo.Clone("v0 candidate");
+  }
 
   void V0BasicFinder::AddNegDauCutMon(const CutMonitor& mon, Option_t* /*opt*/) { TrackAna::AddCutMonitor(mon, "{1}"); }
 

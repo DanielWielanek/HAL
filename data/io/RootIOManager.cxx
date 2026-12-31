@@ -31,6 +31,8 @@
 #include <TObjString.h>
 #include <TTree.h>
 
+#include <cassert>
+
 namespace Hal {
   RootIOManager::RootIOManager(TString name) : IOManager(InputRootDataInfo(name)) {};
 
@@ -38,6 +40,10 @@ namespace Hal {
 
   Bool_t RootIOManager::InitInternal() {
     fInChain = ((Hal::InputRootDataInfo*) fDataInfo)->GetChain();
+    if (!fInChain) {
+      Hal::Cout::PrintInfo(Form("%s cannot find input chain!", ClassName()), EInfo::kError);
+      return kFALSE;
+    }
     UpdateBranches();
     fEntries = fInChain->GetEntries();
     fOutFile = new TFile(fOutFileName, "recreate");
@@ -91,9 +97,10 @@ namespace Hal {
     fOutFile->Close();
   }
 
-  Int_t Hal::RootIOManager::GetEntry(Int_t i, Int_t flag) {
-    fInChain->GetEntry(i, flag);
-    return 1;
+  ETripletStatus Hal::RootIOManager::GetEntry(Int_t i, Int_t flag) {
+    auto status = fInChain->GetEntry(i, flag);
+    if (status < 0) return ETripletStatus::kBad;
+    return ETripletStatus::kGood;
   }
 
   void RootIOManager::PushTObject(TObject** obj) { fObjects.push_back(obj); }

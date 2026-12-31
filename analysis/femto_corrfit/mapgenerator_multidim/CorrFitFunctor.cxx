@@ -17,7 +17,9 @@
 #include <TFile.h>
 #include <TTree.h>
 
+#include <cmath>
 #include <iostream>
+#include <stdexcept>
 
 namespace Hal {
   CorrFitFunctor::CorrFitFunctor(TString map_file) :
@@ -70,15 +72,12 @@ namespace Hal {
       Double_t par      = params[i];
       Double_t dif      = par - fSetup.GetMin(i);
       Double_t stepSize = fSetup.GetStepSize(i);
-      Int_t bin         = dif / stepSize;
-      if (stepSize == 0) bin = 0;
-      fPosArray[i] = bin;
-      /*Int_t step_val = bin * prestep;
-      entry_val += step_val;
-      prestep *= fSetup.GetNPoints(i);*/
+      const double bin  = (stepSize == 0.0) ? 0.0 : std::round(dif / stepSize);
+      if (!(bin >= 0 && bin < fSetup.GetNPoints(i))) throw std::out_of_range("CorrFitFunctor: invalid parameter index");
+      fPosArray[i] = static_cast<Int_t>(bin);
     }
     entry_val = Hal::Std::Math::MultiToOneDimIndex(fDimsArray, fPosArray);
-    fChain->GetEntry(entry_val);
+    if (fChain->GetEntry(entry_val) <= 0) throw std::runtime_error("CorrFitFunctor: cannot read map entry");
     return fData;
   }
 

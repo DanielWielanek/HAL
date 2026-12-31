@@ -65,8 +65,9 @@ namespace Hal {
               fSlmRe[idx1][rbin] = val[idx1].real() * scale;
               fSlmIm[idx1][rbin] = val[idx1].imag() * scale;
               if (m != 0) {
-                fSlmRe[idx2][rbin] = val[idx1].real() * scale;
-                fSlmIm[idx2][rbin] = val[idx1].imag() * scale;
+                const double sign  = (m % 2 == 0) ? 1.0 : -1.0;
+                fSlmRe[idx2][rbin] = sign * val[idx1].real() * scale;
+                fSlmIm[idx2][rbin] = -sign * val[idx1].imag() * scale;
               }
             }
           }
@@ -75,7 +76,7 @@ namespace Hal {
     }
 
     void GridDecomposerScalar::ComputeLegendres(std::vector<double>& flat, std::vector<std::vector<double>>& Plm, double x) {
-      gsl_sf_legendre_array(GSL_SF_LEGENDRE_SPHARM, fMaxL, x, flat.data());
+      gsl_sf_legendre_array_e(GSL_SF_LEGENDRE_SPHARM, fMaxL, x, -1.0, flat.data());
       for (int l = 0; l <= fMaxL; ++l) {
         for (int m = 0; m <= l; ++m) {
           size_t idx = gsl_sf_legendre_array_index(l, m);

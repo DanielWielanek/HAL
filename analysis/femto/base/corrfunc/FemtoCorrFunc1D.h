@@ -50,6 +50,7 @@ namespace Hal {
                     TString xTitle,
                     TString xAxis,
                     TString yAxis);
+    virtual Bool_t CanMerge(const Object* obj) const;
 
   public:
     FemtoCorrFunc1D() : FemtoCorrFunc() {};

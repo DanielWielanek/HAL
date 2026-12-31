@@ -28,6 +28,7 @@ namespace Hal {
     TwoTrackComplexCut(const TwoTrackCut* real, const TwoTrackCut* img);
     TwoTrackComplexCut(const TwoTrackCut& real, const TwoTrackCut& img);
     TwoTrackComplexCut(const TwoTrackComplexCut& other);
+    TwoTrackComplexCut& operator=(const TwoTrackComplexCut&) = delete;
     virtual Bool_t Pass(TwoTrack* pair);
     virtual Bool_t Init(Int_t task_id);
     virtual Package* Report() const;
@@ -52,6 +53,7 @@ namespace Hal {
     TwoTrackRealCut(const TwoTrackCut* real);
     TwoTrackRealCut(const TwoTrackCut& real);
     TwoTrackRealCut(const TwoTrackRealCut& other);
+    TwoTrackRealCut& operator=(const TwoTrackRealCut&) = delete;
     virtual Bool_t Pass(TwoTrack* track);
     virtual Bool_t Init(Int_t task_id);
     virtual Package* Report() const;
@@ -78,6 +80,7 @@ namespace Hal {
     TwoTrackImaginaryCut(const TwoTrackCut* real);
     TwoTrackImaginaryCut(const TwoTrackCut& real);
     TwoTrackImaginaryCut(const TwoTrackImaginaryCut& other);
+    TwoTrackImaginaryCut& operator=(const TwoTrackImaginaryCut&) = delete;
     void AcceptNulls(Bool_t accept = kTRUE) { fAcceptNulls = accept; };
     virtual Bool_t Pass(TwoTrack* track);
     virtual Bool_t Init(Int_t task_id);

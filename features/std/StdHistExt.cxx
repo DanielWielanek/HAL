@@ -81,6 +81,7 @@ namespace Hal {
         int countY = 0;
         for (int i = binsX.first; i <= binsX.second; i++) {
           ++countX;
+          countY = 0;
           for (int j = binsY.first; j <= binsY.second; j++) {
             ++countY;
             nh->SetBinContent(countX, countY, h.GetBinContent(i, j));
@@ -135,7 +136,7 @@ namespace Hal {
         return nh;
       }
 
-      TH1D* SmearHistogram(TH1D* input_histogram, TH2D* smear_matrix, Option_t* opt) {
+      TH1D* SmearHistogram(TH1D* input_histogram, const TH2D* smear_matrix, Option_t* opt) {
         TString option = opt;
         Bool_t bad_map = kFALSE;
         if (input_histogram->GetNbinsX() != smear_matrix->GetNbinsX()) {
@@ -177,7 +178,7 @@ namespace Hal {
         cloned->Reset();
         Int_t N = smear_matrix->GetNbinsX() + 2;
 
-        TH2D* norm_matrix = smear_matrix;  //(TH2D*)smear_matrix->Clone("temp");
+        TH2D norm_matrix = *(TH2D*) smear_matrix->Clone();
         for (int i = 0; i <= N - 1; i++) {
           Double_t val = 0;
           for (int j = 0; j < N; j++) {
@@ -185,13 +186,13 @@ namespace Hal {
           }
           for (int j = 0; j < N; j++) {
             if (val != 0) {
-              norm_matrix->SetBinContent(i, j, smear_matrix->GetBinContent(i, j) / val);
-              norm_matrix->SetBinError(i, j, smear_matrix->GetBinError(i, j) / val);
+              norm_matrix.SetBinContent(i, j, smear_matrix->GetBinContent(i, j) / val);
+              norm_matrix.SetBinError(i, j, smear_matrix->GetBinError(i, j) / val);
             } else {
               Double_t diag = 0.0;
               if (j == i) diag = 1.0;
-              norm_matrix->SetBinContent(i, j, diag);
-              norm_matrix->SetBinError(i, j, 0);
+              norm_matrix.SetBinContent(i, j, diag);
+              norm_matrix.SetBinError(i, j, 0);
             }
           }
         }
@@ -206,27 +207,21 @@ namespace Hal {
           XM[i][0]  = input_histogram->GetBinContent(i);
           XME[i][0] = input_histogram->GetBinError(i);
           for (int j = 0; j < N; j++) {
-            AM[i][j]  = norm_matrix->GetBinContent(j, i);
-            AME[i][j] = norm_matrix->GetBinError(j, i);
+            AM[i][j]  = norm_matrix.GetBinContent(j, i);
+            AME[i][j] = norm_matrix.GetBinError(j, i);
           }
         }
 
-        if (option.Contains("REV") || option.Contains("rev")) {
-          YME = AM * XME;  // TODO approximation !
-          AM.Invert();
-          YM = AM * XM;
-          for (int i = 0; i < N; i++) {
-            cloned->SetBinContent(i, YM[i][0]);
-            cloned->SetBinError(i, YME[i][0]);
+        if (option.Contains("REV") || option.Contains("rev")) { AM.Invert(); }
+        YM = AM * XM;
+        for (int i = 0; i < N; i++) {
+          double variance = 0;
+          for (int j = 0; j < N; j++) {
+            const double err = AM[i][j] * XME[j][0];
+            variance += err * err;
           }
-        } else {
-          YM            = AM * XM;
-          YME           = AM * XME;
-          TMatrixD YME2 = AME * XM;
-          for (int i = 0; i < N; i++) {
-            cloned->SetBinContent(i, YM[i][0]);
-            cloned->SetBinError(i, YME[i][0]);
-          }
+          cloned->SetBinContent(i, YM[i][0]);
+          cloned->SetBinError(i, std::sqrt(variance));
         }
         if (bad_map) delete smear_matrix;
         //		delete norm_matrix;

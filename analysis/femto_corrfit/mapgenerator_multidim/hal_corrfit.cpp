@@ -18,6 +18,7 @@
 #include "FemtoSerializationInterface.h"
 #include "Package.h"
 #include "PackageSql.h"
+#include "StdMath.h"
 
 #include <TChain.h>
 #include <TError.h>
@@ -276,7 +277,8 @@ void mergeVertical() {
   TFile* info_file      = new TFile("files/config.root");
   Hal::CorrFitInfo* obj = new Hal::CorrFitInfo(*(Hal::CorrFitInfo*) info_file->Get("Info"));
   // bool vert             = obj->IsVertical();
-  auto CF = obj->GetCf()->Clone();
+  auto CF   = obj->GetCf()->Clone();
+  auto cf3d = dynamic_cast<Hal::Femto3DCF*>(CF);
   std::cout << "CF " << CF->ClassName() << std::endl;
   // auto cfType = Hal::Femto::GetCFType(CF);
   int nSlices = Hal::Femto::GetNSlices(CF);
@@ -317,9 +319,23 @@ void mergeVertical() {
     for (int iBin = 0; iBin < nSlices; iBin++) {
       chain->GetEntry(iPar + n_params * iBin);
       //  entrypos = iPar + n_params * iBin;
-      for (int iS = 0; iS < slice_size; iS++) {
-        int pos = iBin * slice_size + iS;
-        Data_out->Set(pos, Data_in->Get(iS));
+      if (cf3d) {
+        const int nx = cf3d->GetNum()->GetNbinsX();
+        const int ny = cf3d->GetNum()->GetNbinsY();
+        const int nz = cf3d->GetNum()->GetNbinsZ();
+        for (int ix = 0; ix < nx; ix++) {
+          for (int iy = 0; iy < ny; iy++) {
+            const int src = 2 * (ix * ny + iy);
+            const int dst = 2 * Hal::Std::Math::Bin3dToBin1d({nx, ny, nz}, {ix, iy, iBin}, kFALSE);
+            Data_out->Set(dst, Data_in->Get(src));
+            Data_out->Set(dst + 1, Data_in->Get(src + 1));
+          }
+        }
+      } else {
+        for (int iS = 0; iS < slice_size; iS++) {
+          int pos = iBin * slice_size + iS;
+          Data_out->Set(pos, Data_in->Get(iS));
+        }
       }
     }
     if (iPar % percent == 0) { Hal::Cout::ProgressBar(iPar, n_params); }

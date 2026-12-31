@@ -38,9 +38,9 @@ namespace Hal {
     void SetXaxisName(TString name) { fAxisNameX = name; }
     void SetYaxisName(TString name) { fAxisNameY = name; }
     void SetZaxisName(TString name) { fAxisNameZ = name; }
-    Int_t GetNbinsX() const { return fBinsNoX; };
-    Int_t GetNbinsY() const { return fBinsNoY; };
-    Int_t GetNbinsZ() const { return fBinsNoZ; };
+    Int_t GetNbinsX() const { return fBinsNoX - 2; };
+    Int_t GetNbinsY() const { return fBinsNoY - 2; };
+    Int_t GetNbinsZ() const { return fBinsNoZ - 2; };
     void SetFillColor(Color_t col) { fFillColor = col; }
     virtual Int_t FindBin(Double_t /*x*/) const { return 0; };
     virtual Int_t FindBin(Double_t /*x*/, Double_t /*y*/) const { return 0; };
@@ -72,11 +72,11 @@ namespace Hal {
     void LabelizeAxis(const std::vector<TString>& labels);
     Double_t GetLabelVal(TString label) const { return GetLabelValue(fLabelsX, label); };
     inline Int_t FindBin(Double_t x) const final {
-      Int_t bin = x * fStepX + fOffsetX;
-      if (std::isnan(x)) bin = fBinsNoX - 1;
-      return std::clamp(bin, 0, fBinsNoX - 1);
+      Double_t bin = x * fStepX + fOffsetX;
+      if (std::isnan(bin)) return fBinsNoX - 1;
+      return Int_t(std::clamp<Double_t>(bin, 0, fBinsNoX - 1));
     }
-    Double_t GetBinCenterX(Int_t bin) const { return fMinX + (-0.5 + bin) * fStepX; }
+    Double_t GetBinCenterX(Int_t bin) const { return fMinX + (-0.5 + bin) / fStepX; }
     Double_t GetBinWidthX() const { return 1.0 / fStepX; }
     inline void Fill(Double_t x, Double_t w) final { fValues[FindBin(x)] += w; }
     Double_t GetBinContent(Int_t i) const { return fValues[i]; }
@@ -112,19 +112,19 @@ namespace Hal {
     void LabelizeAxisY(const std::vector<TString>& labels) { LabelizeAxis(labels, 'y'); }
     Double_t GetBinContent(Int_t i, Int_t j) const final;
     inline Int_t FindBin(Double_t x, Double_t y) const final {
-      Int_t binX = x * fStepX + fOffsetX;
-      Int_t binY = y * fStepY + fOffsetY;
-      binX       = std::clamp(binX, 0, fBinsNoX - 1);
-      binY       = std::clamp(binY, 0, fBinsNoY - 1);
-      if (std::isnan(x)) binX = fBinsNoX - 1;
-      if (std::isnan(y)) binY = fBinsNoY - 1;
-      return binX * fBinsNoY + binY;
+      Double_t binX = x * fStepX + fOffsetX;
+      Double_t binY = y * fStepY + fOffsetY;
+      if (std::isnan(binX)) binX = fBinsNoX - 1;
+      if (std::isnan(binY)) binY = fBinsNoY - 1;
+      const Int_t ix = Int_t(std::clamp<Double_t>(binX, 0, fBinsNoX - 1));
+      const Int_t iy = Int_t(std::clamp<Double_t>(binY, 0, fBinsNoY - 1));
+      return ix * fBinsNoY + iy;
     }
     Double_t GetLabelValX(TString label) const { return GetLabelValue(fLabelsX, label); };
     Double_t GetLabelValY(TString label) const { return GetLabelValue(fLabelsY, label); };
-    Double_t GetBinCenterX(Int_t bin) const { return fMinX + (-0.5 + bin) * fStepX; }
+    Double_t GetBinCenterX(Int_t bin) const { return fMinX + (-0.5 + bin) / fStepX; }
     Double_t GetBinWidthX() const { return 1.0 / fStepX; }
-    Double_t GetBinCenterY(Int_t bin) const { return fMinY + (-0.5 + bin) * fStepY; }
+    Double_t GetBinCenterY(Int_t bin) const { return fMinY + (-0.5 + bin) / fStepY; }
     Double_t GetBinWidthY() const { return 1.0 / fStepY; }
     inline void Fill(Double_t x, Double_t y, Double_t w) final { fValues[FindBin(x, y)] += w; }
     virtual TH1* GetTH1() const;
@@ -172,23 +172,23 @@ namespace Hal {
     Double_t GetLabelValY(TString label) const { return GetLabelValue(fLabelsY, label); };
     Double_t GetLabelValZ(TString label) const { return GetLabelValue(fLabelsZ, label); };
     inline Int_t FindBin(Double_t x, Double_t y, Double_t z) const final {
-      Int_t binX = x * fStepX + fOffsetX;
-      Int_t binY = y * fStepY + fOffsetY;
-      Int_t binZ = z * fStepZ + fOffsetZ;
-      binX       = std::clamp(binX, 0, fBinsNoX - 1);
-      binY       = std::clamp(binY, 0, fBinsNoY - 1);
-      binZ       = std::clamp(binZ, 0, fBinsNoZ - 1);
-      if (std::isnan(x)) binX = fBinsNoX - 1;
-      if (std::isnan(y)) binY = fBinsNoY - 1;
-      if (std::isnan(z)) binZ = fBinsNoZ - 1;
-      return binX * fBinsYZ + binY * fBinsNoZ + binZ;
+      Double_t binX = x * fStepX + fOffsetX;
+      Double_t binY = y * fStepY + fOffsetY;
+      Double_t binZ = z * fStepZ + fOffsetZ;
+      if (std::isnan(binX)) binX = fBinsNoX - 1;
+      if (std::isnan(binY)) binY = fBinsNoY - 1;
+      if (std::isnan(binZ)) binZ = fBinsNoZ - 1;
+      const Int_t ix = Int_t(std::clamp<Double_t>(binX, 0, fBinsNoX - 1));
+      const Int_t iy = Int_t(std::clamp<Double_t>(binY, 0, fBinsNoY - 1));
+      const Int_t iz = Int_t(std::clamp<Double_t>(binZ, 0, fBinsNoZ - 1));
+      return ix * fBinsYZ + iy * fBinsNoZ + iz;
     }
     Double_t GetBinContent(Int_t i, Int_t j, Int_t k) const final;
-    Double_t GetBinCenterX(Int_t bin) const { return fMinX + (-0.5 + bin) * fStepX; }
+    Double_t GetBinCenterX(Int_t bin) const { return fMinX + (-0.5 + bin) / fStepX; }
     Double_t GetBinWidthX() const { return 1.0 / fStepX; }
-    Double_t GetBinCenterY(Int_t bin) const { return fMinY + (-0.5 + bin) * fStepY; }
+    Double_t GetBinCenterY(Int_t bin) const { return fMinY + (-0.5 + bin) / fStepY; }
     Double_t GetBinWidthY() const { return 1.0 / fStepY; }
-    Double_t GetBinCenterZ(Int_t bin) const { return fMinZ + (-0.5 + bin) * fStepZ; }
+    Double_t GetBinCenterZ(Int_t bin) const { return fMinZ + (-0.5 + bin) / fStepZ; }
     Double_t GetBinWidthZ() const { return 1.0 / fStepZ; }
     virtual TH1* GetTH1() const;
     virtual ~FastHist3D() {};

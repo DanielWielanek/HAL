@@ -30,6 +30,8 @@
 #include <TObjArray.h>
 #include <TVirtualPad.h>
 
+#include <iostream>
+
 #include "Std.h"
 #include "StdString.h"
 

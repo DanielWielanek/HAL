@@ -22,11 +22,11 @@
 namespace Hal {
   TrackTpcToFCut::TrackTpcToFCut(TrackTpcCut* tpc, TrackToFMass2Cut* tof) : TrackExpCut(8) {
     if (tof)
-      fToF = new TrackToFMass2Cut(*tof);
+      fToF = (TrackToFMass2Cut*) tof->MakeCopy();
     else
       fToF = new TrackToFMass2Cut();
     if (tpc)
-      fTpc = new TrackTpcCut(*tpc);
+      fTpc = static_cast<TrackTpcCut*>(tpc->MakeCopy());
     else
       fTpc = new TrackTpcCut();
     fThreshold = 0.5;
@@ -104,13 +104,8 @@ namespace Hal {
 
   TrackTpcToFCut::TrackTpcToFCut(const TrackTpcToFCut& other) :
     TrackExpCut(other), fThreshold(other.fThreshold), fTofOpt(other.fTofOpt) {
-    TString tof_class = other.fToF->ClassName();
-    if (tof_class == "Hal::TrackToFMass2Cut") {
-      fToF = new TrackToFMass2Cut(*other.fToF);
-    } else if (tof_class == "Hal::TrackTofMass2CutNoZeros") {
-      fToF = new TrackTofMass2CutNoZeros(*other.fToF);
-    }
-    fTpc = new TrackTpcCut(*other.fTpc);
+    fToF = static_cast<TrackToFMass2Cut*>(other.fToF->MakeCopy());
+    fTpc = static_cast<TrackTpcCut*>(other.fTpc->MakeCopy());
   }
 
   TrackTpcToFCut::~TrackTpcToFCut() {

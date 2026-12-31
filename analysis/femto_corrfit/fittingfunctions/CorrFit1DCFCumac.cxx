@@ -28,11 +28,15 @@ namespace Hal {
 
   Double_t CorrFit1DCFCumac::F(Double_t d, Double_t r0) const { return 1.0 - d / (2.0 * fPis * r0); }
 
-  Double_t CorrFit1DCFCumac::F2(Double_t z) const { return (1.0 - TMath::Exp(-z * z)) / z; }
+  Double_t CorrFit1DCFCumac::F2(Double_t z) const {
+    if (z == 0.0) return 0.0;
+    return (1.0 - TMath::Exp(-z * z)) / z;
+  }
 
   Double_t CorrFit1DCFCumac::Ff1(Double_t x) const { return TMath::Exp(x * x - fZ * fZ) / fZ; }
 
   Double_t CorrFit1DCFCumac::Integr() const {
+    if (fZ == 0.0) return 1.0;
     Int_t n     = 100;
     Double_t xx = 0, a1h = 0, abs__ = 0;
     Double_t eps  = 1E-18;
@@ -526,7 +530,7 @@ namespace Hal {
     Double_t r0    = Femto::FmToGeV(params[RadiusID()]);
     Double_t q     = 2.0 * ak;
     auto component = [&](double f0, double d0) {
-      if (f0 == 0 && d0 == 0) return 1.;  // non-interacting?
+      if (f0 == 0 && d0 == 0) return 0.;  // non-interacting?
       f0 = Femto::FmToGeV(f0);
       d0 = Femto::FmToGeV(d0);
       // TComplex tmp = TComplex(d0 * ak * ak * 0.5, -ak) - 1.0 / f0;  // https://arxiv.org/pdf/2005.05012

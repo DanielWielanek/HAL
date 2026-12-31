@@ -13,7 +13,10 @@
 #include "Parameter.h"
 
 namespace Hal {
-  EventModuloCut::EventModuloCut(Int_t modulo) : EventCut(1), fCount(-1), fModulo(modulo) { SetUnitName("Modulo"); }
+  EventModuloCut::EventModuloCut(Int_t modulo) : EventCut(1), fCount(-1), fModulo(modulo) {
+    SetUnitName("Modulo");
+    if (modulo < 1) fModulo = 1;
+  }
 
   Bool_t EventModuloCut::Pass(Event* /*event*/) {
     fCount++;

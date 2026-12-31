@@ -22,8 +22,6 @@ namespace Hal {
 
   class VirtualIOManager : public IOManager {
     TString fInFileName;
-    TString fOutFileName;
-    TString fOutTreeName;
     Int_t fEntries;
     TFile* fInFile;
     TFile* fOutFile;
@@ -36,19 +34,16 @@ namespace Hal {
 
   public:
     VirtualIOManager(VirtualSource* source = nullptr, Int_t events = 10000);
-    void SetOutput(TString name) { fOutFileName = name; }
-    void SetOutTreeName(TString name) { fOutTreeName = name; }
     Int_t GetEntries() const;
-    virtual Int_t GetEntry(Int_t i, Int_t flag);
+    virtual ETripletStatus GetEntry(Int_t i, Int_t flag);
     virtual TFile* GetInFile();
     virtual void AddFriend(TString /*name*/) {};
     virtual void SetInChain(TChain* tempChain, Int_t ident = -1);
     virtual void FillTree();
     virtual void CloseManager();
+    virtual void CdToOutput();
     virtual ~VirtualIOManager();
     ClassDef(VirtualIOManager, 1)
-
-      virtual void CdToOutput();
   };
 
 } /* namespace Hal */

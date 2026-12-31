@@ -16,13 +16,15 @@
 #include <TMatrix.h>
 #include <TRandom.h>
 namespace Hal {
-  FemtoSourceModelGaussDelta::FemtoSourceModelGaussDelta() {
+  FemtoSourceModelGaussDelta::FemtoSourceModelGaussDelta() : FemtoSourceDensity(3, kTRUE, kTRUE) {
     fModelName = "gaus3draio";
     fDensity   = new FemtoSourceDensityGausDelta();
     SetParName(0, "R_{out}");
-    SetParName(3, "R_{out}");
-    SetParName(4, "R_{#Delta side}");
-    SetParName(5, "R_{#times long}");
+    SetParName(1, "R_{#Delta side}");
+    SetParName(2, "R_{#times long}");
+    SetParameter(0, 1.0);
+    SetParameter(1, 0.0);
+    SetParameter(2, 0.0);
   }
 
   FemtoSourceModelGaussDelta::FemtoSourceModelGaussDelta(const FemtoSourceModelGaussDelta& model) : FemtoSourceModel3D(model) {}

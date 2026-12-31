@@ -32,7 +32,7 @@
 namespace Hal {
   CutContainer::CutContainer() : TObject(), fInit(kFALSE), fSize(0), fTempCutMonitors(NULL), fCutContainers(NULL) {}
 
-  CutContainer::CutContainer(ECutUpdate tiers) : fInit(kFALSE), fTempCutMonitors(NULL), fCutContainers(NULL) {
+  CutContainer::CutContainer(ECutUpdate tiers) : fInit(kFALSE), fSize(0), fTempCutMonitors(NULL), fCutContainers(NULL) {
     switch (tiers) {
       case ECutUpdate::kEvent: fSize = 1; break;
       case ECutUpdate::kTrack: fSize = 2; break;
@@ -52,7 +52,10 @@ namespace Hal {
 
   CutContainer::CutContainer(const CutContainer& cont) :
     TObject(cont), fInit(kFALSE), fSize(cont.fSize), fTempCutMonitors(NULL), fCutContainers(NULL) {
-    if (cont.fInit == kTRUE) { Cout::PrintInfo("CutContainer: container already initialized", EInfo::kError); }
+    if (cont.fInit == kTRUE) {
+      Cout::PrintInfo("CutContainer: container already initialized", EInfo::kCriticalError);
+      return;
+    }
     fCutContainers   = new TObjArray*[fSize];
     fTempCutMonitors = new TObjArray*[fSize];
     for (int i = 0; i < fSize; i++) {
@@ -92,14 +95,14 @@ namespace Hal {
       }
       if (GetCutContainer(upd)->At(colNo) == nullptr) {
         CutCollection* subcont = new CutCollection(fCutContainers, fSize, upd, colNo);
-        subcont->AddCut(modified_cut->MakeCopy(), opts);
+        subcont->AddCut(*modified_cut, opts);
         GetCutContainer(upd)->AddAtAndExpand(subcont, colNo);
       } else if ((colNo >= GetCutContainer(upd)->GetEntriesFast())) {
         CutCollection* subcont = new CutCollection(fCutContainers, fSize, upd, colNo);
-        subcont->AddCut(modified_cut->MakeCopy(), opts);
+        subcont->AddCut(*modified_cut, opts);
         GetCutContainer(upd)->AddAtAndExpand(subcont, colNo);
       } else {
-        ((CutCollection*) GetCutContainer(upd)->UncheckedAt(colNo))->AddCut(modified_cut->MakeCopy(), opts);
+        ((CutCollection*) GetCutContainer(upd)->UncheckedAt(colNo))->AddCut(*modified_cut, opts);
       }
     };
     std::vector<ECutUpdate> upds;
@@ -164,11 +167,14 @@ namespace Hal {
   void CutContainer::LinkCollections(ECutUpdate opt_low, Int_t in_low, ECutUpdate opt_high, Int_t in_high) {
     if (opt_high == opt_low || opt_low > opt_high) {
       Cout::PrintInfo("CutContainer: Wrong ECut Update in Link Collections", EInfo::kError);
+      return;
     }
     if (static_cast<Int_t>(opt_high) >= fSize) {
       Cout::PrintInfo("CutContainer: Too big opt_high, link will be ingored", EInfo::kError);
+      return;
     } else if (static_cast<Int_t>(opt_low) >= fSize) {
       Cout::PrintInfo("CutContainer: Too big opt_low, link will be ingored", EInfo::kError);
+      return;
     }
     CutCollection* low  = NULL;
     CutCollection* high = NULL;
@@ -201,31 +207,54 @@ namespace Hal {
   }
 
   void CutContainer::ReplicateCollection(ECutUpdate type, Int_t collection_no, Int_t new_collection_no, Option_t* /*option*/) {
-    CutCollection* old = NULL;
-    old                = (CutCollection*) GetCutContainer(type)->UncheckedAt(collection_no);
+    auto container = GetCutContainer(type);
+    auto old       = (CutCollection*) container->At(collection_no);
+    if (!old || new_collection_no < 0) {
+      Cout::PrintInfo("CutContainer::ReplicateCollection Invalid collection", EInfo::kError);
+      return;
+    }
+    if (new_collection_no < container->GetEntriesFast()) {
+      if (container->At(new_collection_no)) {
+        Cout::PrintInfo("CutContainer::ReplicateCollection Target collection already exists", EInfo::kError);
+        return;
+      }
+    }
     GetCutContainer(type)->AddAtAndExpand(old->Replicate(new_collection_no), new_collection_no);
   }
 
   void CutContainer::VerifyOrder(TObjArray* obj) {
     for (int i = 0; i < obj->GetEntriesFast(); i++) {
-      if (obj->UncheckedAt(i) == NULL) { Cout::PrintInfo(Form("CutContainer: Null cutsubcontainers at %i", i), EInfo::kError); }
+      if (obj->UncheckedAt(i) == nullptr) {
+        Cout::PrintInfo(Form("CutContainer: Null cutsubcontainers at %i", i), EInfo::kCriticalError);
+      }
       Int_t collection_no = ((CutCollection*) obj->UncheckedAt(i))->GetCollectionID();
       if (collection_no != i) {
-        Cout::PrintInfo(Form("CutContainer: Wrong order of cuts [%i]!=%i", i, collection_no), EInfo::kError);
+        Cout::PrintInfo(Form("CutContainer: Wrong order of cuts [%i]!=%i", i, collection_no), EInfo::kCriticalError);
       }
     }
   }
 
-  void CutContainer::RemoveCollection(ECutUpdate update, Int_t collection) { GetCutContainer(update)->RemoveAt(collection); }
+  void CutContainer::RemoveCollection(ECutUpdate update, Int_t collection) {
+    delete GetCutContainer(update)->RemoveAt(collection);
+  }
 
   CutContainer::~CutContainer() {
-    for (int i = 0; i < fSize; i++) {
-      if (fCutContainers[i] != NULL) fCutContainers[i]->Delete();
+    if (fCutContainers) {
+      for (int i = 0; i < fSize; i++) {
+        if (fCutContainers[i]) {
+          fCutContainers[i]->Delete();
+          delete fCutContainers[i];
+        }
+      }
+      delete[] fCutContainers;
     }
-    if (fCutContainers) delete fCutContainers;
+
     if (fTempCutMonitors) {
       for (int i = 0; i < fSize; i++) {
-        fTempCutMonitors[i]->Delete();
+        if (fTempCutMonitors[i]) {
+          fTempCutMonitors[i]->Delete();
+          delete fTempCutMonitors[i];
+        }
       }
       delete[] fTempCutMonitors;
     }
@@ -243,13 +272,14 @@ namespace Hal {
       for (int j = 0; j < fTempCutMonitors[k]->GetEntriesFast(); j++) {
         CutMonitor* cutmon = (CutMonitor*) fTempCutMonitors[k]->UncheckedAt(j);
         if (cutmon->GetCollectionID() != -1) {
-          CutMonitor* clone = cutmon->MakeCopy();
-          Int_t collection  = cutmon->GetCollectionID();
-          if ((CutCollection*) (fCutContainers[k]->UncheckedAt(collection)) == NULL) {
-            Cout::PrintInfo(Form("CutContainer: Collection %i for cut monitor %s not found", collection, clone->ClassName()),
+          Int_t collection = cutmon->GetCollectionID();
+          auto* target     = static_cast<CutCollection*>(fCutContainers[k]->At(collection));
+          if (!target) {
+            Cout::PrintInfo(Form("CutContainer: Collection %i for cut monitor %s not found", collection, cutmon->ClassName()),
                             EInfo::kError);
           } else {
-            ((CutCollection*) (fCutContainers[k]->UncheckedAt(collection)))->AddCutMonitor(clone);
+            CutMonitor* clone = cutmon->MakeCopy();
+            target->AddCutMonitor(clone);
           }
         } else {
           for (int i = 0; i < fCutContainers[k]->GetEntriesFast(); i++) {
@@ -269,9 +299,10 @@ namespace Hal {
 #endif
     for (int i = 0; i < fSize; i++) {
       fTempCutMonitors[i]->Delete();
+      delete fTempCutMonitors[i];
     }
     delete[] fTempCutMonitors;
-    fTempCutMonitors = NULL;
+    fTempCutMonitors = nullptr;
     fInit            = kTRUE;
   }
 
@@ -317,6 +348,13 @@ namespace Hal {
   }
 
   void CutContainer::MakeDummyCopies(ECutUpdate update, CutContainer* other, Bool_t copy_link) {
+    auto* source = other->GetCutContainer(update);
+    auto* target = GetCutContainer(update);
+
+    if (target->GetEntriesFast() < source->GetEntriesFast()) {
+      Cout::PrintInfo("CutContainer: Not enough target collections", EInfo::kError);
+      return;
+    }
     if (static_cast<Int_t>(update) < 0) return;
     if (this->fSize <= static_cast<Int_t>(update)) {
       Cout::PrintInfo("CutContainer: Cannot Make Dummy copy of CutCollection!lack of space "
@@ -395,8 +433,14 @@ namespace Hal {
   Bool_t CutContainer::LinkCollections(ECutUpdate first, ECutUpdate last, ELinkPolicy policy) {
     Int_t lowLinks  = GetCollectionsNo(first);
     Int_t highLinks = GetCollectionsNo(last);
-    if (lowLinks == 0) AddVirtualCut(first, 0);
-    if (highLinks == 0) AddVirtualCut(last, 0);
+    if (lowLinks == 0) {
+      AddVirtualCut(first, 0);
+      lowLinks = GetCollectionsNo(first);
+    }
+    if (highLinks == 0) {
+      AddVirtualCut(last, 0);
+      highLinks = GetCollectionsNo(last);
+    }
     switch (policy) {
       case ELinkPolicy::kOneToMany: {
         if (lowLinks != 1) {

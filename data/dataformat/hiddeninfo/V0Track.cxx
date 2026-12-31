@@ -8,11 +8,13 @@
  */
 #include "V0Track.h"
 
+#include "Event.h"
 #include "ExpEvent.h"
 #include "Track.h"
 
 namespace Hal {
   V0Track::V0Track() :
+    HiddenTrackInfo(3),
     fAssumedPdg(0),
     fAssumedPdgPos(0),
     fAssumedPdgNeg(0),
@@ -56,6 +58,27 @@ namespace Hal {
     dca.SetXYZ(pozV0.X() + t * Mom.X(), pozV0.Y() + t * Mom.Y(), pozV0.Z() + t * Mom.Z());
     TVector3 dca_rel = dca - pozV0;
     fCosAngle        = pozV0 * Mom / (Ptot * pozV0.Mag());
+    SetDecLenght(dca_rel.Mag());
+    return dca;
+  }
+
+  TVector3 V0Track::Recalc(const TVector3& mom, Hal::Event* event) {
+
+    Double_t Ptot          = mom.Mag();
+    Double_t pPosTot       = fMomPos.Mag();
+    Double_t MomPosAlongV0 = fMomPos * mom / Ptot;
+    Double_t MomNegALongV0 = fMomNeg * mom / Ptot;
+
+    SetAlphaArm((MomPosAlongV0 - MomNegALongV0) / (MomPosAlongV0 + MomNegALongV0));
+    SetPtArm(TMath::Sqrt(pPosTot * pPosTot - MomPosAlongV0 * MomPosAlongV0));
+    TVector3 vertex = event->GetVertex()->Vect();
+    TVector3 pozV0  = fDecay - vertex;
+
+    Double_t t = -(pozV0 * mom) / (Ptot * Ptot);
+    TVector3 dca;
+    dca.SetXYZ(pozV0.X() + t * mom.X(), pozV0.Y() + t * mom.Y(), pozV0.Z() + t * mom.Z());
+    TVector3 dca_rel = dca - pozV0;
+    fCosAngle        = pozV0 * mom / (Ptot * pozV0.Mag());
     SetDecLenght(dca_rel.Mag());
     return dca;
   }

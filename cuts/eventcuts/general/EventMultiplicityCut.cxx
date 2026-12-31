@@ -9,6 +9,7 @@
 
 #include "EventMultiplicityCut.h"
 
+#include "Cout.h"
 #include "Event.h"
 #include "Package.h"
 #include "Parameter.h"
@@ -61,7 +62,12 @@ namespace Hal {
     Bool_t stat = EventCut::Init(task_id);
     fPDG        = TDatabasePDG::Instance();
     fRange      = fMaxEta - fMinEta;
-    fScale      = fScale / fRange;
+    if (!(fRange > 0)) {
+      Cout::PrintInfo("EventMultiChargedCut: Invalid eta range", EInfo::kError);
+      return kFALSE;
+    }
+
+    fScale = fScale / fRange;
     return stat;
   }
 

@@ -23,7 +23,8 @@ namespace Hal {
     Double_t fPySmear;
     Double_t fPzSmear;
     Double_t fPtSmear;
-    Int_t fSmearMode;
+    enum class ESmearMode { kPxPyPz, kPtPz };
+    ESmearMode fSmearMode = {ESmearMode::kPxPyPz};
 
   public:
     TrackSmearMomentumPercent();
@@ -32,11 +33,6 @@ namespace Hal {
      * @param obj
      */
     TrackSmearMomentumPercent(const TrackSmearMomentumPercent& obj);
-    /**
-     * set momenum smear  only px an py are smeared
-     * @param pt transverse momentum smear in percent
-     */
-    void SetMomentumSmear(Double_t pt);
     /**
      * set momentum smear
      * @param pt smear on pt (in percent)

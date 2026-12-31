@@ -41,8 +41,6 @@ namespace Hal {
     void ProcessPair_Charged3();
     void ProcessPair2_Charged3();
     void ProcessTrack();
-    virtual void FinishEventNonIdentical();
-    virtual void FinishEventIdentical();
     virtual Package* Report() const;
     /**
      * overwrite ana data holders with this data holders
@@ -65,6 +63,8 @@ namespace Hal {
 
   public:
     TwoTrackAnaChain();
+    TwoTrackAnaChain(const TwoTrackAnaChain&)            = delete;
+    TwoTrackAnaChain& operator=(const TwoTrackAnaChain&) = delete;
     /**
      * default constructor
      * @param use_background true if background must be used

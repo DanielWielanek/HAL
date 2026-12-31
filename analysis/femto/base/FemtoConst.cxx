@@ -138,7 +138,7 @@ namespace Hal {
           pair.first  = Const::NeutronPID();
           pair.second = Const::NeutronPID();
         } break;
-        case EPairType::kNeutronProton: {
+        case EPairType::kProtonNeutron: {
           pair.first  = Const::NeutronPID();
           pair.second = Const::ProtonPID();
         } break;
@@ -156,7 +156,7 @@ namespace Hal {
           pair.second = Const::SigmaPlusPID();
         } break;
         case EPairType::kProtonAntiSigmaPlus: {
-          pair.first  = Const::NeutronPID();
+          pair.first  = Const::ProtonPID();
           pair.second = -Const::SigmaPlusPID();
         } break;
         case EPairType::kProtonAntiLambda: {
@@ -238,7 +238,7 @@ namespace Hal {
             case 2212: return EPairType::kProtonProton; break;
             case -2212: return EPairType::kProtonAntiproton; break;
             case 3122: return EPairType::kProtonLambda; break;
-            case 2112: return EPairType::kNeutronProton; break;
+            case 2112: return EPairType::kProtonNeutron; break;
             case 3222: return EPairType::kProtonSigmaPlus; break;
             case -3222: return EPairType::kProtonAntiSigmaPlus; break;
             case -3122: return EPairType::kProtonAntiLambda; break;
@@ -251,7 +251,7 @@ namespace Hal {
           switch (pid2) {
             case 2112: return EPairType::kNeutronNeutron; break;
             case 3122: return EPairType::kNeutronLambda; break;
-            case 2212: return EPairType::kNeutronProton; break;  // why?
+            case 2212: return EPairType::kProtonNeutron; break;  // why?
             case 3312: return EPairType::kNeutronXiMinus; break;
             case 3322: return EPairType::kNeutronXiZero; break;
           }
@@ -349,7 +349,7 @@ namespace Hal {
         case EPairType::kNeutronNeutron: {
           return "nn";
         } break;
-        case EPairType::kNeutronProton: {
+        case EPairType::kProtonNeutron: {
           return "np";
         } break;
         case EPairType::kPionZeroPionZero: {
@@ -437,6 +437,8 @@ namespace Hal {
         return EKinematics::kSH_LCMS;
       } else if (label.EqualTo("dphideta")) {
         return EKinematics::kPHIETA;
+      } else if (label.EqualTo("prfl")) {
+        return EKinematics::kPRFL;
       }
       return EKinematics::kLCMS;
     }
@@ -688,7 +690,7 @@ namespace Hal {
         case EPairType::kKaonZeroKaonZeroBar: return 16;
 
         case EPairType::kNeutronNeutron: return 17;
-        case EPairType::kNeutronProton: return 18;
+        case EPairType::kProtonNeutron: return 18;
         case EPairType::kPionZeroPionZero: return 19;
         case EPairType::kNeutronLambda: return 20;
 

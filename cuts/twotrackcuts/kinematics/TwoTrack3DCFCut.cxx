@@ -31,7 +31,7 @@ namespace Hal {
   }
 
   TwoTrack3DCFCut::TwoTrack3DCFCut(const TwoTrack3DCFCut& other) : TwoTrackCut(other) {
-    if (other.fMap) fMap = (TH3D*) other.fMap->Clone();
+    if (other.fMap) { fMap = (TH3D*) other.fMap->Clone(); }
     fPID1  = other.fPID1;
     fPID2  = other.fPID2;
     fM12   = other.fM12;
@@ -41,6 +41,7 @@ namespace Hal {
   }
 
   void TwoTrack3DCFCut::SetHistogram(const TH3D& histo) {
+    if (fMap) { delete fMap; }
     fMap = (TH3D*) histo.Clone();
     fMap->SetDirectory(0x0);
   }
@@ -123,6 +124,10 @@ namespace Hal {
   TwoTrack3DCFCut& TwoTrack3DCFCut::operator=(const TwoTrack3DCFCut& other) {
     if (this == &other) return *this;
     TwoTrackCut::operator=(other);
+    if (fMap) {
+      delete fMap;
+      fMap = nullptr;
+    }
     if (other.fMap) {
       fMap = (TH3D*) other.fMap->Clone();
       fMap->SetDirectory(0x0);

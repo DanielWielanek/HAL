@@ -40,6 +40,14 @@ namespace Hal {
     }
   }
 
+  Bool_t FemtoCorrFunc::CanMerge(const Object* obj) const {
+    auto other = dynamic_cast<const FemtoCorrFunc*>(obj);
+    if (!other || !fArray || !other->fArray) return kFALSE;
+    if (IsA() != other->IsA()) return kFALSE;
+    if (GetEntries() != other->GetEntries()) return kFALSE;
+    return kTRUE;
+  }
+
   void FemtoCorrFunc::Add(const Object* pack) {
     FemtoCorrFunc* other = (FemtoCorrFunc*) pack;
     if (other->fArray->GetSize() != fArray->GetSize()) {
@@ -81,7 +89,7 @@ namespace Hal {
     if (fArray) delete fArray;
   }
 
-  DividedHisto1D* FemtoCorrFunc::GetCFSum(Int_t i) const {
+  DividedHisto1D* FemtoCorrFunc::GetCFSum() const {
     int ent = GetEntries();
     if (ent < 0) return nullptr;
     auto h = (DividedHisto1D*) GetCF(0)->Clone();

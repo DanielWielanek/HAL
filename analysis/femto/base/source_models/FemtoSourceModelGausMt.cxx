@@ -25,18 +25,18 @@ namespace Hal {
   FemtoSourceModelGausMt::FemtoSourceModelGausMt(const FemtoSourceModelGausMt& model) : FemtoSourceModel3D(model) {}
 
   void FemtoSourceModelGausMt::SetOutParams(Double_t a, Double_t b) {
-    SetParameter(a, 0);
-    SetParameter(b, 3);
+    SetParameter(0, a);
+    SetParameter(3, b);
   }
 
   void FemtoSourceModelGausMt::SetSideParams(Double_t a, Double_t b) {
-    SetParameter(a, 1);
-    SetParameter(b, 4);
+    SetParameter(1, a);
+    SetParameter(4, b);
   }
 
   void FemtoSourceModelGausMt::SetLongParams(Double_t a, Double_t b) {
-    SetParameter(a, 2);
-    SetParameter(b, 5);
+    SetParameter(2, a);
+    SetParameter(5, b);
   }
 
   void FemtoSourceModelGausMt::SetM2(Double_t par) { SetParameter(6, par); }

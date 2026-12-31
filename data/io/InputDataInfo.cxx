@@ -41,16 +41,12 @@ namespace Hal {
       for (int i = 0; i < (int) files.GetNChildren(); i++) {
         auto& list = files.GetChild(i);
         fFileNames.push_back(std::vector<TString>());
-        for (int j = 0; j < list.GetNChildren(); i++) {
+        for (int j = 0; j < list.GetNChildren(); j++) {
           fFileNames[i].push_back(list.GetChild(j).GetValue());
         }
       }
     } else if (file.EndsWith("/")) {  // directory
-      auto vec = Hal::Std::Core::GetListOfFiles(file, "root", kTRUE, kTRUE);
-      for (auto singleFile : vec) {
-        std::vector<TString> row {singleFile};
-        fFileNames.push_back(row);
-      }
+      fFileNames.push_back(Hal::Std::Core::GetListOfFiles(file, "root", kTRUE, kTRUE));
     } else if (file.Length() == 0) {
       fFileNames.resize(1);
     } else {
@@ -72,20 +68,24 @@ namespace Hal {
   }
 
   TString InputDataInfo::GetSafeFile(Int_t level, Int_t entry) const {
-    if (level + 1 < (int) fFileNames.size()) {
-      if (int(fFileNames[level + 1].size()) > entry) return fFileNames[level + 1][entry];
-    }
-    return "";
+    if (level < -1 || entry < 0) return "";
+    const int idx = level + 1;
+    if (idx >= static_cast<int>(fFileNames.size())) return "";
+    if (entry >= static_cast<int>(fFileNames[idx].size())) return "";
+    return fFileNames[idx][entry];
   }
 
   std::vector<TString> InputDataInfo::GetSafeFiles(Int_t level) const {
-    if (level + 1 < (int) fFileNames.size()) { return fFileNames[level + 1]; }
-    return std::vector<TString>();
+    if (level < -1) return {};
+    const int idx = level + 1;
+    if (idx >= static_cast<int>(fFileNames.size())) return {};
+    return fFileNames[idx];
   }
 
   void InputDataInfo::AddFile(TString file) { AddFriend(file, -1); }
 
   void InputDataInfo::AddFriend(TString file, Int_t level) {
+    if (level < -1) return;
     if ((int) fFileNames.size() < level + 2) { fFileNames.resize(level + 2); }
     fFileNames[level + 1].push_back(file);
   }
@@ -115,12 +115,16 @@ namespace Hal {
   }
 
   void InputRootDataInfo::GuessTrees() {
-    for (auto& list : fFileNames) {
-      if (Hal::Std::Core::FileExists(list[0]))
-        fTreeNames.push_back(GetChainName(list[0]));
-      else {
+    fTreeNames.resize(fFileNames.size());
+    for (size_t i = 0; i < fFileNames.size(); i++) {
+      // Preserve user-defined tree names
+      if (!fTreeNames[i].IsNull()) continue;
+      const auto& list = fFileNames[i];
+      if (list.empty()) continue;
+      if (Hal::Std::Core::FileExists(list[0])) {
+        fTreeNames[i] = GetChainName(list[0]);
+      } else {
         Hal::Cout::PrintInfo(Form("Can't find tree in %s", list[0].Data()), EInfo::kDebugInfo);
-        fTreeNames.push_back(" ");
       }
     }
   }
@@ -156,52 +160,66 @@ namespace Hal {
         return;
       }
 
-      fListName       = "Job DB";
-      Int_t jobId     = Hal::JobQueue::GetJobId();
-      Int_t totalJobs = Hal::JobQueue::GetTotalJobs();
-
-      if (jobId < 0) return;
+      fListName             = "Job DB";
+      const Int_t jobId     = Hal::JobQueue::GetJobId();
+      const Int_t totalJobs = Hal::JobQueue::GetTotalJobs();
+      if (jobId < 0 || totalJobs <= 0) return;
       std::ifstream datafile(var);
+      if (!datafile.is_open()) {
+        Hal::Cout::PrintInfo("InputRootDataInfo: Cannot open dataset file", EInfo::kError);
+        return;
+      }
       int fileLines = -1;  // first line is metadata
       std::string line;
-      // count lines
       while (std::getline(datafile, line))
         ++fileLines;
+      if (fileLines <= 0) return;
+
       datafile.clear();
       datafile.seekg(0, std::ios::beg);
 
-      const int filesToProcess = TMath::Ceil(static_cast<double>(fileLines) / double(totalJobs));
-      const int firstFile      = filesToProcess * jobId;
+      const int filesToProcess = TMath::Ceil(static_cast<double>(fileLines) / totalJobs);
 
+      const int firstFile = filesToProcess * jobId;
+
+      // Read tree names
       std::getline(datafile, line);
-      TString firstLine = line;
-      auto trees        = Hal::Std::String::ExplodeString(firstLine, ' ', false);
+
+      auto trees = Hal::Std::String::ExplodeString(line, ' ', false);
+
       for (unsigned int i = 1; i < trees.size(); i++) {
         fTreeNames.push_back(trees[i]);
       }
-      if (fTreeNames.size() > 0) {
-        int lineCount = 1;
-        for (int iSkip = 0; iSkip < firstFile; iSkip++) {
-          lineCount++;
-          std::getline(datafile, line);
+
+      // Prepare main chain and friend chains
+      const int levels = fTreeNames.empty() ? 1 : fTreeNames.size();
+
+      fFileNames.clear();
+      fFileNames.resize(levels);
+
+      // Skip files assigned to previous jobs
+      for (int i = 0; i < firstFile; i++) {
+        if (!std::getline(datafile, line)) return;
+      }
+
+      // Load files assigned to current job
+      int loadedFiles = 0;
+
+      while (loadedFiles < filesToProcess && std::getline(datafile, line)) {
+        if (levels == 1) {
+          fFileNames[0].push_back(line);
+        } else {
+          auto files = Hal::Std::String::ExplodeString(line, ' ', false);
+          if (files.size() != static_cast<size_t>(levels)) {
+            Hal::Cout::PrintInfo("InputRootDataInfo: Invalid dataset entry", EInfo::kError);
+            fFileNames.clear();
+            return;
+          }
+          for (int i = 0; i < levels; i++) {
+            fFileNames[i].push_back(files[i]);
+          }
         }
-        int loadedFiles = 0;
-        while (std::getline(datafile, line) && loadedFiles < filesToProcess) {
-          auto files = Hal::Std::String::ExplodeString(line, ' ', true);
-          fFileNames.push_back(files);
-          loadedFiles++;
-        }
-      } else {
-        int lineCount = 1;
-        for (int iSkip = 0; iSkip < firstFile; iSkip++) {
-          lineCount++;
-          std::getline(datafile, line);
-        }
-        int loadedFiles = 0;
-        while (std::getline(datafile, line) && loadedFiles < filesToProcess) {
-          fFileNames.push_back({line});
-          loadedFiles++;
-        }
+        loadedFiles++;
       }
     }
   }
@@ -215,7 +233,14 @@ namespace Hal {
 
   TChain* InputRootDataInfo::GetChain() {
     if (fChain) return fChain;
-    if (fTreeNames.size() == 0) { GuessTrees(); }
+    if (fFileNames.empty()) return nullptr;
+    GuessTrees();
+    for (size_t i = 0; i < fFileNames.size(); i++) {
+      if (fFileNames[i].empty() || fTreeNames[i].IsNull()) {
+        Hal::Cout::PrintInfo(Form("Invalid input tree at level %i", (int) i), EInfo::kError);
+        return nullptr;
+      }
+    }
     fChain = new TChain(fTreeNames[0]);
     for (auto name : fFileNames[0])
       fChain->AddFile(name);

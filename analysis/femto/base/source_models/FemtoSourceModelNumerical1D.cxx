@@ -11,6 +11,8 @@
 #include "Package.h"
 
 #include <TH1D.h>
+
+#include <algorithm>
 #include <iostream>
 namespace Hal {
   FemtoSourceModelNumerical1D::FemtoSourceModelNumerical1D() : fRawDistribution(nullptr), ff(0) {
@@ -51,10 +53,14 @@ namespace Hal {
 
   void FemtoSourceModelNumerical1D::GenerateCoordinates(FemtoPair* /*Pair*/) {
     Double_t randVal = gRandom->Rndm();
-    Int_t i          = 0;
-    while (randVal > fRandomDistributionY[i])
-      i++;
-    Double_t R = fRandomDistributionX[i] + ff * (gRandom->Rndm() - 0.5);
+    auto it          = std::upper_bound(fRandomDistributionY.begin(), fRandomDistributionY.end(), randVal);
+    if (it == fRandomDistributionY.end()) {
+      fRout = fRside = fRlong = 0.0;
+      return;
+    }
+    const int i    = it - fRandomDistributionY.begin();
+    const double R = fRandomDistributionX[i] + ff * (gRandom->Rndm() - 0.5);
+
     gRandom->Sphere(fRout, fRside, fRlong, R);
   }
 
@@ -80,7 +86,19 @@ namespace Hal {
   }
 
   Double_t FemtoSourceDensityNumerical1D::GetProbDensity3d(const TVector3& r, const Double_t* params) const {
-    return GetProbDensity1d(r.Mag(), params);
+    const double radius = r.Mag();
+    if (radius == 0.0) return 0.0;
+    return GetProbDensity1d(radius, params) / (4.0 * TMath::Pi() * radius * radius);
+  }
+
+  FemtoSourceDensityNumerical1D::~FemtoSourceDensityNumerical1D() { delete fRawDistribution; }
+
+  FemtoSourceDensityNumerical1D::FemtoSourceDensityNumerical1D(const FemtoSourceDensityNumerical1D& other) :
+    FemtoSourceDensity(other), fRawDistribution(nullptr) {
+    if (other.fRawDistribution) {
+      fRawDistribution = static_cast<TH1D*>(other.fRawDistribution->Clone());
+      fRawDistribution->SetDirectory(nullptr);
+    }
   }
 
 }  // namespace Hal

@@ -55,12 +55,13 @@ namespace Hal {
     fCharge          = other->fCharge;
     fType            = other->fType;
     fHiddenInfoIndex = -1;
-    fHiddenInfoType  = -1;
+    fHiddenInfoType  = other->fHiddenInfoType;
     if (fHiddenInfoType >= 0) {
       fHiddenInfoIndex = GetEvent()->EnableHiddenInfo(fHiddenInfoType);
-      auto info        = (HiddenTrackInfo*) GetEvent()->GetHiddenInfo(fHiddenInfoType)->UncheckedAt(fHiddenInfoIndex);
-      auto from = (HiddenTrackInfo*) other->GetEvent()->GetHiddenInfo(fHiddenInfoType)->UncheckedAt(other->fHiddenInfoIndex);
+      auto info        = GetHiddenInfo();
+      auto from        = other->GetHiddenInfo();
       info->CopyData(from);
+      info->SetId(GetThisID());
     }
   }
 
@@ -114,7 +115,10 @@ namespace Hal {
   }
 
   void Track::TranslateLinks(const CompressionMap& map) {
-    if (IsGoodSecondary()) { SetMotherIndex(map.GetNewIndex(GetMotherIndex())); }
+    if (IsGoodSecondary()) {
+      const int mother = map.GetNewIndex(GetMotherIndex());
+      SetMotherIndex(mother >= 0 ? mother : -2);
+    }
     if (fHiddenInfoType >= 0) {
       auto info = GetHiddenInfo();
       info->TranslateLinks(map);

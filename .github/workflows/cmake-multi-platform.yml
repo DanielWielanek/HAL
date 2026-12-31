@@ -1,120 +1,213 @@
-# This starter workflow is for a CMake project running on multiple platforms. There is a different starter workflow if you just want a single platform.
-# See: https://github.com/actions/starter-workflows/blob/main/ci/cmake-single-platform.yml
-name: Cmake test
+name: CMake test
 
 on:
   push:
-    branches: [ "main" ,"dev"]
+    branches: [main, dev]
   pull_request:
-    branches: [ "main" ]
-env:
-  ROOT_VERSION: "6.32.08"
-  GLS_VERSION: "2.5"
-  
+    branches: [main]
 
 jobs:
 
-  build:
-    runs-on: ${{ matrix.os }}
-    strategy:
-      # Set fail-fast to false to ensure that feedback is delivered for all matrix combinations. Consider changing this to true when your workflow is stable.
-      fail-fast: false
+  # ============================================================
+  # LINUX
+  # ============================================================
 
-      # Set up a matrix to run the following 3 configurations:
-      # 1. <Windows, Release, latest MSVC compiler toolchain on the default runner image, default generator>
-      # 2. <Linux, Release, latest GCC compiler toolchain on the default runner image, default generator>
-      # 3. <Linux, Release, latest Clang compiler toolchain on the default runner image, default generator>
-      #
-      # To add more build types (Release, Debug, RelWithDebInfo, etc.) customize the build_type list.
+  linux:
+    name: Linux (${{ matrix.compiler }})
+    runs-on: ubuntu-24.04
+
+    strategy:
+      fail-fast: false
       matrix:
-        os: [macos-latest, ubuntu-24.04]
-        build_type: [Release]
-        c_compiler: [gcc, clang]
+        compiler: [gcc, clang]
+
+    defaults:
+      run:
+        shell: bash
 
     steps:
-    - name: Install ROOT (Linux)
-      if: matrix.os == 'ubuntu-latest' || matrix.os == 'ubuntu-24.04'
-      shell: bash
-      run: |
-       sudo add-apt-repository -y universe
-       sudo apt-get update
-       sudo apt-get install dpkg-dev cmake g++ gcc binutils libx11-dev libxpm-dev libxft-dev libxext-dev python3 libssl-dev \
-       gcc pkg-config libwayland-dev libx11-dev libx11-xcb-dev libxkbcommon-x11-dev libgles2-mesa-dev \
-        libegl1-mesa-dev libffi-dev libxcursor-dev libvulkan-dev xvfb xdotool libgsl-dev \
-        libvdt-dev libgif-dev libtbb-dev clang-format-18 libxml2-dev
-       wget --quiet https://root.cern/download/root_v6.34.02.Linux-ubuntu24.10-x86_64-gcc14.2.tar.gz
-       tar zxf root_v6.34.02.Linux-ubuntu24.10-x86_64-gcc14.2.tar.gz --directory /opt
-       source /opt/root/bin/thisroot.sh
-       echo $ROOTSYS
-       export LD_LIBRARY_PATH=$ROOTSYS/lib:$LD_LIBRARY_PATH
-       root-config --features
-    - name: Install ROOT (macOS)
-      if: matrix.os == 'macos-latest'
-      shell: bash
-      run: |
-        #brew update
-        #brew upgrade
-        brew uninstall --force cmake || true
-        brew install cmake
-        brew install gcc gfortran sqlite
-        ln -s $(brew --prefix gcc)/bin/$(ls $(brew --prefix gcc)/bin | grep -o 'gfortran-[0-9]*' | sort -V | tail -n1) /usr/local/bin/gfortran
-        brew install cmake gcc libx11 gsl llvm  clang-format
-        brew install root
-        ln -s /opt/homebrew/bin/gsl-config /usr/local/bin/gsl-config
-        source $(brew --prefix root)/bin/thisroot.sh
-        echo $ROOTSYS
-        export DYLD_LIBRARY_PATH=$ROOTSYS/lib:$DYLD_LIBRARY_PATH
-        root-config --features
 
-    - name: Set GCC as C compiler (Mac OS)
-      if: ${{ (matrix.os == 'macos-latest') && (matrix.c_compiler == 'gcc') }}
-      shell: bash        
-      run: |
-        ln -s $(brew --prefix gcc)/bin/$(ls $(brew --prefix gcc)/bin | grep -o 'gcc-[0-9]*' | sort -V | tail -n1) /usr/local/bin/gcc
-        ln -s $(brew --prefix gcc)/bin/$(ls $(brew --prefix gcc)/bin | grep -o 'g++-[0-9]*' | sort -V | tail -n1) /usr/local/bin/g++
-        export CC=gcc && export CXX=g++
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
 
-    - name: Checkout code
-      uses: actions/checkout@v4
-      with:
-        fetch-depth: 1
-    - name: Format check (Linux)
-      if: matrix.os == 'ubuntu-latest'
-      run: |
-          find . -name "*.cpp" -o -name "*.h" -o -name "*.cxx" | xargs clang-format-18 -style=file -output-replacements-xml | grep -q "<replacement " && echo "Clang-format check failed" && exit 1 || echo "Clang-format check passed"
-    - name: Build (Linux)
-      if: matrix.os == 'ubuntu-latest' || matrix.os == 'ubuntu-24.04'
-      shell: bash
-      run: |
-        source /opt/root/bin/thisroot.sh
-        echo $ROOTSYS
-        export LD_LIBRARY_PATH=$ROOTSYS/lib:$LD_LIBRARY_PATH
-        CXXFLAGS=$(root-config --cflags)
-        CPP_STANDARD=$(echo $CXXFLAGS | grep -o -E '\-std=c\+\+[^ ]+' | sed 's/-std=c++//')
-        mkdir build
-        cd build
-        cmake .. -DCMAKE_INSTALL_PREFIX=../inst -DEXAMPLES=ON -DCMAKE_CXX_STANDARD="$CPP_STANDARD" -DSIMD=ON
-        make 
-        make install
+      - name: Install dependencies
+        run: |
+          sudo add-apt-repository -y universe
+          sudo apt-get update
+          sudo apt-get install -y \
+            dpkg-dev cmake gcc g++ gfortran clang binutils \
+            libx11-dev libxpm-dev libxft-dev libxext-dev \
+            python3 libssl-dev pkg-config libwayland-dev \
+            libx11-xcb-dev libxkbcommon-x11-dev \
+            libgles2-mesa-dev libegl1-mesa-dev \
+            libffi-dev libxcursor-dev libvulkan-dev \
+            xvfb xdotool libgsl-dev libvdt-dev libgif-dev \
+            libtbb-dev clang-format-18 libxml2-dev libsqlite3-dev
 
-    - name: Build (MacOS)
-      if: matrix.os == 'macos-latest'
-      shell: bash
-      run: |
-        source $(brew --prefix root)/bin/thisroot.sh
-        echo $ROOTSYS
-        export DYLD_LIBRARY_PATH=$ROOTSYS/lib:$DYLD_LIBRARY_PATH
-        CXXFLAGS=$(root-config --cflags)
-        CPP_STANDARD=$(echo $CXXFLAGS | grep -o -E '\-std=c\+\+[^ ]+' | sed 's/-std=c++//')
-        mkdir build
-        cd build
-        cmake .. -DCMAKE_INSTALL_PREFIX=../inst -DEXAMPLES=ON -DCMAKE_CXX_STANDARD="$CPP_STANDARD" -DSIMD=OFF   -DCMAKE_SKIP_INSTALL_PREP_TARGETS=ON 
-        make 
-        make install
+      - name: Install ROOT
+        run: |
+          wget --quiet https://root.cern/download/root_v6.34.02.Linux-ubuntu24.10-x86_64-gcc14.2.tar.gz
+          tar zxf root_v6.34.02.Linux-ubuntu24.10-x86_64-gcc14.2.tar.gz --directory /opt
+          source /opt/root/bin/thisroot.sh
+          root-config --version
+          root-config --features
 
-    - name: Test
-   #   working-directory: ${{ steps.strings.outputs.build-output-dir }}
-      # Execute tests defined by the CMake configuration. Note that --build-config is needed because the default Windows generator is a multi-config generator (Visual Studio generator).
-      # See https://cmake.org/cmake/help/latest/manual/ctest.1.html for more detail
-      run: |
-        echo "test"
+      - name: Format check
+        run: |
+          find . -type f \( \
+            -name "*.cpp" -o \
+            -name "*.h" -o \
+            -name "*.cxx" \
+          \) -print0 | xargs -0 clang-format-18 \
+            --style=file --dry-run --Werror
+
+      - name: Configure HAL
+        run: |
+          source /opt/root/bin/thisroot.sh
+
+          if [[ "${{ matrix.compiler }}" == "gcc" ]]; then
+            export CC=gcc
+            export CXX=g++
+          else
+            export CC=clang
+            export CXX=clang++
+          fi
+
+          CPP_STANDARD=$(root-config --cflags | \
+            sed -nE 's/.*-std=(c|gnu)\+\+([0-9]+).*/\2/p')
+
+          test -n "$CPP_STANDARD"
+
+          BUILD_TESTS=OFF
+
+          if [[ "${{ github.event_name }}" == "pull_request" && \
+                "${{ github.head_ref }}" == "dev" && \
+                "${{ github.base_ref }}" == "main" && \
+                "${{ matrix.compiler }}" == "gcc" ]]; then
+            BUILD_TESTS=ON
+          fi
+
+          cmake -S . -B build \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_INSTALL_PREFIX="$PWD/inst" \
+            -DEXAMPLES=ON \
+            -DCMAKE_CXX_STANDARD="$CPP_STANDARD" \
+            -DSIMD=ON \
+            -DBUILD_TESTS="$BUILD_TESTS"
+
+      - name: Build HAL
+        run: |
+          source /opt/root/bin/thisroot.sh
+          cmake --build build --parallel 2
+
+      - name: Install HAL
+        run: |
+          source /opt/root/bin/thisroot.sh
+          cmake --install build
+
+      - name: Run HAL tests
+        if: >-
+          github.event_name == 'pull_request' &&
+          github.head_ref == 'dev' &&
+          github.base_ref == 'main' &&
+          matrix.compiler == 'gcc'
+        run: |
+          source /opt/root/bin/thisroot.sh
+          ctest --test-dir build \
+            --output-on-failure \
+            --parallel 2 \
+            --no-tests=error
+
+
+  # ============================================================
+  # MACOS
+  # ============================================================
+
+  macos:
+    name: macOS (${{ matrix.compiler }})
+    runs-on: macos-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        compiler: [clang]
+# compiler: [gcc, clang] confict with homevew
+
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Install dependencies
+        run: |
+          brew install cmake gcc sqlite libx11 gsl llvm clang-format
+
+      - name: Install ROOT
+        run: |
+          brew install root
+          source "$(brew --prefix root)/bin/thisroot.sh"
+          root-config --version
+          root-config --features
+
+      - name: Configure HAL
+        run: |
+          source "$(brew --prefix root)/bin/thisroot.sh"
+
+          GCC_BIN="$(brew --prefix gcc)/bin"
+
+          export FC="$(find "$GCC_BIN" -maxdepth 1 \
+            -name 'gfortran-[0-9]*' | sort -V | tail -n1)"
+
+          if [[ "${{ matrix.compiler }}" == "gcc" ]]; then
+            export CC="$(find "$GCC_BIN" -maxdepth 1 \
+              -name 'gcc-[0-9]*' | sort -V | tail -n1)"
+
+            export CXX="$(find "$GCC_BIN" -maxdepth 1 \
+              -name 'g++-[0-9]*' | sort -V | tail -n1)"
+          else
+            export CC=/usr/bin/clang
+            export CXX=/usr/bin/clang++
+          fi
+
+          "$CC" --version
+          "$CXX" --version
+
+          CPP_STANDARD=$(root-config --cflags | \
+            sed -nE 's/.*-std=(c|gnu)\+\+([0-9]+).*/\2/p')
+
+          test -n "$CPP_STANDARD"
+
+          cmake -S . -B build \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_INSTALL_PREFIX="$PWD/inst" \
+            -DCMAKE_CXX_STANDARD="$CPP_STANDARD" \
+            -DCMAKE_SKIP_INSTALL_PREP_TARGETS=ON \
+            -DEXAMPLES=ON \
+            -DSIMD=OFF \
+            -DBUILD_TESTS=OFF
+
+      - name: Build HAL
+        run: |
+          source "$(brew --prefix root)/bin/thisroot.sh"
+          cmake --build build --parallel 2
+
+      - name: Install HAL
+        run: |
+          source "$(brew --prefix root)/bin/thisroot.sh"
+          cmake --install build
+          
+      - name: Debug macOS via SSH
+        if: ${{ failure() && github.event_name == 'push' && github.ref == 'refs/heads/dev' }}
+        uses: owenthereal/action-upterm@v2
+        timeout-minutes: 30
+        with:
+          limit-access-to-actor: true
+          wait-timeout-minutes: 5

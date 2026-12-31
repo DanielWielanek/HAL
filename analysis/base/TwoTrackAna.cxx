@@ -31,7 +31,7 @@
 
 namespace Hal {
   TwoTrackAna::TwoTrackAna(Bool_t use_background) :
-    MultiTrackAna((use_background ? ECutUpdate::kTwoTrackBackground : ECutUpdate::kTwoTrackBackground)) {
+    MultiTrackAna((use_background ? ECutUpdate::kTwoTrackBackground : ECutUpdate::kTwoTrack)) {
     fMixSize = 1;
     TwoTrackAna::AddTags("twotrack");
   }
@@ -97,8 +97,8 @@ namespace Hal {
   }
 
   Task::EInitFlag TwoTrackAna::Init() {
-
     Task::EInitFlag in = MultiTrackAna::Init();
+    if (in != Task::EInitFlag::kSUCCESS) return in;
     SetTags();
     fCurrentSignalPair     = new TwoTrack();
     fCurrentBackgroundPair = new TwoTrack();
@@ -126,6 +126,11 @@ namespace Hal {
 
   void TwoTrackAna::SetOption(Option_t* option) {
     TString opt = option;
+    if (fTiers == ECutUpdate::kTwoTrack && opt.BeginsWith("background:") && opt != BackgroundOptionNoBackground()) {
+
+      Cout::PrintInfo(Form("Cannot enable background in %s", ClassName()), EInfo::kWarning);
+      return;
+    }
     if (opt.EqualTo("nonid")) {
       fIdentical  = kFALSE;
       fNonIdIsSet = kTRUE;
@@ -225,7 +230,9 @@ namespace Hal {
         }
       } break;
     }
-    if (fEventBinningEnabled) CheckBinningCuts();
+    if (fEventBinningEnabled && !CheckBinningCuts()) {
+      Cout::PrintInfo("Cannot initialize event binning", EInfo::kCriticalError);
+    }
   }
 
   void TwoTrackAna::LinkCollections() {
@@ -284,6 +291,9 @@ namespace Hal {
         }
       } break;
       default: {
+        if (fBackgroundMode != kNoBackgroundID && fBackgroundMode != kNoBackgroundNID && twotrackT != twoTrackB) {
+          Cout::PrintInfo("TwoTrackAna: Different numbers of signal and background collections", EInfo::kError);
+        }
         for (int i = 0; i < trackTrig; i++) {
           for (int j = 0; j < twotrackT; j++) {
             fCutContainer->LinkCollections(ECutUpdate::kTrack, i, ECutUpdate::kTwoTrack, j);
@@ -299,8 +309,8 @@ namespace Hal {
   }
 
   void TwoTrackAna::FinishEventIdentical() {
+    fMemoryMap->SwitchToMemoryCollection(fEventMemoryCollectionId);
     if (fSkipEmpty) {
-      fMemoryMap->SwitchToMemoryCollection(fEventMemoryCollectionId);
       if (fMemoryMap->GetTracksNoAuto(fCurrentTrackCollectionID) < 2) {
         fMemoryMap->RejectLastEventAuto();
         return;
@@ -437,15 +447,15 @@ namespace Hal {
     if (fIdentical) {
 #ifdef HAL_DEBUG
       Cout::PrintInfo(Form("TwoTrackAna: Finish identical event with %i tracks",
-                           fMemoryMap->GetTracksNo(fCurrentEventCollectionID, fCurrentTrackCollectionID)),
+                           fMemoryMap->GetTracksNo(fEventMemoryCollectionId, fCurrentTrackCollectionID)),
                       EInfo::kDebugInfo);
 #endif
       FinishEventIdentical();
     } else {
 #ifdef HAL_DEBUG
       Cout::PrintInfo(Form("TwoTrackAna: Finish non-identical event with  %i %i tracks",
-                           fMemoryMap->GetTracksNo(fCurrentEventCollectionID, 0),
-                           fMemoryMap->GetTracksNo(fCurrentEventCollectionID, 1)),
+                           fMemoryMap->GetTracksNo(fEventMemoryCollectionId, 0),
+                           fMemoryMap->GetTracksNo(fEventMemoryCollectionId, 1)),
                       EInfo::kDebugInfo);
 #endif
       FinishEventNonIdentical();
@@ -734,7 +744,7 @@ namespace Hal {
 
   void TwoTrackAna::MakePairs_Hemisphere() {
     Int_t nTrack              = fMemoryMap->GetTracksNoAuto(fCurrentTrackCollectionID);
-    CutCollection* track_cuts = fCutContainer->GetTrackCollection(fEventMemoryCollectionId);  //
+    CutCollection* track_cuts = fCutContainer->GetTrackCollection(fCurrentTrackCollectionID);  //
     Int_t tt_cut_no           = track_cuts->GetNextNoBackround();
     for (int i = 0; i < nTrack; i++) {
       fCurrentTrack1 = fMemoryMap->GetTrackAuto(fCurrentTrackCollectionID, i);
@@ -785,14 +795,7 @@ namespace Hal {
     fTwoTrackCollectionsNo(0),
     fTwoTrackCollectionsNoBackground(0),
     fCurrentSignalPair(nullptr),
-    fCurrentBackgroundPair(nullptr) {
-    for (auto i : ana.fEventBinningCuts) {
-      if (i)
-        fEventBinningCuts.push_back(i->MakeCopy());
-      else
-        fEventBinningCuts.push_back(nullptr);
-    }
-  }
+    fCurrentBackgroundPair(nullptr) {}
 
   TwoTrack::PairType TwoTrackAna::GetPairType(EAnaMode mode) {
     switch (mode) {
@@ -816,20 +819,27 @@ namespace Hal {
   }
 
   TwoTrackAna& TwoTrackAna::operator=(const TwoTrackAna& other) {
-    if (this != &other) {
-      MultiTrackAna::operator=(other);
-      fNonIdIsSet                = other.fNonIdIsSet;
-      fSignedBoth                = other.fSignedBoth;
-      fIdentical                 = other.fIdentical;
-      fSwapPair                  = other.fSwapPair;
-      fSkipEmpty                 = other.fSkipEmpty;
-      fCurrentTrack1CollectionNo = other.fCurrentTrack1CollectionNo;
-      fCurrentTrack2CollectionNo = other.fCurrentTrack2CollectionNo;
-      fEventBinsMax              = other.fEventBinsMax;
-      fEventBinningEnabled       = other.fEventBinningEnabled;
-      if (other.fCurrentTrack) { fCurrentTrack1 = other.fCurrentTrack1; }
-      if (other.fCurrentTrack2) { fCurrentTrack2 = other.fCurrentTrack2; }
+    if (this == &other) return *this;
+    if (fTiers != other.fTiers || fInit || other.fInit || fMemoryMap || other.fMemoryMap) {
+      Cout::PrintInfo("Cannot assign incompatible or initialized TwoTrackAna", EInfo::kError);
+      return *this;
     }
+    MultiTrackAna::operator=(other);
+    fNonIdIsSet          = other.fNonIdIsSet;
+    fSignedBoth          = other.fSignedBoth;
+    fIdentical           = other.fIdentical;
+    fSwapPair            = other.fSwapPair;
+    fSkipEmpty           = other.fSkipEmpty;
+    fEventBinsMax        = other.fEventBinsMax;
+    fEventBinningEnabled = other.fEventBinningEnabled;
+    fBackgroundMode      = other.fBackgroundMode;
+    fEventBinningCuts.clear();
+    fCurrentTrack1CollectionNo = 0;
+    fCurrentTrack2CollectionNo = 0;
+    fCurrentPairCollectionID   = 0;
+    fEventMemoryCollectionId   = 0;
+    fCurrentTrack1             = nullptr;
+    fCurrentTrack2             = nullptr;
     return *this;
   }
 
@@ -854,7 +864,7 @@ namespace Hal {
   Bool_t TwoTrackAna::CheckBinningCuts() {
     /** match binned cut from cut container with vector **/
     Int_t eventCol = fCutContainer->GetEventCollectionsNo();
-    fEventBinningCuts.resize(eventCol, nullptr);
+    fEventBinningCuts.assign(eventCol, nullptr);
     auto FindBinCut = [&](int i) {
       auto subCont  = fCutContainer->GetEventCollection(i);
       int eventCuts = subCont->GetCutNo();

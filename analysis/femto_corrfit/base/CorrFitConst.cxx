@@ -26,7 +26,7 @@ namespace Hal {
         } break;
         case ECFType::kThreeDim: {
           auto cf = (Hal::Femto3DCF*) obj;
-          return cf->GetNum()->GetNbinsX();
+          return cf->GetNum()->GetNbinsZ();
         } break;
         case ECFType::kSpherical: {
           auto cf = (Hal::FemtoSHCF*) obj;

@@ -26,7 +26,6 @@ namespace Hal {
       };
       std::vector<angleDataV> fThetaTable;  //!
       std::vector<angleDataV> fPhiTable;    //!
-      Indexes fIndexes;
       Math::SimdFunctionF3D* fFunction = {nullptr};
 
     protected:

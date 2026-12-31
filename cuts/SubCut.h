@@ -118,7 +118,7 @@ namespace Hal {
    */
   class SubCutHisto : public TObject {
     Int_t fSize;
-    TH1* fAcceptanceHistogram;
+    TH1* fAcceptanceHistogram = {nullptr};
     Int_t fParX;
     Int_t fParY;
     Int_t fParZ;

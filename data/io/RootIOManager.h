@@ -24,9 +24,7 @@ class TBranch;
 namespace Hal {
 
   class RootIOManager : public IOManager {
-    Int_t fEntries = {0};
-    TString fOutFileName;
-    TString fOutTreeName;
+    Int_t fEntries   = {0};
     TFile* fOutFile  = {nullptr};
     TTree* fOutTree  = {nullptr};
     TChain* fInChain = {nullptr};
@@ -53,15 +51,6 @@ namespace Hal {
      */
     RootIOManager(const InputDataInfo& info);
     /**
-     * set name of the output file
-     * @param name
-     */
-    void SetOutput(TString name) { fOutFileName = name; }
-    /**
-     * set name of the output tree
-     */
-    void SetOutTreeName(TString name) { fOutTreeName = name; }
-    /**
      *
      * @return number of entries in file
      */
@@ -72,7 +61,7 @@ namespace Hal {
      * @param flag - flag
      * @return
      */
-    Int_t GetEntry(Int_t i, Int_t flag = 1);
+    ETripletStatus GetEntry(Int_t i, Int_t flag = 1);
     virtual void UpdateBranches();
     void LockUnusedBranches();
     void SetInChain(TChain* tempChain, Int_t ident = -1);

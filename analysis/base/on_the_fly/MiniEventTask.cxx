@@ -40,7 +40,9 @@ namespace Hal {
   }
 
   Task::EInitFlag MiniEventTask::Init() {
-    Task::EInitFlag init   = TrackAna::Init();
+    Task::EInitFlag init = TrackAna::Init();
+    if (init != Task::EInitFlag::kSUCCESS) return init;
+    fCurrentEvent          = fMemoryMap->fCurrentEvent;
     DataManager* ioManager = DataManager::Instance();
     ioManager->Register(Form("%s.", fCurrentEvent->ClassName()), "HalEvents", fCurrentEvent, kFALSE);
     return init;

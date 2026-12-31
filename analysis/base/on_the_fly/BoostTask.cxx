@@ -33,7 +33,11 @@ namespace Hal {
     return stat;
   }
 
-  void BoostTask::Exec(Option_t* /*opt*/) { fCurrentEvent->Boost(fBoostVx, fBoostVy, fBoostVz); }
+  void BoostTask::Exec(Option_t* /*opt*/) {
+    ++fProcessedEvents;
+    fCurrentEvent = fMemoryMap->GetTemporaryEvent();
+    fCurrentEvent->Boost(fBoostVx, fBoostVy, fBoostVz);
+  }
 
   void BoostTask::SetBoost(Double_t vx, Double_t vy, Double_t vz, Option_t* /*opt*/) {
     fBoostVx = vx;

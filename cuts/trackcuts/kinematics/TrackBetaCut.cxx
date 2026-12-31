@@ -17,7 +17,7 @@ namespace Hal {
     Double_t px   = track->GetPx();
     Double_t py   = track->GetPy();
     Double_t pz   = track->GetPz();
-    Double_t p    = TMath::Abs(px * px + py * py + pz * pz);
+    Double_t p    = TMath::Sqrt(px * px + py * py + pz * pz);
     Double_t beta = p / track->GetE();
     SetValue(beta);
     return Validate();

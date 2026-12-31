@@ -54,10 +54,7 @@ namespace Hal {
 
   void CorrFit1DCFMultiDim::RecalculateFunction() const {
     fData = fFunctor->GetData(fTempParamsEval);
-    for (int i = 0; i < GetParametersNo(); i++) {
-      std::cout << i << " " << fTempParamsEval[i] << std::endl;
-    }
-    std::cout << "RECAL" << std::endl;
+    CorrFit1DCF::RecalculateFunction();
   }
 
   void CorrFit1DCFMultiDim::PrepareHalMinimizer() const {

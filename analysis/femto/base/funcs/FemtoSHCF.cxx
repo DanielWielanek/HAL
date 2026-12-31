@@ -137,6 +137,10 @@ namespace Hal {
         fNumImag[i] = (TH1D*) other.fNumImag[i]->Clone();
         fDenReal[i] = (TH1D*) other.fDenReal[i]->Clone();
         fDenImag[i] = (TH1D*) other.fDenImag[i]->Clone();
+        fNumReal[i]->SetDirectory(nullptr);
+        fNumImag[i]->SetDirectory(nullptr);
+        fDenReal[i]->SetDirectory(nullptr);
+        fDenImag[i]->SetDirectory(nullptr);
       }
     }
 
@@ -146,16 +150,20 @@ namespace Hal {
       for (int i = 0; i < fMaxJM; i++) {
         fCFReal[i] = (TH1D*) other.fCFReal[i]->Clone();
         fCFImag[i] = (TH1D*) other.fCFImag[i]->Clone();
+        fCFReal[i]->SetDirectory(nullptr);
+        fCFImag[i]->SetDirectory(nullptr);
       }
     }
     fCovNum = other.fCovNum;
     fCovDen = other.fCovDen;
     fCovCf  = other.fCovCf;
-    if (other.fCfcov) { fCfcov = (TH3D*) other.fCfcov->Clone(); }
+    if (other.fCfcov) {
+      fCfcov = (TH3D*) other.fCfcov->Clone();
+      fCfcov->SetDirectory(nullptr);
+    }
     UnpackCovariances();
     RecalculateCF();
   }
-
 
   FemtoSHCF::FemtoSHCF(const FemtoSHCF& other, Int_t lMax) :
     FemtoSHCF(other.GetName(),
@@ -168,14 +176,14 @@ namespace Hal {
     fNormRadius = other.fNormRadius;
     fNormBohr   = other.fNormBohr;
 
-    Std::Hist::CopyHistContent(*other.GetNum(), *GetNum());
-    Std::Hist::CopyHistContent(*other.GetDen(), *GetDen());
+    Std::Hist::CopyHistContent(*other.GetNum(), *GetNum(), "err+sumw");
+    Std::Hist::CopyHistContent(*other.GetDen(), *GetDen(), "err+sumw");
     if (other.fNumReal) {
       for (int i = 0; i < fMaxJM; i++) {
-        Std::Hist::CopyHistContent(*other.fNumReal[i], *fNumReal[i]);
-        Std::Hist::CopyHistContent(*other.fNumImag[i], *fNumImag[i]);
-        Std::Hist::CopyHistContent(*other.fDenReal[i], *fDenReal[i]);
-        Std::Hist::CopyHistContent(*other.fDenImag[i], *fDenImag[i]);
+        Std::Hist::CopyHistContent(*other.fNumReal[i], *fNumReal[i], "err+sumw");
+        Std::Hist::CopyHistContent(*other.fNumImag[i], *fNumImag[i], "err+sumw");
+        Std::Hist::CopyHistContent(*other.fDenReal[i], *fDenReal[i], "err+sumw");
+        Std::Hist::CopyHistContent(*other.fDenImag[i], *fDenImag[i], "err+sumw");
       }
     }
 
@@ -185,8 +193,8 @@ namespace Hal {
         fCFImag = new TH1D*[fMaxJM];
       }
       for (int i = 0; i < fMaxJM; i++) {
-        Std::Hist::CopyHistContent(*other.fCFReal[i], *fCFReal[i]);
-        Std::Hist::CopyHistContent(*other.fCFReal[i], *fCFReal[i]);
+        Std::Hist::CopyHistContent(*other.fCFReal[i], *fCFReal[i], "err+sumw");
+        Std::Hist::CopyHistContent(*other.fCFImag[i], *fCFImag[i], "err+sumw");
       }
     }
     int bins = other.GetNum()->GetNbinsX();
@@ -403,12 +411,21 @@ namespace Hal {
 
   void FemtoSHCF::Add(const Object* pack) {
     FemtoSHCF* cf = (FemtoSHCF*) pack;
+    if (!dynamic_cast<const FemtoSHCF*>(pack)) return;
     if (cf->fMaxJM != fMaxJM) {
       Cout::PrintInfo("Not compatible maxL numbers during merging FemtoSHCF", EInfo::kError);
       return;
     }
     if (cf->fFrame != this->fFrame) {
       Cout::PrintInfo("Incompatible frames !", EInfo::kError);
+      return;
+    }
+    if (!Hal::Std::Hist::AreSimilar(fNum, cf->fNum) || !Hal::Std::Hist::AreSimilar(fDen, cf->fDen)) {
+      Cout::PrintInfo("Incompatible binning during FemtoSHCF merging", EInfo::kError);
+      return;
+    }
+    if (fCovNum.GetSize() != cf->fCovNum.GetSize() || fCovDen.GetSize() != cf->fCovDen.GetSize()) {
+      Cout::PrintInfo("Incompatible covariance matrices", EInfo::kError);
       return;
     }
     for (int i = 0; i < fMaxJM; i++) {
@@ -577,11 +594,6 @@ namespace Hal {
       } else if (option == "xyzz") {
         cf  = Histo(4, 2, "im", -2.0 * scale25);
         cf2 = Histo(4, -2, "im", 2.0 * scale25);
-      } else if (option == "xyzz") {
-        cf  = Histo(4, 3, "re", scale35);
-        cf2 = Histo(4, 1, "re", scale5);
-        cf3 = Histo(4, -1, "re", -scale5);
-        cf4 = Histo(4, -3, "re", -scale35);
       } else if (option == "xyyz") {
         cf  = Histo(4, 3, "re", scale35);
         cf2 = Histo(4, 1, "re", scale5);
@@ -777,13 +789,21 @@ namespace Hal {
       Cout::PrintInfo("Incompatible frames !", EInfo::kError);
       return;
     }
+    if (!Hal::Std::Hist::AreSimilar(fNum, cf->fNum) || !Hal::Std::Hist::AreSimilar(fDen, cf->fDen)) {
+      Cout::PrintInfo("Incompatible binning during FemtoSHCF merging", EInfo::kError);
+      return;
+    }
+    if (fCovNum.GetSize() != cf->fCovNum.GetSize() || fCovDen.GetSize() != cf->fCovDen.GetSize()) {
+      Cout::PrintInfo("Incompatible covariance matrices", EInfo::kError);
+      return;
+    }
     for (int i = 0; i < fMaxJM; i++) {
       fNumReal[i]->Add(cf->fNumReal[i]);
       fNumImag[i]->Add(cf->fNumImag[i]);
       fDenReal[i]->Add(cf->fDenReal[i]);
       fDenImag[i]->Add(cf->fDenImag[i]);
     }
-    fCovCf += obj->fCovCf;
+    // fCovCf += obj->fCovCf;
     fCovNum += obj->fCovNum;
     fCovDen += obj->fCovDen;
     fNum->Add(cf->fNum);
@@ -904,15 +924,15 @@ namespace Hal {
     FemtoPair* pair = (FemtoPair*) obj;
     Double_t kv     = TMath::Sqrt(pair->GetX() * pair->GetX() + pair->GetY() * pair->GetY() + pair->GetZ() * pair->GetZ());
     std::complex<double>* YlmBuffer = fLmMath.YlmUpToL(fLmVals.GetMaxL(), pair->GetX(), pair->GetY(), pair->GetZ());
+    fNum->Fill(kv, 1.0);  //?
     for (int ilm = 0; ilm < GetMaxJM(); ilm++) {
       fNumReal[ilm]->Fill(kv, real(YlmBuffer[ilm]) * pair->GetWeight());
       fNumImag[ilm]->Fill(kv, -imag(YlmBuffer[ilm]) * pair->GetWeight());
-      fNum->Fill(kv, 1.0);  //?
     }
 
     // Fill in the error matrix
     int nqbin = fNum->GetXaxis()->FindFixBin(kv) - 1;
-    if (nqbin < fNum->GetNbinsX()) {
+    if (nqbin >= 0 && nqbin < fNum->GetNbinsX()) {
       Double_t weight2 = pair->GetWeight() * pair->GetWeight();
       for (int ilmzero = 0; ilmzero < GetMaxJM(); ilmzero++) {
         const int twoilmzero = ilmzero * 2;
@@ -934,12 +954,11 @@ namespace Hal {
     for (int ilm = 0; ilm < GetMaxJM(); ilm++) {
       fDenReal[ilm]->Fill(kv, real(YlmBuffer[ilm]) * pair->GetWeight());
       fDenImag[ilm]->Fill(kv, -imag(YlmBuffer[ilm]) * pair->GetWeight());
-      fDen->Fill(kv, 1.0);
     }
-
+    fDen->Fill(kv, 1.0);
     // Fill in the error matrix
     int nqbin = fDen->GetXaxis()->FindFixBin(kv) - 1;
-    if (nqbin < fDen->GetNbinsX()) {
+    if (nqbin >= 0 && nqbin < fDen->GetNbinsX()) {
       Double_t weight2 = pair->GetWeight() * pair->GetWeight();
       for (int ilmzero = 0; ilmzero < GetMaxJM(); ilmzero++) {
         const int twoilmzero = ilmzero * 2;
@@ -994,6 +1013,7 @@ namespace Hal {
 
   void FemtoSHCF::MakeDummyCov() {
     Cout::Text("FemtoSHCF::MakeDummyCov", "M", kRed);
+    Cout::Text("If not work scale num/den by (lmax+1)^2", "M", kOrange);
     double nent  = fNum->GetEntries();
     double nentd = fDen->GetEntries();
     for (int iBin = 1; iBin <= fNum->GetNbinsX(); iBin++) {
@@ -1011,7 +1031,7 @@ namespace Hal {
             fCovNum[bin][ilmx2][ilmy2 + 1] = nent * t1t2ri;
             fCovNum[bin][ilmx2 + 1][ilmy2] = nent * t1t2ir;
             fCovNum[bin][ilmx2 + 1][ilmy2 + 1] =
-              nent * (TMath::Power(fNumImag[ilmx]->GetBinError(iBin) / nent, 2) * (nent - 1) + t1t2rr);
+              nent * (TMath::Power(fNumImag[ilmx]->GetBinError(iBin) / nent, 2) * (nent - 1) + t1t2ii);  // bylo t12rr !
           } else {
             fCovNum[bin][ilmx2][ilmy2]         = nent * t1t2rr;
             fCovNum[bin][ilmx2][ilmy2 + 1]     = nent * t1t2ri;
@@ -1048,12 +1068,11 @@ namespace Hal {
     }
   }
 
-
   void FemtoSHCF::DisableRecalc(Bool_t disable) {
     if (disable) {
-      disable = 1;
+      fDisableRecal = 1;
     } else {
-      disable = 0;
+      fDisableRecal = 0;
     }
   }
 
@@ -1066,18 +1085,20 @@ namespace Hal {
       fDenReal[i]->Rebin(ngroup);
       fDenImag[i]->Rebin(ngroup);
     }
+    fNum->Rebin(ngroup);
+    fDen->Rebin(ngroup);
     Int_t newBins = oldBins / ngroup;
     Array_3<Double_t> CovNum, CovDen, CovCf;
-    CovNum.MakeBigger(oldBins, fMaxJM * 2, fMaxJM * 2);
-    CovDen.MakeBigger(oldBins, fMaxJM * 2, fMaxJM * 2);
-    CovCf.MakeBigger(oldBins, fMaxJM * 2, fMaxJM * 2);
+    CovNum.MakeBigger(newBins, fMaxJM * 2, fMaxJM * 2);
+    CovDen.MakeBigger(newBins, fMaxJM * 2, fMaxJM * 2);
+    CovCf.MakeBigger(newBins, fMaxJM * 2, fMaxJM * 2);
     for (int i = 0; i < newBins; i++) {
       for (int a = 0; a < fMaxJM * 2; a++) {
         for (int b = 0; b < fMaxJM * 2; b++) {
           for (int j = 0; j < ngroup; j++) {
             CovNum[i][a][b] = CovNum[i][a][b] + fCovNum[i * ngroup + j][a][b];
             CovDen[i][a][b] = CovDen[i][a][b] + fCovDen[i * ngroup + j][a][b];
-            CovCf[i][a][b]  = CovCf[i][a][b] + fCovCf[i * ngroup + j][a][b];
+            //   CovCf[i][a][b]  = CovCf[i][a][b] + fCovCf[i * ngroup + j][a][b];
           }
         }
       }
@@ -1093,7 +1114,7 @@ namespace Hal {
   void FemtoSHCF::FitDummy(CorrFitBaseFunc* fit) { fit->FitDummy(this); }
 
   void FemtoSHCF::ImportSlice(Array_1<Float_t>* array, Int_t bin) {
-    if (bin < 0) {
+    if (bin < 1 || bin > fNum->GetNbinsX()) {
       return;
     } else {
       int count = 0;
@@ -1144,4 +1165,11 @@ namespace Hal {
 
   void FemtoSHCF::MakePainter(TString /*option*/) { fPainter = new FemtoSHCFPainter(this); }
 
+  void FemtoSHCF::AddScaled(const Hal::DividedHisto1D& other, Double_t scale) {
+    if (scale != 1.0) {
+      Cout::PrintInfo("Scaled addition is not supported for FemtoSHCF", EInfo::kError);
+      return;
+    }
+    Add(&other);
+  }
 }  // namespace Hal

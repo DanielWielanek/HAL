@@ -21,6 +21,11 @@ if(USE_EXAMPLES)
     add_subdirectory(examples)
 endif()
 
+if(BUILD_TESTS)
+	enable_testing()
+    add_subdirectory(tests)
+endif()
+
 if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/external)
     add_subdirectory(external)
 endif()

@@ -67,8 +67,12 @@ namespace Hal {
     EventCut(cut.GetCutSize()), fEventCut((EventCut*) cut.MakeCopy()) {
     std::vector<std::vector<Double_t>> xvals;
     Int_t counter = 0;
+    if (init.size() > static_cast<size_t>(GetCutSize())) {
+      Cout::PrintInfo("EventBinningCut: Too many dimensions", EInfo::kCriticalError);
+    }
     for (auto val : init) {
       std::vector<Double_t> vals;
+      if (val <= 0) { Cout::PrintInfo("EventBinningCut: Invalid number of bins", EInfo::kCriticalError); }
       Double_t minX = cut.GetMin(counter);
       Double_t maxX = cut.GetMax(counter);
       Double_t step = (maxX - minX) / Double_t(val);
@@ -134,6 +138,10 @@ namespace Hal {
 
   EventBinningCut& EventBinningCut::operator=(const EventBinningCut& other) {
     if (&other == this) return *this;
+    if (GetCutSize() != other.GetCutSize()) {
+      Cout::PrintInfo("EventBinningCut: Incompatible dimensions", EInfo::kCriticalError);
+      return *this;
+    }
     EventCut::operator=(other);
     if (fEventCut) delete fEventCut;
     fEventCut    = nullptr;
@@ -166,7 +174,10 @@ namespace Hal {
 
   Bool_t EventBinningCut::Pass(Event* event) {
     fLastPassed = fEventCut->Pass(event);
-    return fLastPassed;
+    for (int i = 0; i < GetCutSize(); i++) {
+      SetValue(fEventCut->GetValue(i), i);
+    }
+    return ForcedUpdate(fLastPassed);
   }
 
   Int_t EventBinningCut::CheckBin(Event* /*event*/) {
@@ -175,13 +186,14 @@ namespace Hal {
 
     for (int iParam = 0; iParam < GetCutSize(); iParam++) {
       Double_t val = fEventCut->GetValue(iParam);
-      Int_t bin    = 0;
+      if (!(val >= fMinTotal[iParam] && val <= fMaxTotal[iParam])) return -1;
+      Int_t bin = 0;
       for (int iRange = 1; iRange < (int) fValuesUp[iParam].size(); iRange++) {
         if (val <= fValuesUp[iParam][iRange]) { break; }
         bin++;
       }
       if (bin < 0 || bin >= int(fValuesUp[iParam].size())) { std::cout << " EER" << std::endl; }
-      res = res + bin * fBinConv.at(iParam);
+      res = res + bin * fBinConv[iParam];
     }
     return res;
   }

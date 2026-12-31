@@ -43,14 +43,14 @@ namespace Hal {
     TVector3 X2        = h2.GetStartPoint() - tr2->GetEvent()->GetVertex()->Vect();
     TVector3 P2        = tr2->GetMomentum().Vect();
 #ifdef HALHELIX_X
-    X1.SetXYZ(X1.Y(), X1.Z(), Z1.X());
-    X2.SetXYZ(X2.Y(), X2.Z(), Z2.X());
+    X1.SetXYZ(X1.Y(), X1.Z(), X1.X());
+    X2.SetXYZ(X2.Y(), X2.Z(), X2.X());
     P1.SetXYZ(P1.Y(), P1.Z(), P1.X());
     P2.SetXYZ(P2.Y(), P2.Z(), P2.X());
 #else
 #ifdef HALHELIX_Y
-    X1.SetXYZ(X1.Z(), X1.X(), Z1.Y());
-    X2.SetXYZ(X2.Z(), X2.X(), Z2.Y());
+    X1.SetXYZ(X1.Z(), X1.X(), X1.Y());
+    X2.SetXYZ(X2.Z(), X2.X(), X2.Y());
     P1.SetXYZ(P1.Z(), P1.X(), P1.Y());
     P2.SetXYZ(P2.Z(), P2.X(), P2.Y());
 #endif
@@ -147,6 +147,7 @@ namespace Hal {
 
   TwoTrackSailorCowboyCut& TwoTrackSailorCowboyCut::operator=(const TwoTrackSailorCowboyCut& other) {
     if (&other != this) {
+      TwoTrackCut::operator=(other);
       fHz1       = other.fHz1;
       fHz2       = other.fHz2;
       fThreshold = other.fThreshold;

@@ -39,7 +39,7 @@ namespace Hal {
     return params[NormID()] * (1 + params[AID()] * x[0] + params[BID()] * x[0] * x[0] + params[CID()] * x[0] * x[0] * x[0]);
   }
 
-  CorrFit1DCF_Poly2::CorrFit1DCF_Poly2(Int_t /*degree*/) {}
+  CorrFit1DCF_Poly2::CorrFit1DCF_Poly2(Int_t degree) : CorrFit1DCF_Poly(degree) {}
 
   CorrFit1DCF_Poly2::~CorrFit1DCF_Poly2() {}
 }  // namespace Hal

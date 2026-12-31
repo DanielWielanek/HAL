@@ -19,9 +19,8 @@ namespace Hal {
     Int_t fSize;
     Int_t fAllocatedSize;
     Int_t fCounter;
-    Int_t* fOldToNewIndex;  //[fAllocatedSize]
-    Int_t* fNewToOldIndex;  //[fAllocatedSize]
-    void CheckSize(Int_t size);
+    std::vector<int> fOldToNewIndex;
+    std::vector<int> fNewToOldIndex;
 
   public:
     CompressionMap();
@@ -68,7 +67,7 @@ namespace Hal {
      * @return size of array after compression
      */
     inline Int_t GetNewSize() const { return fCounter; }
-    virtual ~CompressionMap();
+    virtual ~CompressionMap() {};
     ClassDef(CompressionMap, 1)
   };
 

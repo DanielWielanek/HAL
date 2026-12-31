@@ -63,7 +63,8 @@ namespace Hal {
   }
 
   CutMonitor::CutMonitor(const CutMonitor& other) : TObject(other), fAxisNo(other.fAxisNo) {
-    fFlags        = other.fFlags;
+    fFlags = other.fFlags;
+    CLRBIT(fFlags, EFlagBit::kInit);
     fCuts         = other.fCuts;
     fUpdateRatio  = other.fUpdateRatio;
     fCut          = new Cut*[fAxisNo];
@@ -92,16 +93,15 @@ namespace Hal {
     }
     for (int i = 0; i < fAxisNo; i++) {
       if (fCut[i] == NULL) {
-        Cout::PrintInfo(Form("CutMonitor: Missed cut %i %s in %s", i, fCutNames[i].Data(), this->ClassName()), EInfo::kError);
+        SetInitError(Form("CutMonitor: Missed cut %i %s in %s", i, fCutNames[i].Data(), this->ClassName()));
         return kFALSE;
       }
     }
     for (int i = 0; i < fAxisNo; i++) {
       for (int j = i + 1; j < fAxisNo; j++) {
         if (fCut[i]->GetUpdateRatio() != fCut[j]->GetUpdateRatio()) {
-          Cout::PrintInfo("CutMonitor: Not compatible update ratios this might cause wrong "
-                          "results in CutMonitor",
-                          EInfo::kLowWarning);
+          SetInitError("CutMonitor: Not compatible update ratios this might cause wrong "
+                       "results in CutMonitor");
         }
       }
     }
@@ -202,6 +202,10 @@ namespace Hal {
   }
 
   void CutMonitor::CopySettings(const CutMonitor* source) {
+    if (fAxisNo != source->fAxisNo) {
+      Cout::PrintInfo("CutMonitor: Incompatible dimensions", EInfo::kWarning);
+      return;
+    }
     for (int i = 0; i < fAxisNo; i++) {
       SetAxis(source->fAxisBins[i], source->fAxisMin[i], source->fAxisMax[i], i);
     }
@@ -339,6 +343,10 @@ namespace Hal {
       TString cut_name = GetCutName(axis);
       TClass* clas     = TClass::GetClass(cut_name, kTRUE, kTRUE);
       if (!clas) {
+        auto vec = Hal::Std::String::ExplodeString(cut_name, '_', true);
+        if (vec.size() > 1) clas = TClass::GetClass(vec[0], kTRUE, kTRUE);
+      }
+      if (!clas) {
         Hal::Cout::PrintInfo(
           Form("CutMonitor: Cannot find %s class for monitoring, probably you mixed options of adding/creating cut monitor e.g.,"
                "you create cut monitor with im/re option and added with im/re options",
@@ -413,4 +421,17 @@ namespace Hal {
     }
     return nullptr;
   }
+
+  TString CutMonitor::GetLogName() const {
+    if (ObjMonitor()) return ClassName();
+    TString name = ClassName();
+    name += "(";
+    for (int i = 0; i < GetAxisNo(); i++) {
+      if (i > 0) name += ", ";
+      name += Form("%s[%i]", GetCutName(i).Data(), GetCutParameter(i));
+    }
+    name += ")";
+    return name;
+  }
+
 }  // namespace Hal

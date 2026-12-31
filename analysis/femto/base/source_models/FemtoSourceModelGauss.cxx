@@ -96,7 +96,7 @@ namespace Hal {
 
   //=================================================
   FemtoSourceModelGauss3DCross::FemtoSourceModelGauss3DCross() : FemtoSourceModel3D(6), fAMatrix(3, 3), fCovMatrix(3, 3) {
-    SetParameter(3, 1);
+    SetParameter(3, 0);
     SetParameter(4, 0);
     SetParameter(5, 0);
     SetParName(3, "R_{out-side}");
@@ -162,14 +162,14 @@ namespace Hal {
     }
     auto m = chol.GetU();
     m.Transpose(m);
-    m.Print();
+    // m.Print();
 
     for (int i = 0; i < 3; i++) {
       fRowX[i] = m[0][i];
       fRowY[i] = m[1][i];
       fRowZ[i] = m[2][i];
     }
-    return kFALSE;
+    return kTRUE;
   }
 
 }  // namespace Hal

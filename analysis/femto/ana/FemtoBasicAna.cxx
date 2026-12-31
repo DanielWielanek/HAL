@@ -121,6 +121,7 @@ namespace Hal {
     if (fCutContainer->GetTwoTrackCollectionsNo() != fCutContainer->GetTwoTrackCollectionsBackgroundNo()) {
       Cout::PrintInfo("Two track collectionsNo in signal and background are different - this might result in crash",
                       EInfo::kWarning);
+      return Task::EInitFlag::kERROR;
     }
     const Event* ev = DataFormatManager::Instance()->GetFormat(GetTaskID(), EFormatDepth::kBuffered);
     if (!ev->InheritsFrom("Hal::ComplexEvent") && fUseImgMomenta == kTRUE) {
@@ -152,7 +153,7 @@ namespace Hal {
       Cout::PrintInfo(Form("Cannot second particle %i", fPdg2), EInfo::kError);
       return Task::EInitFlag::kERROR;
     }
-    if (particle2->Mass() > particle1->Mass()) {
+    if (particle2->Mass() < particle1->Mass()) {
       Cout::PrintInfo(Form("%s wrong mass order, lighter particle should be first !", ClassName()), EInfo::kError);
       return Task::EInitFlag::kERROR;
     }

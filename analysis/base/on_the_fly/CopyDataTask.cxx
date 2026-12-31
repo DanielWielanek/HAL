@@ -28,10 +28,8 @@ namespace Hal {
   }
 
   void CopyDataTask::SetFormat(Event* event) {
-    if (fInputData) {
-      Cout::PrintInfo("Overwriting format in CopyDataTask", EInfo::kLowWarning);
-      fInputData = event;
-    }
+    if (fInputData) { Cout::PrintInfo("Overwriting format in CopyDataTask", EInfo::kLowWarning); }
+    fInputData = event;
   }
 
   CopyDataTask::~CopyDataTask() {

@@ -13,9 +13,9 @@
 #include "TwoTrack.h"
 namespace Hal {
   TwoTrackDCACut::TwoTrackDCACut() : TwoTrackCut(3) {
-    SetUnitName("DCA 1-2 [cm]", 0);
-    SetUnitName("DCAxy 1-2 [cm]", 0);
-    SetUnitName("DCAz 1-2 [cm]", 0);
+    SetUnitName("DCA 1-2 [cm]", DCA);
+    SetUnitName("DCAxy 1-2 [cm]", DCAxy);
+    SetUnitName("DCAz 1-2 [cm]", DCAz);
   }
 
   Bool_t TwoTrackDCACut::Pass(TwoTrack* pair) {

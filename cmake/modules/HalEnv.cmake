@@ -145,7 +145,7 @@ Macro(PrintConfig)
         message(STATUS "${INFOFLAG_1}Warning flags:             ${WARNING_FLAGS}${INFOFLAG_2}")
         message(STATUS "${INFOFLAG_1}Simd flags:                ${SIMD}${INFOFLAG_2}")
         message(STATUS "${INFOFLAG_1}Build tests:               ${BUILD_TESTS}${INFOFLAG_2}")
-    if(DEFINED CIA)
+    if(CIA)
     	message(STATUS "${INFOFLAG_3}Magic flag enabled${INFOFLAG_2}")
     endif()
     

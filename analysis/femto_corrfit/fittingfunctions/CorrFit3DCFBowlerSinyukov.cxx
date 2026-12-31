@@ -226,6 +226,7 @@ namespace Hal {
       } break;
       default: fRinv = 0; break;
     }
+    CorrFit3DCF::RecalculateFunction();
   }
 
   CorrFit3DCFBowlerSinyukov::~CorrFit3DCFBowlerSinyukov() {
@@ -234,16 +235,21 @@ namespace Hal {
   }
 
   void CorrFit3DCFBowlerSinyukov::Fit(TObject* histo) {
+    if (!fCFs) {
+      Cout::PrintInfo("Missing Bowler-Sinyukov correction map", EInfo::kError);
+      return;
+    }
     Femto3DCF* cf = (Femto3DCF*) histo;
     fFrame        = cf->GetFrame();
     switch (fFrame) {
       case Femto::EKinematics::kPRF: break;
       case Femto::EKinematics::kLCMS: {
         Femto3DCFQinv* cfq = dynamic_cast<Femto3DCFQinv*>(cf);
-        if (cfq == NULL) {
+        if (!cfq) {
           if (fQinvMap) delete fQinvMap;
-          fQinvMap = NULL;
+          fQinvMap = nullptr;
           Cout::Text("No Qinv Map in LCMS !", "M", kOrange);
+          return;
         } else {
           TH3D* temp = (TH3D*) cfq->GetQinvHist()->Clone();
           fQinvMap   = new Spline3D(temp, "yes+mid");
@@ -294,12 +300,14 @@ namespace Hal {
       for (fBinY = 1; fBinY <= unbowler->GetNum()->GetYaxis()->GetNbins(); fBinY++) {
         x[1] = num->GetYaxis()->GetBinCenter(fBinY);
         for (fBinZ = 1; fBinZ <= unbowler->GetNum()->GetZaxis()->GetNbins(); fBinZ++) {
-          x[2]         = num->GetZaxis()->GetBinCenter(fBinZ);
-          Double_t val = num->GetBinContent(fBinX, fBinY, fBinZ);
-          Double_t cf  = EvalCF(x, params);
+          x[2]               = num->GetZaxis()->GetBinCenter(fBinZ);
+          Double_t val       = num->GetBinContent(fBinX, fBinY, fBinZ);
+          const Double_t err = num->GetBinError(fBinX, fBinY, fBinZ);
+          Double_t cf        = EvalCF(x, params);
           if (cf < 0) continue;
           val = val / cf;
           num->SetBinContent(fBinX, fBinY, fBinZ, val);
+          num->SetBinError(fBinX, fBinY, fBinZ, err / cf);
         }
       }
     }
@@ -308,6 +316,10 @@ namespace Hal {
   }
 
   void CorrFit3DCFBowlerSinyukov::FitDummy(TObject* histo) {
+    if (!fCFs) {
+      Cout::PrintInfo("Missing Bowler-Sinyukov correction map", EInfo::kError);
+      return;
+    }
     Femto3DCF* cf = (Femto3DCF*) histo;
     fFrame        = cf->GetFrame();
     switch (fFrame) {

@@ -160,7 +160,7 @@ namespace Hal {
         return ErrorCalc::SumError({GetParameter(fRoutParIndex), GetParError(idx)});
       } break;
       case e3DMode::kPlus6R: {
-        return ErrorCalc::SumError({GetParameter(fRoutParIndex), GetParError(idx)});
+        return ErrorCalc::SumError({GetParError(fRoutParIndex), GetParError(idx)});
       } break;
       default: {
       } break;
@@ -217,7 +217,7 @@ namespace Hal {
         return ErrorCalc::SumError({GetParameter(fRoutParIndex), GetParError(idx)});
       } break;
       case e3DMode::kPlus6R: {
-        return ErrorCalc::SumError({GetParameter(fRoutParIndex), GetParError(idx)});
+        return ErrorCalc::SumError({GetParError(fRoutParIndex), GetParError(idx)});
       } break;
       default: {
       } break;

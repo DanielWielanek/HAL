@@ -29,7 +29,8 @@ Set(HEADERS )
 Set(LINKDEF __HAL_NAME_OF_LINKDEF__)
 Set(LIBRARY_NAME __HAL_NAME_OF_LIBRARY__)
 #by default only ROOT dependencies
-Set(DEPENDENCIES Gui Core RIO Net Hist Graf Graf3d Gpad Tree Rint Postscript Matrix Physics MathCore Thread XMLParser XMLIO SQLIO  EG
+Set(DEPENDENCIES ROOT::Gui ROOT::Core ROOT::RIO ROOT::Net ROOT::Hist ROOT::Graf ROOT::Graf3d ROOT::Gpad TROOT::ree 
+ROOT::Rint ROOT::Postscript ROOT::Matrix ROOT::Physics ROOT::MathCore ROOT::Thread ROOT::XMLParser ROOT::XMLIO  ROOT::EG
 #add other dependencies
  )
 GENERATE_LIBRARY_HAL() #or change to GENERATE_LIBRARY if have such function

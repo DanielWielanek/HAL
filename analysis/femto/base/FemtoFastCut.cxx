@@ -20,17 +20,18 @@
 #include <TMath.h>
 #include <TMathBase.h>
 #include <TString.h>
+#include <iostream>
 
 
 namespace Hal {
-  FemtoFastCut::FemtoFastCut() : fBins(0), fMin(NULL), fMax(NULL), fMinTrue(NULL), fMaxTrue(NULL), fPair(NULL) {}
+  FemtoFastCut::FemtoFastCut() : fBins(0), fPair(nullptr) {}
 
   void FemtoFastCut::Allocate() {
     if (fBins == 0) {
       Cout::PrintInfo("No default value in FemtoFastCuts, put some default values", EInfo::kLowWarning);
-      fBins   = 1;
-      fMin    = new Double_t[1];
-      fMax    = new Double_t[1];
+      fBins = 1;
+      fMin.resize(1);
+      fMax.resize(1);
       fMin[0] = -1E+9;
       fMax[0] = 1E+9;
     }
@@ -38,75 +39,45 @@ namespace Hal {
       if (fMax[i - 1] > fMin[i]) {
         Cout::PrintInfo("Overlaping bins in FemtoFastCuts, this lead to loosing pairs", EInfo::kLowWarning);
       }
-      if (fMin[i - 1] < fMax[i]) {
+      // if (fMin[i - 1] < fMax[i]) {
+      if (fMax[i - 1] < fMin[i]) {
         Cout::PrintInfo("Hole in FemtoFastCut, this might lead to loosing pairs", EInfo::kLowWarning);
       }
     }
   }
 
   void FemtoFastCut::Init(FemtoPair* pair) {
-    if (fInit) return;
+    if (fInit) {
+      Cout::PrintInfo(Form("%s already initialized", ClassName()), EInfo::kLowWarning);
+      return;
+    }
     if (fBins == 0) {
       Cout::PrintInfo("Empty femto fast cut, adding  large values", EInfo::kLowWarning);
       AddCutBin(-1E+9, 1E+9);
     }
-    fMinTrue = new Double_t[fBins];
-    fMaxTrue = new Double_t[fBins];
-    for (int i = 0; i < fBins; i++) {
-      fMinTrue[i] = fMin[i];
-      fMaxTrue[i] = fMax[i];
-    }
-    fPair = pair;
+    fMinTrue.resize(fBins);
+    fMaxTrue.resize(fBins);
+    fMinTrue = fMin;
+    fMaxTrue = fMax;
+    fPair    = pair;
     if (!fPair) { Cout::PrintInfo(Form("No FemtoPair in %s", this->ClassName()), EInfo::kCriticalError); }
     fInit = true;
   }
 
   void FemtoFastCut::AddCutBin(Double_t min, Double_t max, Option_t* /*opt*/) {
-    Double_t* old_min = fMin;
-    Double_t* old_max = fMax;
-    fMin              = new Double_t[fBins + 1];
-    fMax              = new Double_t[fBins + 1];
-    for (int i = 0; i < fBins; i++) {
-      fMin[i] = old_min[i];
-      fMax[i] = old_max[i];
-    }
-    fMin[fBins] = min;
-    fMax[fBins] = max;
-    fBins++;
-    if (old_min) {
-      delete[] old_min;
-      delete[] old_max;
-    }
+    if (fInit) return;
+    fMin.push_back(min);
+    fMax.push_back(max);
+    fBins = static_cast<Int_t>(fMin.size());
   }
 
-  FemtoFastCut::FemtoFastCut(const FemtoFastCut& copy) : TObject(copy) {
+  FemtoFastCut::FemtoFastCut(const FemtoFastCut& copy) :
+    TObject(copy), fBins(copy.fBins), fMin(copy.fMin), fMax(copy.fMax), fMinTrue(copy.fMinTrue), fMaxTrue(copy.fMaxTrue) {
     if (copy.fPair) Cout::PrintInfo("FemtoFastCut already initialized", EInfo::kCriticalError);
-    fPair = NULL;
-    fBins = copy.fBins;
-    fMin  = new Double_t[fBins];
-    fMax  = new Double_t[fBins];
-    if (fMinTrue) {
-      fMinTrue = new Double_t[fBins];
-      fMaxTrue = new Double_t[fBins];
-    }
-    for (int i = 0; i < fBins; i++) {
-      fMin[i] = copy.fMin[i];
-      fMax[i] = copy.fMax[i];
-    }
-    if (copy.fMinTrue) {
-      for (int i = 0; i < fBins; i++) {
-        fMinTrue[i] = copy.fMinTrue[i];
-        fMaxTrue[i] = copy.fMaxTrue[i];
-      }
-    }
+    fPair = nullptr;
   }
 
-  FemtoFastCut::~FemtoFastCut() {
-    delete[] fMin;
-    delete[] fMax;
-    delete[] fMinTrue;
-    delete[] fMaxTrue;
-  }
+  FemtoFastCut::~FemtoFastCut() {}
   ////-----------------------------------------------------------------kt cut
   FemtoFastCutKt::FemtoFastCutKt() : FemtoFastCut() {}
 
@@ -195,8 +166,15 @@ namespace Hal {
   Int_t FemtoFastCutPhi::GetBinHemisphere() const { return GetBinRotated(); }
 
   void FemtoFastCutPhi::Init(FemtoPair* pair) {
-    if (fInit) return;
+    if (fInit) {
+      Cout::PrintInfo(Form("%s already initialized", ClassName()), EInfo::kLowWarning);
+      return;
+    }
     FemtoFastCut::Init(pair);
+    if (!fInit) {
+      Cout::PrintInfo(Form("Failed to init base class of %s ", ClassName()), EInfo::kLowWarning);
+      return;
+    }
     const double period = TMath::TwoPi();
     for (int i = 0; i < fBins; i++) {
       double width = fMax[i] - fMin[i];

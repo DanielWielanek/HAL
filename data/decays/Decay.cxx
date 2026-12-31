@@ -68,7 +68,6 @@ namespace Hal {
     for (auto pdg : fPdgCodes) {
       auto* particle = db->GetParticle(pdg);
       if (!particle) return kFALSE;
-      fMassThres += particle->Mass();
     }
 
     if (!std::isfinite(fBranchRatio) || fBranchRatio < 0) { return false; }

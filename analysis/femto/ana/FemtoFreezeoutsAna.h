@@ -44,7 +44,7 @@ namespace Hal {
     Bool_t fIgnoreSign;
     Bool_t fUseFakeMomenta;
     FemtoPair* fFemtoPair;
-    Int_t fBins[3];
+    Int_t fBins[4];
     Double_t fHistoMin[4];
     Double_t fHistoMax[4];
     FemtoFreezeoutGenerator* fFreezeoutGenerator;

@@ -10,6 +10,7 @@
 #define HALFEMTOFASTCUT_H_
 
 #include <TObject.h>
+#include <vector>
 
 namespace Hal {
   class FemtoPair;
@@ -20,7 +21,7 @@ namespace Hal {
    */
   class FemtoFastCut : public TObject {
   protected:
-    Bool_t fInit = {kTRUE};
+    Bool_t fInit = {kFALSE};
     /**
      * number of bins
      */
@@ -28,19 +29,19 @@ namespace Hal {
     /**
      * lower edges of  bins
      */
-    Double_t* fMin;  //[fBins]
+    std::vector<double> fMin;
     /**
      * upper edges of bins
      */
-    Double_t* fMax;  //[fBins]
+    std::vector<double> fMax;
     /**
      * lower edges of bins used for comparisons
      */
-    Double_t* fMinTrue;  //[fBins]
+    std::vector<double> fMinTrue;
     /**
      * upper edges of bins used for comparisons
      */
-    Double_t* fMaxTrue;  //[fBins]
+    std::vector<double> fMaxTrue;
     /**
      * pointer to processed pair
      */
